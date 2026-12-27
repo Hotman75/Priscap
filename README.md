@@ -1,4 +1,4 @@
-# PrinterFree
+# Printegral
 
 Install, use and troubleshoot any printer, without the vendor bloatware.
 
