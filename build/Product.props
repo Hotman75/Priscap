@@ -1,0 +1,10 @@
+<Project>
+  <!-- The only place where the product is named. A test fails if the name appears in the code. -->
+  <PropertyGroup>
+    <ProductName>Printegral</ProductName>
+    <ProductFileName>Printegral</ProductFileName>
+    <ProductPublisher>Hotman75</ProductPublisher>
+    <ProductRepository>https://github.com/Hotman75/Printegral</ProductRepository>
+    <ProductVersion>0.1.0</ProductVersion>
+  </PropertyGroup>
+</Project>

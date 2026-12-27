@@ -1,0 +1,29 @@
+root = true
+
+[*]
+charset = utf-8
+indent_style = space
+indent_size = 4
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{ts,tsx,mjs,css,json,html,yml,yaml,props,targets,csproj,slnx,config}]
+indent_size = 2
+
+[*.md]
+trim_trailing_whitespace = false
+
+[*.cs]
+csharp_style_namespace_declarations = file_scoped:warning
+csharp_style_var_for_built_in_types = true:suggestion
+dotnet_sort_system_directives_first = true
+# The code is only used from C#: names reserved by other languages are fine.
+dotnet_diagnostic.CA1716.severity = none
+
+[src/Bridge/Messaging/Messages.cs]
+# These constant properties exist to be written in the JSON.
+dotnet_diagnostic.CA1822.severity = none
+
+[tools/BridgeGen/*.cs]
+# Only names are written here, never numbers or dates.
+dotnet_diagnostic.CA1305.severity = none

@@ -3,6 +3,19 @@
 .env.*
 !.env.example
 
+# Machine-specific build settings
+build/Local.props
+
+# Build output
+artifacts/
+bin/
+obj/
+node_modules
+dist/
+test-results/
+playwright-report/
+*.tsbuildinfo
+
 # Logs
 *.log
 

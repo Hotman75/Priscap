@@ -1,0 +1,7 @@
+<Project>
+  <!-- Copy to Local.props (ignored by git) to build on another drive. -->
+  <PropertyGroup>
+    <BuildRoot>D:\build\app</BuildRoot>
+    <RestorePackagesPath>$(BuildRoot)\nuget</RestorePackagesPath>
+  </PropertyGroup>
+</Project>
