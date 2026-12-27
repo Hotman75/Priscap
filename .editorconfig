@@ -27,3 +27,8 @@ dotnet_diagnostic.CA1822.severity = none
 [tools/BridgeGen/*.cs]
 # Only names are written here, never numbers or dates.
 dotnet_diagnostic.CA1305.severity = none
+
+[src/Ipp/Wire/*.cs]
+# "Integer", "Enum" and "attribute" are the words of the IPP standard.
+dotnet_diagnostic.CA1711.severity = none
+dotnet_diagnostic.CA1720.severity = none
