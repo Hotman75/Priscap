@@ -1,0 +1,29 @@
+<Project>
+  <!-- Builds the interface when its sources changed, then embeds it in the program. -->
+  <PropertyGroup>
+    <UiFolder>$(MSBuildThisFileDirectory)../../ui/</UiFolder>
+    <UiStamp>$(UiDist)/../build.stamp</UiStamp>
+  </PropertyGroup>
+
+  <Target Name="CollectInterfaceSources">
+    <Error Condition="!Exists('$(UiFolder)node_modules')" Text="The interface packages are missing: run 'npm ci' in the ui folder first." />
+    <ItemGroup>
+      <UiSource Include="$(UiFolder)*.*;$(UiFolder)app/**/*;$(UiFolder)bridge/**/*;$(UiFolder)design-system/**/*;$(UiFolder)locales/**/*" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="BuildInterface" DependsOnTargets="CollectInterfaceSources" Inputs="@(UiSource)" Outputs="$(UiStamp);$(UiDist)/index.html">
+    <Exec Command="npm run build" WorkingDirectory="$(UiFolder)" EnvironmentVariables="UI_DIST=$([System.IO.Path]::GetFullPath('$(UiDist)'))" />
+    <Touch Files="$(UiStamp)" AlwaysCreate="true" />
+  </Target>
+
+  <Target Name="EmbedInterface" BeforeTargets="BeforeBuild" DependsOnTargets="BuildInterface">
+    <ItemGroup>
+      <UiFile Include="$(UiDist)/**/*" />
+    </ItemGroup>
+    <Error Condition="'@(UiFile)' == ''" Text="The interface was not built: $(UiDist) is empty." />
+    <ItemGroup>
+      <EmbeddedResource Include="@(UiFile)" LogicalName="ui/$([System.String]::Copy('%(RecursiveDir)').Replace('\','/'))%(Filename)%(Extension)" />
+    </ItemGroup>
+  </Target>
+</Project>

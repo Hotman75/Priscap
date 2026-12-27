@@ -1,0 +1,109 @@
+using System.Collections.Concurrent;
+using PrinterApp.Bridge.Contract;
+using PrinterApp.Bridge.Messaging;
+
+namespace PrinterApp.Bridge.Tests;
+
+public sealed class BridgeDispatcherTests : IDisposable
+{
+    private readonly FakeTransport _transport = new();
+    private readonly ConcurrentQueue<Exception> _reported = new();
+    private readonly BridgeDispatcher _bridge;
+    private Func<Nothing, CancellationToken, Task<AppInfo>> _info =
+        (_, _) => Task.FromResult(new AppInfo("App", "1.0", "https://repo.example", "/content/1"));
+
+    public BridgeDispatcherTests()
+    {
+        _bridge = new BridgeDispatcher(_transport, _reported.Enqueue);
+        _bridge.Handle(BridgeContract.ReportFailure, (_, _) => Task.FromResult(new Nothing()));
+        _bridge.Handle(BridgeContract.AppInfo, (request, cancel) => _info(request, cancel));
+        _bridge.Handle(BridgeContract.ReadSettings, (_, _) => Task.FromResult(AppSettings.Default));
+        _bridge.Handle(BridgeContract.SaveSettings, (settings, _) => Task.FromResult(settings));
+        _bridge.Start();
+    }
+
+    public void Dispose() => _bridge.Dispose();
+
+    [Fact]
+    public async Task A_command_gets_its_answer()
+    {
+        _transport.Receive("""{"kind":"request","id":7,"name":"settings.save","data":{"theme":"dark","language":"french"}}""");
+        var answer = await _transport.NextAsync();
+        Assert.Equal("response", answer.GetProperty("kind").GetString());
+        Assert.Equal(7, answer.GetProperty("id").GetInt32());
+        Assert.True(answer.GetProperty("ok").GetBoolean());
+        Assert.Equal("dark", answer.GetProperty("data").GetProperty("theme").GetString());
+        Assert.Equal("french", answer.GetProperty("data").GetProperty("language").GetString());
+    }
+
+    [Theory]
+    [InlineData("""{"kind":"request","id":1,"name":"nope","data":{}}""", BridgeErrorCodes.UnknownCommand)]
+    [InlineData("""{"kind":"request","id":1,"name":"settings.save","data":{"theme":"dark"}}""", BridgeErrorCodes.InvalidRequest)]
+    [InlineData("""{"kind":"request","id":1,"name":"settings.save","data":{"theme":"pink","language":"french"}}""", BridgeErrorCodes.InvalidRequest)]
+    [InlineData("""{"kind":"request","id":1,"name":"settings.save"}""", BridgeErrorCodes.InvalidRequest)]
+    public async Task A_wrong_request_is_refused(string json, string code)
+    {
+        _transport.Receive(json);
+        Assert.Equal(code, await NextErrorAsync());
+    }
+
+    [Fact]
+    public async Task An_unexpected_failure_is_reported_without_leaking_its_details()
+    {
+        _info = (_, _) => throw new InvalidOperationException(@"C:\private\path");
+        _transport.Receive("""{"kind":"request","id":1,"name":"app.info","data":{}}""");
+        var answer = await _transport.NextAsync();
+        Assert.Equal(BridgeErrorCodes.Unexpected, answer.GetProperty("error").GetProperty("code").GetString());
+        Assert.DoesNotContain("private", answer.GetRawText(), StringComparison.Ordinal);
+        Assert.Single(_reported);
+    }
+
+    [Fact]
+    public async Task A_running_command_can_be_cancelled()
+    {
+        var started = new TaskCompletionSource();
+        _info = async (_, cancel) =>
+        {
+            started.SetResult();
+            await Task.Delay(Timeout.Infinite, cancel);
+            throw new InvalidOperationException("Never reached.");
+        };
+        _transport.Receive("""{"kind":"request","id":3,"name":"app.info","data":{}}""");
+        await started.Task;
+        _transport.Receive("""{"kind":"cancel","id":3}""");
+        Assert.Equal(BridgeErrorCodes.Canceled, await NextErrorAsync());
+        Assert.Empty(_reported);
+    }
+
+    [Fact]
+    public async Task An_event_reaches_the_interface()
+    {
+        _bridge.Publish(BridgeContract.SettingsChanged, AppSettings.Default);
+        var message = await _transport.NextAsync();
+        Assert.Equal("event", message.GetProperty("kind").GetString());
+        Assert.Equal("settings.changed", message.GetProperty("name").GetString());
+        Assert.Equal("system", message.GetProperty("data").GetProperty("theme").GetString());
+    }
+
+    [Fact]
+    public void Text_that_is_not_a_message_is_reported_and_ignored()
+    {
+        _transport.Receive("not json");
+        Assert.Single(_reported);
+        Assert.True(_transport.IsSilent);
+    }
+
+    [Fact]
+    public void The_bridge_does_not_start_with_a_missing_command()
+    {
+        using var incomplete = new BridgeDispatcher(new FakeTransport(), _ => { });
+        Assert.Throws<InvalidOperationException>(incomplete.Start);
+    }
+
+    private async Task<string?> NextErrorAsync()
+    {
+        var answer = await _transport.NextAsync();
+        Assert.False(answer.GetProperty("ok").GetBoolean());
+        return answer.GetProperty("error").GetProperty("code").GetString();
+    }
+}

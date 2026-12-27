@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Bridge/Bridge.csproj" />
+    <ProjectReference Include="../Storage/Storage.csproj" />
+    <!-- Read back at run time by ProductInfo. -->
+    <AssemblyMetadata Include="ProductFileName" Value="$(ProductFileName)" />
+    <AssemblyMetadata Include="ProductRepository" Value="$(ProductRepository)" />
+  </ItemGroup>
+</Project>

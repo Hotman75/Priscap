@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../tools/BridgeGen/BridgeGen.csproj" />
+  </ItemGroup>
+</Project>
