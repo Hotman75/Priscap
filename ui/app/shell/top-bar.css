@@ -1,0 +1,116 @@
+.top-bar {
+  display: flex;
+  flex: none;
+  height: 50px;
+  padding: 0 var(--space-2);
+  border-bottom: 2px solid var(--gold);
+  background: var(--shell);
+  color: var(--on-shell);
+}
+
+.top-bar-brand {
+  align-self: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  margin: 0 var(--space-3) 0 var(--space-1);
+}
+
+.top-bar nav {
+  display: flex;
+  flex: none;
+}
+
+.top-bar-tab {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 16px;
+  border-block: 3px solid transparent;
+  white-space: nowrap;
+}
+
+.top-bar-tab .lucide {
+  color: var(--gold);
+}
+
+.top-bar :is(.top-bar-tab, .top-bar-device, .icon-button):hover {
+  background: var(--shell-hover);
+}
+
+.top-bar .top-bar-tab[aria-current] {
+  border-top-color: var(--gold);
+  border-radius: var(--radius-large) var(--radius-large) 0 0;
+  background: var(--background);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.top-bar-tab[aria-current] .lucide {
+  color: inherit;
+}
+
+.top-bar :focus-visible {
+  outline-color: var(--on-shell);
+  outline-offset: -3px;
+}
+
+.top-bar-tab[aria-current]:focus-visible {
+  outline-color: var(--accent);
+}
+
+.top-bar-device {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  margin-left: auto;
+  padding: 0 10px;
+  line-height: 1.25;
+  text-align: left;
+}
+
+.top-bar-device > span {
+  min-width: 0;
+}
+
+.top-bar-device :is(b, small) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.top-bar-device b {
+  font-weight: 600;
+}
+
+.top-bar-device small {
+  font-size: var(--size-note);
+}
+
+.top-bar .icon-button {
+  align-self: center;
+  margin-left: var(--space-1);
+}
+
+@media (max-width: 1100px) {
+  .top-bar-tab {
+    gap: 7px;
+    padding: 0 10px;
+  }
+}
+
+@media (forced-colors: active) {
+  .top-bar {
+    border-bottom-color: CanvasText;
+  }
+
+  .top-bar-tab .lucide {
+    color: inherit;
+  }
+
+  .top-bar .top-bar-tab[aria-current] {
+    border-block: 3px solid Highlight;
+  }
+}

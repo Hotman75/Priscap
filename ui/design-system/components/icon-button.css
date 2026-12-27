@@ -1,0 +1,12 @@
+.icon-button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--height-small);
+  height: var(--height-small);
+  border-radius: var(--radius);
+}
+
+.icon-button:hover {
+  background: var(--hover);
+}

@@ -1,0 +1,19 @@
+.message {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius);
+  background: var(--warning-background);
+  color: var(--warning);
+}
+
+.message .lucide {
+  margin-top: 1px;
+}
+
+@media (forced-colors: active) {
+  .message {
+    border: 1px solid CanvasText;
+  }
+}

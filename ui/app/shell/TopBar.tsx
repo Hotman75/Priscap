@@ -1,0 +1,51 @@
+import { Plus, Settings } from 'lucide-react';
+import '../../design-system/components/icon-button.css';
+import { type Section, sections } from '../navigation/sections';
+import { usePreferences } from '../preferences/preferences';
+import './top-bar.css';
+
+interface Props {
+  iconUrl: string;
+  current: Section;
+  onNavigate(section: Section): void;
+  onOpenPreferences(): void;
+}
+
+export function TopBar({ iconUrl, current, onNavigate, onOpenPreferences }: Props) {
+  const { t } = usePreferences();
+  return (
+    <header className="top-bar">
+      <img className="top-bar-brand" src={iconUrl} alt="" />
+      <nav aria-label={t('nav.label')}>
+        {sections.map(({ id, label, icon: Icon }) => (
+          <button
+            key={id}
+            type="button"
+            className="top-bar-tab"
+            aria-current={id === current ? 'page' : undefined}
+            onClick={() => onNavigate(id)}
+          >
+            <Icon size={20} strokeWidth={1.75} aria-hidden />
+            <span>{t(label)}</span>
+          </button>
+        ))}
+      </nav>
+      <button type="button" className="top-bar-device" onClick={() => onNavigate('printer')}>
+        <Plus size={20} strokeWidth={1.75} aria-hidden />
+        <span>
+          <b>{t('device.none')}</b>
+          <small>{t('device.toAdd')}</small>
+        </span>
+      </button>
+      <button
+        type="button"
+        className="icon-button"
+        aria-label={t('preferences.open')}
+        title={t('preferences.open')}
+        onClick={onOpenPreferences}
+      >
+        <Settings size={18} strokeWidth={1.75} aria-hidden />
+      </button>
+    </header>
+  );
+}

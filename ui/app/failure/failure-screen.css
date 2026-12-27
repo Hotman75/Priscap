@@ -1,0 +1,16 @@
+.failure {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  height: 100%;
+}
+
+.failure .empty-state {
+  height: auto;
+}
+
+.failure-reload {
+  padding: var(--space-2) var(--space-5);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+}
