@@ -7,8 +7,9 @@ namespace PrinterApp.App.Scanning;
 
 /// <summary>One scan, from the scanner to the desk.</summary>
 /// <param name="isFromFeeder">Its sheets can stop half way, unlike the glass.</param>
+/// <param name="diagnosis">Looks for the cause when the feeder fails without saying why. Null when nobody can tell.</param>
 /// <param name="tidies">Whether the pages are straightened, and the photos cut out. A photocopy stays as its original.</param>
-internal sealed class ScanTask(IScanner scanner, ScanTicket ticket, Desk desk, string documentName, bool tidies, bool isFromFeeder, Action<Exception> report) : IDisposable
+internal sealed class ScanTask(IScanner scanner, ScanTicket ticket, Desk desk, string documentName, bool tidies, bool isFromFeeder, FeederDiagnosis? diagnosis, Action<Exception> report) : IDisposable
 {
     /// <summary>Looking at a page takes a whole processor for a moment.</summary>
     private readonly SemaphoreSlim _looking = new(2);
@@ -16,6 +17,18 @@ internal sealed class ScanTask(IScanner scanner, ScanTicket ticket, Desk desk, s
 
     /// <param name="added">Told the number of pages that have just come.</param>
     public async Task RunAsync(Action<int> added, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await ReceiveAsync(added, cancellationToken);
+        }
+        catch (ScanException ex) when (isFromFeeder && diagnosis is not null)
+        {
+            throw await diagnosis.ExplainAsync(ex, cancellationToken);
+        }
+    }
+
+    private async Task ReceiveAsync(Action<int> added, CancellationToken cancellationToken)
     {
         await foreach (var page in scanner.ScanAsync(ticket, cancellationToken))
         {

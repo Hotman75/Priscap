@@ -29,9 +29,10 @@ internal sealed record ScannerModel(string Version, ReadOnlyMemory<byte> Capabil
             PageTime = TimeSpan.FromSeconds(0.4),
             GivesAbsoluteLocation = true,
             WaitsUntilReady = true,
-            State = s => (s == Scenario.Busy ? "Processing" : "Idle", "ScannerAdfEmpty"),
+            State = s => (s == Scenario.Busy ? "Processing" : "Idle", s == Scenario.FeederMisfeed ? "ScannerAdfLoaded" : "ScannerAdfEmpty"),
+            // Seen on the real one: it says that the feeder is loaded even when it cannot catch the sheets.
             // The faults of the printing side do not change the scanner.
-            RecordedStatus = s => s == Scenario.Busy ? null : status,
+            RecordedStatus = s => s == Scenario.Busy || s == Scenario.FeederMisfeed ? default(ReadOnlyMemory<byte>?) : status,
         };
     }
 

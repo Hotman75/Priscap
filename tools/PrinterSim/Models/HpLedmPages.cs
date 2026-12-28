@@ -49,7 +49,7 @@ internal static class HpLedmPages
 
     // Made up: these categories are in ProductStatusCap, but the whole page was not recorded.
     private static string? Category(Scenario scenario) =>
-        scenario == Scenario.TrayEmpty ? "trayEmptyOrOpen" : scenario == Scenario.Jam ? "jamInPrinter" : scenario == Scenario.Busy ? "processing" : null;
+        scenario == Scenario.TrayEmpty ? "trayEmptyOrOpen" : scenario == Scenario.Jam ? "jamInPrinter" : scenario == Scenario.FeederMisfeed ? "scannerAdfMispick" : scenario == Scenario.Busy ? "processing" : null;
 
     private static string WithCategory(string page, string category) => page.Insert(
         page.IndexOf("<psdyn:Status>", StringComparison.Ordinal),

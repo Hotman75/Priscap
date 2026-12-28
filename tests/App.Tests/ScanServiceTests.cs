@@ -45,6 +45,18 @@ public sealed class ScanServiceTests : ScanTest
     }
 
     [Fact]
+    public async Task Says_that_the_sheets_were_not_caught_when_only_the_printer_itself_knows()
+    {
+        var printer = await AddPrinterAsync("hp");
+        await ChangeAsync("hp", "feeder-misfeed");
+
+        var run = await ScanAsync(printer);
+
+        Assert.Equal((ScanStage.Failed, ScanSourceChoice.Feeder, ScanProblem.FeederMisfeed, 0), (run.Stage, run.Source, run.Problem, run.PagesRead));
+        Assert.Empty(Reported);
+    }
+
+    [Fact]
     public async Task Uses_the_glass_when_the_feeder_is_empty_and_adds_to_the_same_document()
     {
         var printer = await AddPrinterAsync("hp");

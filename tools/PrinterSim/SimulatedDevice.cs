@@ -64,7 +64,7 @@ public sealed class SimulatedDevice : IDisposable
     /// <param name="folder">Where to write the received documents, if they must be kept.</param>
     public static SimulatedDevice GenericPrinter(int port, SimulatorTiming timing, string? folder = null)
     {
-        var device = new SimulatedDevice("printer", port, Scenario.All, timing.ReopenedPort);
+        var device = new SimulatedDevice("printer", port, [.. Scenario.All.Where(s => s != Scenario.FeederMisfeed)], timing.ReopenedPort);
         device.AddPrinter(new GenericPrinter(), timing, folder);
         return device;
     }
@@ -85,7 +85,7 @@ public sealed class SimulatedDevice : IDisposable
     /// <summary>A scanner with three sheets in its feeder. It has no ink.</summary>
     public static SimulatedDevice GenericScanner(int port, SimulatorTiming timing)
     {
-        var device = new SimulatedDevice("scanner", port, [.. Scenario.All.Where(s => s != Scenario.InkLow)], timing.ReopenedPort);
+        var device = new SimulatedDevice("scanner", port, [.. Scenario.All.Where(s => s != Scenario.InkLow && s != Scenario.FeederMisfeed)], timing.ReopenedPort);
         device.AddScanner(ScannerModel.Generic(), timing, () => null);
         return device;
     }

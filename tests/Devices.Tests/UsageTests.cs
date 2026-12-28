@@ -1,4 +1,5 @@
 using System.Text;
+using PrinterApp.Devices.Hp;
 using PrinterApp.Devices.Usage;
 using PrinterApp.Discovery;
 using PrinterApp.Discovery.Probing;
@@ -69,7 +70,7 @@ public sealed class UsageTests : SimulatorTest
     [InlineData("Hewlett-Packard HP LaserJet", true)]
     [InlineData("Brother HL-L2350DW", false)]
     [InlineData(null, false)]
-    public void Only_hp_printers_are_asked_for_their_own_page(string? model, bool isAsked) => Assert.Equal(isAsked, PrinterUsageReader.IsHp(model));
+    public void Only_hp_printers_are_asked_for_their_own_page(string? model, bool isAsked) => Assert.Equal(isAsked, HpPageReader.IsHp(model));
 
     private static PrinterUsage Read(string cartridges) => HpUsagePage.Read(Encoding.UTF8.GetBytes(
         $"<u:Usage xmlns:u=\"u\" xmlns:d=\"d\"><u:PrinterSubunit><d:TotalImpressions PEID=\"1\"> 12 </d:TotalImpressions></u:PrinterSubunit><u:ConsumableSubunit>{cartridges}</u:ConsumableSubunit></u:Usage>"));
