@@ -10,6 +10,7 @@ internal sealed class PdfDocument : IOpenDocument
 {
     private readonly PdfSource _source;
     private readonly PdfiumDocumentHandle _document;
+    private readonly bool _isProtected;
 
     /// <summary>The last page drawn: reading it again for each strip or each zoom would cost more than drawing it.</summary>
     private (int Index, PdfiumPageHandle Handle)? _page;
@@ -17,8 +18,8 @@ internal sealed class PdfDocument : IOpenDocument
     /// <summary>The handles cannot tell: they stay open as long as a drawing holds them.</summary>
     private volatile bool _disposed;
 
-    private PdfDocument(PdfSource source, PdfiumDocumentHandle document, int pageCount) =>
-        (_source, _document, PageCount) = (source, document, pageCount);
+    private PdfDocument(PdfSource source, PdfiumDocumentHandle document, int pageCount, bool isProtected) =>
+        (_source, _document, PageCount, _isProtected) = (source, document, pageCount, isProtected);
 
     public int PageCount { get; }
 
@@ -31,7 +32,7 @@ internal sealed class PdfDocument : IOpenDocument
             cancellation.ThrowIfCancellationRequested();
             int count;
             using (PdfiumLibrary.Enter()) count = Pdfium.GetPageCount(document);
-            return count > 0 ? new(source, document, count) : throw new DocumentException(DocumentError.Empty);
+            return count > 0 ? new(source, document, count, !string.IsNullOrEmpty(password)) : throw new DocumentException(DocumentError.Empty);
         }
         catch
         {
@@ -49,6 +50,56 @@ internal sealed class PdfDocument : IOpenDocument
         if (!(size.Width > 0 && size.Height > 0)) throw new DocumentException(DocumentError.Damaged);
         if (!(Math.Max(size.Width, size.Height) <= DocumentLimits.PageSide)) throw new DocumentException(DocumentError.TooLarge);
         return new(size.Width, size.Height);
+    }
+
+    public PageOrigin GetOrigin(int pageIndex)
+    {
+        CheckIndex(pageIndex);
+        return new(this, pageIndex);
+    }
+
+    public bool IsProtected(int pageIndex)
+    {
+        CheckIndex(pageIndex);
+        return _isProtected;
+    }
+
+    /// <summary>The file itself, with all that a new one would lose: bookmarks, forms, signatures.</summary>
+    /// <exception cref="DocumentException"/>
+    public void CopyFile(Stream output, CancellationToken cancellation)
+    {
+        var buffer = new byte[256 * 1024];
+        for (long position = 0; position < _source.Length;)
+        {
+            cancellation.ThrowIfCancellationRequested();
+            var part = buffer.AsSpan(0, (int)Math.Min(buffer.Length, _source.Length - position));
+            using (PdfiumLibrary.Enter())
+            {
+                ObjectDisposedException.ThrowIf(_disposed, this);
+                _source.Read(position, part);
+            }
+            output.Write(part);
+            position += part.Length;
+        }
+    }
+
+    /// <summary>
+    /// To be called before <see cref="CopyPages"/>: the fields of a form would stay behind, and opening the page
+    /// turns them into plain drawings.
+    /// </summary>
+    /// <exception cref="DocumentException"/>
+    public void PrepareCopy(int page) => HoldPage(page).Dispose();
+
+    /// <summary>
+    /// Adds these pages at the end of another document, all at once so that they still share their fonts. Called
+    /// inside of the lock of the library.
+    /// </summary>
+    /// <exception cref="DocumentException"/>
+    public unsafe void CopyPages(int[] pages, PdfiumNewDocumentHandle target, int at)
+    {
+        fixed (int* first = pages)
+            if (Pdfium.ImportPages(target, _document, first, new((nuint)pages.Length), at) == 0) throw Refused();
+        _source.ThrowIfFailed();
     }
 
     public void DrawPage(int pageIndex, PixelImage target, Matrix3x2 toTarget, PixelRectangle clip, CancellationToken cancellation = default)

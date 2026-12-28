@@ -19,6 +19,7 @@ public sealed class ReferenceTests
     [InlineData("form.pdf", 1, 96)]
     [InlineData("annotations.pdf", 1, 96)]
     [InlineData("layers.pdf", 1, 36)]
+    [InlineData("hidden-layer.pdf", 2, 36)]
     [InlineData("exif-1.jpg", 1, 96)]
     [InlineData("exif-2.jpg", 1, 96)]
     [InlineData("exif-3.jpg", 1, 96)]

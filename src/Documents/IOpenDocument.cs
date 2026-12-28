@@ -13,6 +13,15 @@ public interface IOpenDocument : IDisposable
 
     PageSize GetPageSize(int pageIndex);
 
+    /// <summary>Pixels per inch of a page which is a picture: drawing it finer shows nothing more. Null for any other page.</summary>
+    double? GetResolution(int pageIndex) => null;
+
+    /// <summary>Null when the page can only be drawn.</summary>
+    PageOrigin? GetOrigin(int pageIndex) => null;
+
+    /// <summary>Whether the page comes from a file that a password was needed to open.</summary>
+    bool IsProtected(int pageIndex) => false;
+
     /// <summary>Draws over what the target already holds; nothing is drawn outside of the page or of the clip.</summary>
     /// <param name="toTarget">From the points of the page (origin at the top left, y downwards) to the pixels of the target.</param>
     /// <param name="clip">In pixels of the target.</param>

@@ -74,4 +74,58 @@ internal static unsafe partial class Pdfium
     [LibraryImport(Library, EntryPoint = "FPDFAnnot_SetStringValue")]
     public static partial int SetAnnotationText(
         nint annotation, [MarshalAs(UnmanagedType.LPUTF8Str)] string key, [MarshalAs(UnmanagedType.LPWStr)] string value);
+
+    [LibraryImport(Library, EntryPoint = "FPDF_CreateNewDocument")]
+    public static partial nint CreateDocument();
+
+    /// <summary>One call for all the pages of a document: what they share is then written once.</summary>
+    [LibraryImport(Library, EntryPoint = "FPDF_ImportPagesByIndex")]
+    public static partial int ImportPages(PdfiumNewDocumentHandle target, PdfiumDocumentHandle source, int* pages, CULong count, int at);
+
+    [LibraryImport(Library, EntryPoint = "FPDF_MovePages")]
+    public static partial int MovePages(PdfiumNewDocumentHandle document, int* pages, CULong count, int to);
+
+    [LibraryImport(Library, EntryPoint = "FPDF_LoadPage")]
+    public static partial nint LoadPage(PdfiumNewDocumentHandle document, int index);
+
+    [LibraryImport(Library, EntryPoint = "FPDFPage_New")]
+    public static partial nint AddPage(PdfiumNewDocumentHandle document, int index, double width, double height);
+
+    [LibraryImport(Library, EntryPoint = "FPDFPage_GetRotation")]
+    public static partial int GetPageTurns(nint page);
+
+    [LibraryImport(Library, EntryPoint = "FPDFPage_SetRotation")]
+    public static partial void SetPageTurns(nint page, int turns);
+
+    [LibraryImport(Library, EntryPoint = "FPDFPage_SetCropBox")]
+    public static partial void SetCropBox(nint page, float left, float bottom, float right, float top);
+
+    /// <summary>From pixels, for a page drawn on so many of them, to the coordinates written in the file.</summary>
+    [LibraryImport(Library, EntryPoint = "FPDF_DeviceToPage")]
+    public static partial int ToPage(nint page, int left, int top, int width, int height, int turns, int x, int y, out double pageX, out double pageY);
+
+    [LibraryImport(Library, EntryPoint = "FPDFPageObj_NewImageObj")]
+    public static partial nint CreateImage(PdfiumNewDocumentHandle document);
+
+    [LibraryImport(Library, EntryPoint = "FPDFImageObj_LoadJpegFileInline")]
+    public static partial int LoadJpeg(nint* pages, int count, nint image, PdfiumFileAccess* jpeg);
+
+    [LibraryImport(Library, EntryPoint = "FPDFImageObj_GetImagePixelSize")]
+    public static partial int GetImageSize(nint image, out uint width, out uint height);
+
+    [LibraryImport(Library, EntryPoint = "FPDFImageObj_SetMatrix")]
+    public static partial int PlaceImage(nint image, double a, double b, double c, double d, double e, double f);
+
+    [LibraryImport(Library, EntryPoint = "FPDFPageObj_Destroy")]
+    public static partial void DestroyObject(nint pageObject);
+
+    /// <summary>The object belongs to the page from then on.</summary>
+    [LibraryImport(Library, EntryPoint = "FPDFPage_InsertObject")]
+    public static partial void InsertObject(nint page, nint pageObject);
+
+    [LibraryImport(Library, EntryPoint = "FPDFPage_GenerateContent")]
+    public static partial int WriteContent(nint page);
+
+    [LibraryImport(Library, EntryPoint = "FPDF_SaveAsCopy")]
+    public static partial int Save(PdfiumNewDocumentHandle document, PdfiumFileWrite* output, CULong flags);
 }

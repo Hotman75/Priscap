@@ -15,4 +15,7 @@ internal static class PdfiumConstants
     public const int RenderDone = 2;
 
     public const int AnnotationWidget = 20;
+
+    /// <summary>The whole file, and not what was added to another one.</summary>
+    public const uint SaveWhole = 2;
 }

@@ -72,6 +72,19 @@ internal static class InteractiveDocuments
             pdf.Add($"<< /Type /OCG /Name (layer) /Usage << /Print << /PrintState /{print} >> /View << /ViewState /{view} >> >> >>");
     }
 
+    /// <summary>A layer in green, and one in red that the document hides. The second page has none.</summary>
+    public static byte[] HiddenLayer()
+    {
+        var pdf = new PdfBuilder();
+        var shown = pdf.Add("<< /Type /OCG /Name (shown) >>");
+        var hidden = pdf.Add("<< /Type /OCG /Name (hidden) >>");
+        pdf.Catalog = $"/OCProperties << /OCGs [{shown} 0 R {hidden} 0 R] /D << /OFF [{hidden} 0 R] >> >>";
+        pdf.AddPage($"/MediaBox [0 0 200 120] /Resources << /Properties << /S {shown} 0 R /H {hidden} 0 R >> >>",
+            "/OC /S BDC 0 0.6 0 rg 10 10 80 100 re f EMC /OC /H BDC 1 0 0 rg 110 10 80 100 re f EMC");
+        pdf.AddPage("/MediaBox [0 0 200 120]", "0 0 1 rg 10 10 80 100 re f");
+        return pdf.Build();
+    }
+
     /// <summary>The drawing of an annotation: a frame of one color, and something inside.</summary>
     private static int Box(PdfBuilder pdf, int width, int height, string color, string entries, string content) =>
         pdf.AddStream($"/Type /XObject /Subtype /Form /BBox [0 0 {width} {height}] {entries}",

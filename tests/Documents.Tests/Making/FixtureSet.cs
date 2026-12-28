@@ -27,6 +27,7 @@ internal static class FixtureSet
         ["form.pdf"] = InteractiveDocuments.FilledForm,
         ["annotations.pdf"] = InteractiveDocuments.Annotations,
         ["layers.pdf"] = InteractiveDocuments.Layers,
+        ["hidden-layer.pdf"] = InteractiveDocuments.HiddenLayer,
         ["exif-1.jpg"] = () => ImageDocuments.Oriented(1),
         ["exif-2.jpg"] = () => ImageDocuments.Oriented(2),
         ["exif-3.jpg"] = () => ImageDocuments.Oriented(3),
