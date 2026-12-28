@@ -19,6 +19,22 @@ export interface ColorOffer {
   readonly proof: ProofLevel;
 }
 
+export interface CropFrame {
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+export interface DeskReference {
+  readonly desk: PageDesk;
+}
+
+export interface DeskState {
+  readonly desk: PageDesk;
+  readonly document: WorkDocument | null;
+}
+
 export interface DocumentChoice {
   readonly status: DocumentChoiceStatus;
   readonly document: OpenedDocument | null;
@@ -40,6 +56,8 @@ export interface DocumentReference {
 export interface DroppedFiles {
   readonly token: string;
 }
+
+export type FeederContent = 'unknown' | 'empty' | 'loaded' | 'blocked';
 
 export interface FoundPrinter {
   readonly id: string;
@@ -77,6 +95,33 @@ export interface OpenedDocument {
 }
 
 export type OrientationChoice = 'automatic' | 'portrait' | 'landscape';
+
+export interface PageCrop {
+  readonly desk: PageDesk;
+  readonly pages: readonly (number)[];
+  readonly frame: CropFrame | null;
+}
+
+export type PageDesk = 'scan' | 'copy';
+
+export type PageEdit = 'add' | 'move' | 'turn' | 'delete' | 'crop' | 'straighten' | 'tidy';
+
+export interface PageMove {
+  readonly desk: PageDesk;
+  readonly pages: readonly (number)[];
+  readonly before: number | null;
+}
+
+export interface PageSet {
+  readonly desk: PageDesk;
+  readonly pages: readonly (number)[];
+}
+
+export interface PageTurn {
+  readonly desk: PageDesk;
+  readonly pages: readonly (number)[];
+  readonly quarterTurns: number;
+}
 
 export interface PaperSize {
   readonly id: string;
@@ -231,7 +276,95 @@ export type ProofLevel = 'unverified' | 'announced' | 'reported' | 'measured';
 
 export type QualityChoice = 'draft' | 'normal' | 'high';
 
+export interface SaveFolder {
+  readonly name: string;
+}
+
+export type SaveFormat = 'pdf' | 'jpeg' | 'png';
+
+export interface SaveMeasure {
+  readonly bytes: number;
+  readonly fits: boolean;
+}
+
+export interface SaveOrder {
+  readonly desk: PageDesk;
+  readonly name: string;
+  readonly format: SaveFormat;
+  readonly quality: SaveQuality;
+  readonly maximumBytes: number | null;
+}
+
+export type SaveQuality = 'original' | 'standard' | 'small';
+
+export interface SavedDocument {
+  readonly name: string;
+  readonly folder: string;
+  readonly files: number;
+  readonly bytes: number;
+  readonly fits: boolean;
+  readonly losesPassword: boolean;
+}
+
 export type ScalingChoice = 'fit' | 'shrinkToFit' | 'actualSize' | 'fill' | 'custom';
+
+export interface ScanActivity {
+  readonly runs: readonly (ScanRun)[];
+}
+
+export interface ScanChoices {
+  readonly source: ScanSourceChoice | null;
+  readonly content: ScanContentChoice;
+  readonly color: ScanColorChoice;
+  readonly resolution: number;
+  readonly size: ScanSizeChoice;
+}
+
+export type ScanColorChoice = 'color' | 'gray';
+
+export type ScanContentChoice = 'document' | 'photo';
+
+export interface ScanFeeder {
+  readonly content: FeederContent;
+}
+
+export interface ScanOffer {
+  readonly sources: readonly (ScanSourceOffer)[];
+  readonly defaults: ScanChoices;
+}
+
+export interface ScanOrder {
+  readonly desk: PageDesk;
+  readonly printerId: string;
+  readonly choices: ScanChoices;
+  readonly documentName: string;
+}
+
+export type ScanProblem = 'unreachable' | 'certificateRefused' | 'contactLost' | 'busy' | 'feederEmpty' | 'feederJam' | 'feederMisfeed' | 'feederOpen' | 'stoppedOnDevice' | 'sheetsLeft' | 'notAllowed' | 'settingsRefused' | 'unreadablePage' | 'failed' | 'storageFailed' | 'unexpected';
+
+export interface ScanRun {
+  readonly id: string;
+  readonly desk: PageDesk;
+  readonly printerId: string;
+  readonly printerName: string;
+  readonly source: ScanSourceChoice;
+  readonly stage: ScanStage;
+  readonly pagesRead: number;
+  readonly problem: ScanProblem | null;
+  readonly code: string | null;
+}
+
+export type ScanSizeChoice = 'automatic' | 'a4' | 'letter' | 'whole';
+
+export type ScanSourceChoice = 'glass' | 'feeder' | 'feederTwoSided';
+
+export interface ScanSourceOffer {
+  readonly source: ScanSourceChoice;
+  readonly resolutions: readonly (number)[];
+  readonly colors: readonly (ScanColorChoice)[];
+}
+
+export type ScanStage = 'scanning' | 'stopping' | 'done' | 'stopped' | 'failed';
 
 export interface SearchProgress {
   readonly isRunning: boolean;
@@ -249,6 +382,43 @@ export type ThemeChoice = 'system' | 'light' | 'dark';
 
 export interface TypedAddress {
   readonly address: string;
+}
+
+export interface UnfinishedReference {
+  readonly id: string;
+}
+
+export interface UnfinishedScan {
+  readonly id: string;
+  readonly name: string;
+  readonly pageCount: number;
+}
+
+export interface UnfinishedScans {
+  readonly scans: readonly (UnfinishedScan)[];
+}
+
+export interface WorkDocument {
+  readonly id: string;
+  readonly name: string;
+  readonly pages: readonly (WorkPage)[];
+  readonly undo: PageEdit | null;
+  readonly redo: PageEdit | null;
+  readonly isSaved: boolean;
+}
+
+export interface WorkPage {
+  readonly id: number;
+  readonly thumbnail: string;
+  readonly large: string;
+  readonly whole: string;
+  readonly original: string | null;
+  readonly width: number;
+  readonly height: number;
+  readonly crop: CropFrame | null;
+  readonly isStraightened: boolean;
+  readonly isBlank: boolean;
+  readonly suggestion: CropFrame | null;
 }
 
 export interface Commands {
@@ -278,6 +448,29 @@ export interface Commands {
   'print.cancel': { request: Record<string, never>; response: Record<string, never> };
   'print.read': { request: Record<string, never>; response: PrintActivity };
   'print.dismiss': { request: Record<string, never>; response: Record<string, never> };
+  'scan.offer': { request: PrinterReference; response: ScanOffer };
+  'scan.feeder': { request: PrinterReference; response: ScanFeeder };
+  'scan.start': { request: ScanOrder; response: Record<string, never> };
+  'scan.stop': { request: Record<string, never>; response: Record<string, never> };
+  'scan.read': { request: Record<string, never>; response: ScanActivity };
+  'scan.dismiss': { request: DeskReference; response: Record<string, never> };
+  'pages.read': { request: DeskReference; response: DeskState };
+  'pages.turn': { request: PageTurn; response: Record<string, never> };
+  'pages.crop': { request: PageCrop; response: Record<string, never> };
+  'pages.delete': { request: PageSet; response: Record<string, never> };
+  'pages.move': { request: PageMove; response: Record<string, never> };
+  'pages.undo': { request: DeskReference; response: Record<string, never> };
+  'pages.redo': { request: DeskReference; response: Record<string, never> };
+  'pages.close': { request: DeskReference; response: Record<string, never> };
+  'pages.toPrint': { request: DeskReference; response: OpenedDocument };
+  'pages.measure': { request: SaveOrder; response: SaveMeasure };
+  'pages.save': { request: SaveOrder; response: SavedDocument };
+  'pages.showSaved': { request: Record<string, never>; response: Record<string, never> };
+  'saveFolder.read': { request: Record<string, never>; response: SaveFolder };
+  'saveFolder.choose': { request: Record<string, never>; response: SaveFolder };
+  'unfinished.read': { request: Record<string, never>; response: UnfinishedScans };
+  'unfinished.resume': { request: UnfinishedReference; response: Record<string, never> };
+  'unfinished.discard': { request: UnfinishedReference; response: Record<string, never> };
 }
 
 export interface Events {
@@ -286,6 +479,8 @@ export interface Events {
   'printers.foundAgain': PrinterReference;
   'search.changed': SearchProgress;
   'print.changed': PrintActivity;
+  'scan.changed': ScanActivity;
+  'pages.changed': DeskState;
 }
 
-export type ErrorCode = 'error.unexpected' | 'error.unknownCommand' | 'error.invalidRequest' | 'error.canceled' | 'error.storageFailed' | 'error.addressInvalid' | 'error.noAnswer' | 'error.nameNotFound' | 'error.notAPrinter' | 'error.certificateRefused' | 'error.printerGone' | 'error.cannotIdentify' | 'error.documentGone' | 'error.documentUnsupported' | 'error.documentDamaged' | 'error.documentTooLarge' | 'error.documentEmpty' | 'error.documentUnreadable' | 'error.documentNotOnDisk' | 'error.wrongPassword' | 'error.pagesNotUnderstood' | 'error.noSuchPage' | 'error.tooManyPages' | 'error.noPrintFormat' | 'error.alreadyPrinting' | 'error.printerBusy' | 'error.printerNotAccepting' | 'error.printNotAllowed' | 'error.printSettingsRefused' | 'error.printRefused';
+export type ErrorCode = 'error.unexpected' | 'error.unknownCommand' | 'error.invalidRequest' | 'error.canceled' | 'error.storageFailed' | 'error.addressInvalid' | 'error.noAnswer' | 'error.nameNotFound' | 'error.notAPrinter' | 'error.certificateRefused' | 'error.printerGone' | 'error.cannotIdentify' | 'error.documentGone' | 'error.documentUnsupported' | 'error.documentDamaged' | 'error.documentTooLarge' | 'error.documentEmpty' | 'error.documentUnreadable' | 'error.documentNotOnDisk' | 'error.wrongPassword' | 'error.pagesNotUnderstood' | 'error.noSuchPage' | 'error.tooManyPages' | 'error.noPrintFormat' | 'error.alreadyPrinting' | 'error.printerBusy' | 'error.printerNotAccepting' | 'error.printNotAllowed' | 'error.printSettingsRefused' | 'error.printRefused' | 'error.alreadyScanning' | 'error.noScanner' | 'error.scanNotPossible' | 'error.pagesGone' | 'error.folderUnavailable' | 'error.diskFull';

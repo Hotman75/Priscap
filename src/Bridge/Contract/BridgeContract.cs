@@ -38,12 +38,48 @@ public static class BridgeContract
     /// <summary>Forgets a job that has ended.</summary>
     public static readonly Command<Nothing, Nothing> DismissPrint = new("print.dismiss");
 
+    public static readonly Command<PrinterReference, ScanOffer> ReadScanOffer = new("scan.offer");
+    public static readonly Command<PrinterReference, ScanFeeder> ReadFeeder = new("scan.feeder");
+    public static readonly Command<ScanOrder, Nothing> StartScan = new("scan.start");
+    /// <summary>The pages already read stay.</summary>
+    public static readonly Command<Nothing, Nothing> StopScan = new("scan.stop");
+    public static readonly Command<Nothing, ScanActivity> ReadScan = new("scan.read");
+    /// <summary>Forgets a scan that has ended. Its pages stay.</summary>
+    public static readonly Command<DeskReference, Nothing> DismissScan = new("scan.dismiss");
+
+    public static readonly Command<DeskReference, DeskState> ReadPages = new("pages.read");
+    public static readonly Command<PageTurn, Nothing> TurnPages = new("pages.turn");
+    public static readonly Command<PageCrop, Nothing> CropPages = new("pages.crop");
+    public static readonly Command<PageSet, Nothing> DeletePages = new("pages.delete");
+    public static readonly Command<PageMove, Nothing> MovePages = new("pages.move");
+    public static readonly Command<DeskReference, Nothing> UndoPages = new("pages.undo");
+    public static readonly Command<DeskReference, Nothing> RedoPages = new("pages.redo");
+    /// <summary>Empties the desk. Pages that were not saved are lost.</summary>
+    public static readonly Command<DeskReference, Nothing> ClosePages = new("pages.close");
+    /// <summary>Opens the pages, as they are now, as a document to print.</summary>
+    public static readonly Command<DeskReference, OpenedDocument> PagesToPrint = new("pages.toPrint");
+    /// <summary>The size that the file would have.</summary>
+    public static readonly Command<SaveOrder, SaveMeasure> MeasurePages = new("pages.measure");
+    public static readonly Command<SaveOrder, SavedDocument> SavePages = new("pages.save");
+    /// <summary>Shows the last file saved in its folder.</summary>
+    public static readonly Command<Nothing, Nothing> ShowSaved = new("pages.showSaved");
+
+    public static readonly Command<Nothing, SaveFolder> ReadSaveFolder = new("saveFolder.read");
+    /// <summary>Lets the user pick a folder in the dialog of the system.</summary>
+    public static readonly Command<Nothing, SaveFolder> ChooseSaveFolder = new("saveFolder.choose");
+
+    public static readonly Command<Nothing, UnfinishedScans> ReadUnfinished = new("unfinished.read");
+    public static readonly Command<UnfinishedReference, Nothing> ResumeUnfinished = new("unfinished.resume");
+    public static readonly Command<UnfinishedReference, Nothing> DiscardUnfinished = new("unfinished.discard");
+
     public static readonly Event<AppSettings> SettingsChanged = new("settings.changed");
     public static readonly Event<PrinterList> PrintersChanged = new("printers.changed");
     /// <summary>The printer had moved to another address.</summary>
     public static readonly Event<PrinterReference> PrinterFoundAgain = new("printers.foundAgain");
     public static readonly Event<SearchProgress> SearchChanged = new("search.changed");
     public static readonly Event<PrintActivity> PrintChanged = new("print.changed");
+    public static readonly Event<ScanActivity> ScanChanged = new("scan.changed");
+    public static readonly Event<DeskState> PagesChanged = new("pages.changed");
 
     public static IReadOnlyList<CommandDescriptor> Commands { get; } =
     [
@@ -52,7 +88,10 @@ public static class BridgeContract
         StartSearch, StopSearch, ReadSearch,
         ChooseDocument, OpenDropped, UnlockDocument, CloseDocument,
         ReadPrintOffer, PreviewPrint, StartPrint, CancelPrint, ReadPrint, DismissPrint,
+        ReadScanOffer, ReadFeeder, StartScan, StopScan, ReadScan, DismissScan,
+        ReadPages, TurnPages, CropPages, DeletePages, MovePages, UndoPages, RedoPages, ClosePages, PagesToPrint, MeasurePages, SavePages, ShowSaved,
+        ReadSaveFolder, ChooseSaveFolder, ReadUnfinished, ResumeUnfinished, DiscardUnfinished,
     ];
 
-    public static IReadOnlyList<EventDescriptor> Events { get; } = [SettingsChanged, PrintersChanged, PrinterFoundAgain, SearchChanged, PrintChanged];
+    public static IReadOnlyList<EventDescriptor> Events { get; } = [SettingsChanged, PrintersChanged, PrinterFoundAgain, SearchChanged, PrintChanged, ScanChanged, PagesChanged];
 }

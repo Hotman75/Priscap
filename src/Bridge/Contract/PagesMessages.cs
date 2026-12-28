@@ -1,0 +1,65 @@
+namespace PrinterApp.Bridge.Contract;
+
+/// <summary>Where scanned pages wait: those to keep, or those of a photocopy.</summary>
+public enum PageDesk { Scan, Copy }
+
+public sealed record DeskReference(PageDesk Desk);
+
+/// <summary>In fractions of the whole page, turned as it is shown.</summary>
+public sealed record CropFrame(double Left, double Top, double Width, double Height);
+
+/// <summary>What the next undo, or redo, is about.</summary>
+public enum PageEdit { Add, Move, Turn, Delete, Crop, Straighten, Tidy }
+
+/// <param name="Thumbnail">The address of a small picture.</param>
+/// <param name="Whole">Straightened and turned, but not cropped: to draw a crop frame on.</param>
+/// <param name="Original">As it was scanned, only turned. Null when the page is shown so already.</param>
+/// <param name="Width">In points, as shown.</param>
+/// <param name="Suggestion">A frame around what the page holds, to propose when cropping.</param>
+public sealed record WorkPage(
+    int Id, string Thumbnail, string Large, string Whole, string? Original, double Width, double Height,
+    CropFrame? Crop, bool IsStraightened, bool IsBlank, CropFrame? Suggestion);
+
+/// <param name="IsSaved">Closing it would lose nothing.</param>
+public sealed record WorkDocument(string Id, string Name, IReadOnlyList<WorkPage> Pages, PageEdit? Undo, PageEdit? Redo, bool IsSaved);
+
+public sealed record DeskState(PageDesk Desk, WorkDocument? Document);
+
+/// <param name="Pages">By their identifiers.</param>
+public sealed record PageSet(PageDesk Desk, IReadOnlyList<int> Pages);
+
+/// <param name="QuarterTurns">Clockwise; the other way when negative.</param>
+public sealed record PageTurn(PageDesk Desk, IReadOnlyList<int> Pages, int QuarterTurns);
+
+/// <param name="Frame">Null to have the whole page again.</param>
+public sealed record PageCrop(PageDesk Desk, IReadOnlyList<int> Pages, CropFrame? Frame);
+
+/// <param name="Before">The page they go before. Null for the end.</param>
+public sealed record PageMove(PageDesk Desk, IReadOnlyList<int> Pages, int? Before);
+
+public enum SaveFormat { Pdf, Jpeg, Png }
+
+public enum SaveQuality { Original, Standard, Small }
+
+/// <summary>Pictures are saved one file per page: the quality and the largest size are only for a PDF.</summary>
+/// <param name="Name">Without an extension.</param>
+/// <param name="MaximumBytes">The quality then goes down as far as needed to fit.</param>
+public sealed record SaveOrder(PageDesk Desk, string Name, SaveFormat Format, SaveQuality Quality, long? MaximumBytes);
+
+/// <param name="Fits">False when the pages cannot be made as light as asked.</param>
+public sealed record SaveMeasure(long Bytes, bool Fits);
+
+/// <param name="Name">Of the file, or of the first one.</param>
+/// <param name="Folder">Its name only.</param>
+/// <param name="LosesPassword">Pages came from a protected file, and this one is not.</param>
+public sealed record SavedDocument(string Name, string Folder, int Files, long Bytes, bool Fits, bool LosesPassword);
+
+/// <param name="Name">Of the folder. The interface never sees its path.</param>
+public sealed record SaveFolder(string Name);
+
+/// <summary>A scan that was not saved when the app stopped.</summary>
+public sealed record UnfinishedScan(string Id, string Name, int PageCount);
+
+public sealed record UnfinishedScans(IReadOnlyList<UnfinishedScan> Scans);
+
+public sealed record UnfinishedReference(string Id);

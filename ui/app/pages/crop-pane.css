@@ -1,0 +1,93 @@
+.crop > header {
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.crop-area {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.crop-frame {
+  position: absolute;
+  top: calc(var(--top) * 100%);
+  left: calc(var(--left) * 100%);
+  width: calc(var(--width) * 100%);
+  height: calc(var(--height) * 100%);
+  border-radius: 0;
+  background: none;
+  /* Darkens all that is outside. */
+  box-shadow: 0 0 0 9999px var(--veil);
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+  cursor: move;
+  touch-action: none;
+}
+
+.crop-corner {
+  position: absolute;
+  top: calc(var(--y) * 100%);
+  left: calc(var(--x) * 100%);
+  width: 32px;
+  height: 32px;
+  background: none;
+  translate: -50% -50%;
+  touch-action: none;
+}
+
+.crop-corner::before {
+  position: absolute;
+  inset: 8px;
+  border: 2px solid var(--on-tint);
+  border-radius: 50%;
+  background: var(--tint);
+  content: "";
+}
+
+.crop-corner:focus-visible::before,
+.crop-frame:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.crop-topLeft,
+.crop-bottomRight {
+  cursor: nwse-resize;
+}
+
+.crop-topRight,
+.crop-bottomLeft {
+  cursor: nesw-resize;
+}
+
+.crop-topLeft,
+.crop-bottomLeft {
+  --x: var(--left);
+}
+
+.crop-topRight,
+.crop-bottomRight {
+  --x: calc(var(--left) + var(--width));
+}
+
+.crop-topLeft,
+.crop-topRight {
+  --y: var(--top);
+}
+
+.crop-bottomLeft,
+.crop-bottomRight {
+  --y: calc(var(--top) + var(--height));
+}
+
+@media (forced-colors: active) {
+  .crop-frame {
+    outline-color: Highlight;
+  }
+
+  .crop-corner::before {
+    border-color: CanvasText;
+    background: Highlight;
+  }
+}

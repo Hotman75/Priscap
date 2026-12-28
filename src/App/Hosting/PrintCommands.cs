@@ -12,14 +12,8 @@ internal static class PrintCommands
         bridge.Handle(BridgeContract.PreviewPrint, printing.PreviewAsync);
         bridge.Handle(BridgeContract.StartPrint, printing.StartAsync);
         bridge.Handle(BridgeContract.ReadPrint, (_, _) => Task.FromResult(printing.Current));
-        bridge.Handle(BridgeContract.CancelPrint, (_, _) => Done(printing.Cancel));
-        bridge.Handle(BridgeContract.DismissPrint, (_, _) => Done(printing.Dismiss));
+        bridge.Handle(BridgeContract.CancelPrint, (_, _) => Answer.Done(printing.Cancel));
+        bridge.Handle(BridgeContract.DismissPrint, (_, _) => Answer.Done(printing.Dismiss));
         printing.Changed += activity => bridge.Publish(BridgeContract.PrintChanged, activity);
-    }
-
-    private static Task<Nothing> Done(Action work)
-    {
-        work();
-        return Task.FromResult(new Nothing());
     }
 }

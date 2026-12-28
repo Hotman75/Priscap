@@ -31,6 +31,9 @@ test('every cause of trouble says what happens and what to do', () => {
 });
 
 test.each([
+  ['ScanProblem', 'scan.problem.'],
+  ['PageEdit', 'pages.undo.'],
+  ['PageEdit', 'pages.redo.'],
   ['JobCauseKind', 'job.'],
   ['PrintFailure', 'printFailure.'],
   ['PrintStage', 'print.run.'],

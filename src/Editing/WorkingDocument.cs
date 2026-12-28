@@ -17,6 +17,7 @@ public sealed class WorkingDocument : IDisposable
     private readonly TimeProvider _time;
     private readonly EditHistory _history;
     private int _lastId;
+    private ImmutableArray<EditedPage>? _saved;
     private bool _isClosed;
 
     internal WorkingDocument(string name, WorkSession session, ImmutableArray<EditedPage> pages, TimeProvider time)
@@ -30,6 +31,12 @@ public sealed class WorkingDocument : IDisposable
     public ImmutableArray<EditedPage> Pages
     {
         get { lock (_gate) return _history.Pages; }
+    }
+
+    /// <summary>Closing the document would lose nothing: it has no page, or they were saved as they are now.</summary>
+    public bool IsSaved
+    {
+        get { lock (_gate) return HasNothingToLose; }
     }
 
     /// <summary>Null when there is nothing to undo.</summary>
@@ -124,6 +131,44 @@ public sealed class WorkingDocument : IDisposable
         }
     }
 
+    /// <summary>To look at pages of this document in another way than they are kept, for example before they were cropped.</summary>
+    /// <param name="pages">Taken from <see cref="Pages"/>, now or earlier, with any geometry.</param>
+    public IOpenDocument Open(IEnumerable<EditedPage> pages)
+    {
+        ArgumentNullException.ThrowIfNull(pages);
+        lock (_gate)
+        {
+            ObjectDisposedException.ThrowIf(_isClosed, this);
+            return new EditedDocument(_session, pages);
+        }
+    }
+
+    /// <summary>To call once these pages are safe in a file of the user: should the app stop, they are not offered again.</summary>
+    /// <param name="pages">Those that were written, which may no longer be the current ones.</param>
+    public void MarkSaved(ImmutableArray<EditedPage> pages)
+    {
+        lock (_gate)
+        {
+            if (_isClosed) return;
+            _saved = pages;
+            // The next change writes the list again.
+            if (HasNothingToLose) _session.Folder.Forget();
+        }
+    }
+
+    /// <summary>Closes the document when the app stops. What was not saved stays, to be offered at the next start.</summary>
+    public void Leave()
+    {
+        lock (_gate)
+        {
+            if (_isClosed) return;
+            _isClosed = true;
+            if (HasNothingToLose) _session.Folder.Forget();
+            else _session.Keep();
+        }
+        _session.Release();
+    }
+
     /// <summary>Closes the document and erases its files, as soon as nothing draws it any more.</summary>
     public void Dispose()
     {
@@ -136,6 +181,8 @@ public sealed class WorkingDocument : IDisposable
         }
         _session.Release();
     }
+
+    private bool HasNothingToLose => _history.Pages.IsEmpty || (_saved is { } saved && saved.SequenceEqual(_history.Pages));
 
     /// <summary>One step to undo. Nothing happens when the pages come back as they were.</summary>
     internal void Edit(EditKind kind, Func<ImmutableArray<EditedPage>, ImmutableArray<EditedPage>> change)
@@ -194,6 +241,10 @@ public sealed class WorkingDocument : IDisposable
         }
     }
 
-    private void Save(ImmutableArray<WorkSource> sources, ImmutableArray<EditedPage> pages) => _session.Folder.Save(new(
-        Name, _time.GetUtcNow(), [.. sources.Select(WorkManifest.Describe)], [.. pages.Select(WorkManifest.Describe)]));
+    private void Save(ImmutableArray<WorkSource> sources, ImmutableArray<EditedPage> pages)
+    {
+        // Back to what the user has in a file.
+        if (_saved is { } saved && saved.SequenceEqual(pages)) _session.Folder.Forget();
+        else _session.Folder.Save(new(Name, _time.GetUtcNow(), [.. sources.Select(WorkManifest.Describe)], [.. pages.Select(WorkManifest.Describe)]));
+    }
 }

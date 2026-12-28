@@ -19,7 +19,7 @@ internal sealed class TypeWriter
         if (type == typeof(Nothing)) return "Record<string, never>";
         if (type == typeof(string)) return "string";
         if (type == typeof(bool)) return "boolean";
-        if (type == typeof(int) || type == typeof(double)) return "number";
+        if (type == typeof(int) || type == typeof(long) || type == typeof(double)) return "number";
         if (ListItem(type) is { } item) return $"readonly ({Name(item)})[]";
         if (type.Namespace != typeof(BridgeContract).Namespace)
             throw new NotSupportedException($"{type} cannot cross the bridge.");

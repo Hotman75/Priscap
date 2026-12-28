@@ -33,6 +33,15 @@ public class ScanTicketTests : ScanningTest
         Assert.Empty(ScanTicketBuilder.Resolutions(hp, ScanSource.FeederTwoSided));
     }
 
+    [Fact]
+    public async Task Offers_only_the_colors_of_the_source()
+    {
+        var hp = await CapabilitiesAsync(Hp);
+
+        Assert.Equal([ScanColor.Color, ScanColor.Gray], ScanTicketBuilder.Colors(hp, ScanSource.Glass).Order());
+        Assert.Equal(2, ScanTicketBuilder.Colors(hp, ScanSource.Feeder).Count);
+    }
+
     [Theory]
     [InlineData(300, 300)]
     [InlineData(150, 200)]

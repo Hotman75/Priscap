@@ -52,10 +52,12 @@ internal static class Program
         Application.ThreadException += (_, e) => journal.Failure(e.Exception);
 
         var files = new FilePicker();
+        var folders = new SystemFolders();
         using var host = new AppHost(folder, journal, new ContentItem("image/svg+xml", () => Resources.Open("app.svg")!),
-            DeviceNetwork.Local(new ArpMacAddressReader()), files);
+            DeviceNetwork.Local(new ArpMacAddressReader()), files, folders);
         using var window = new MainWindow(host, folder);
         files.Attach(window, () => host.Settings.Current.Language);
+        folders.Attach(window, () => host.Settings.Current.Language);
         instance.WhenAsked(window.ComeForward);
         Application.Run(window);
     }

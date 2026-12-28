@@ -8,6 +8,9 @@ public sealed class DataFolder
 
     public string Root { get; }
 
+    /// <summary>The folder is next to the program, thus maybe on a drive that goes from one computer to another.</summary>
+    public bool IsPortable { get; private init; }
+
     public DataFolder(string root)
     {
         Root = Path.GetFullPath(root);
@@ -21,7 +24,7 @@ public sealed class DataFolder
     {
         if (chosen is not null) return new DataFolder(chosen);
         return File.Exists(Path.Combine(programFolder, PortableMarker))
-            ? new DataFolder(Path.Combine(programFolder, "data"))
+            ? new DataFolder(Path.Combine(programFolder, "data")) { IsPortable = true }
             : new DataFolder(Path.Combine(userFolder, appFolderName));
     }
 }

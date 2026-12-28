@@ -1,0 +1,172 @@
+using PrinterApp.App.Tests.Tools;
+using PrinterApp.App.Work;
+using PrinterApp.Bridge.Contract;
+using PrinterApp.Bridge.Messaging;
+
+namespace PrinterApp.App.Tests;
+
+public sealed class WorkServiceTests : ScanTest
+{
+    [Fact]
+    public async Task Changes_pages_and_takes_the_change_back()
+    {
+        await ScanThreeAsync();
+        var before = DocumentOn().Pages;
+
+        Work.Turn(new(PageDesk.Scan, [before[0].Id], 1));
+
+        var turned = DocumentOn();
+        Assert.Equal((before[0].Height, before[0].Width), (turned.Pages[0].Width, turned.Pages[0].Height));
+        Assert.NotEqual(before[0].Thumbnail, turned.Pages[0].Thumbnail);
+        Assert.Equal(before[1].Thumbnail, turned.Pages[1].Thumbnail);
+        Assert.Equal(PageEdit.Turn, turned.Undo);
+        Assert.Null(Content.Find(before[0].Thumbnail));
+
+        Work.Undo(PageDesk.Scan);
+        Assert.Equal(before[0].Width, DocumentOn().Pages[0].Width);
+        Assert.Equal(PageEdit.Turn, DocumentOn().Redo);
+    }
+
+    [Fact]
+    public async Task Crops_a_turned_page_where_the_user_sees_it()
+    {
+        await ScanThreeAsync();
+        var page = DocumentOn().Pages[0].Id;
+        Work.Crop(new(PageDesk.Scan, [page], null));
+        Work.Turn(new(PageDesk.Scan, [page], 1));
+        var frame = new CropFrame(0.1, 0.2, 0.5, 0.25);
+
+        Work.Crop(new(PageDesk.Scan, [page], frame));
+
+        var crop = DocumentOn().Pages[0].Crop!;
+        Assert.Equal(frame.Left, crop.Left, 3);
+        Assert.Equal(frame.Top, crop.Top, 3);
+        Assert.Equal(frame.Width, crop.Width, 3);
+        Assert.Equal(frame.Height, crop.Height, 3);
+    }
+
+    [Fact]
+    public async Task Draws_pages_that_the_interface_can_show()
+    {
+        await ScanThreeAsync();
+
+        using var picture = Content.Find(DocumentOn().Pages[0].Thumbnail)!.Open();
+
+        Assert.Equal(0xFF, picture.ReadByte());
+        Assert.Equal(0xD8, picture.ReadByte());
+    }
+
+    [Fact]
+    public async Task Saves_next_to_a_file_of_the_same_name()
+    {
+        await ScanThreeAsync();
+        File.WriteAllText(Path.Combine(System.Documents, "Letter.pdf"), "mine");
+
+        var saved = Work.Save(Order("Letter.pdf"), Cancel);
+
+        Assert.Equal(("Letter (2).pdf", "documents", 1), (saved.Name, saved.Folder, saved.Files));
+        Assert.Equal("mine", File.ReadAllText(Path.Combine(System.Documents, "Letter.pdf")));
+        Assert.Equal(saved.Bytes, new FileInfo(Path.Combine(System.Documents, "Letter (2).pdf")).Length);
+        Assert.Equal(2, Directory.GetFiles(System.Documents).Length);
+        Assert.True(DocumentOn().IsSaved);
+        Work.ShowSaved();
+        Assert.EndsWith("Letter (2).pdf", System.Shown, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Saves_pictures_one_by_one_under_one_name()
+    {
+        await ScanThreeAsync();
+        File.WriteAllText(Path.Combine(System.Documents, "Trip - 2.jpg"), "mine");
+
+        var order = Order("Trip") with { Format = SaveFormat.Jpeg };
+        var saved = Work.Save(order, Cancel);
+
+        Assert.Equal(("Trip (2) - 1.jpg", 3), (saved.Name, saved.Files));
+        Assert.Equal(saved.Bytes, Work.Measure(order, Cancel).Bytes);
+    }
+
+    [Fact]
+    public async Task Measures_a_pdf_without_saving_it()
+    {
+        await ScanThreeAsync();
+
+        var measure = Work.Measure(Order("Letter"), Cancel);
+
+        Assert.True(measure is { Bytes: > 1000, Fits: true });
+        Assert.Empty(Directory.GetFiles(System.Documents));
+        Assert.False(DocumentOn().IsSaved);
+    }
+
+    [Fact]
+    public async Task Says_when_the_folder_is_gone_and_keeps_the_choice()
+    {
+        await ScanThreeAsync();
+        System.Next = Path.Combine(System.Documents, "drive");
+        Assert.Equal("drive", (await Work.ChooseFolderAsync(Cancel)).Name);
+
+        var refusal = Assert.Throws<BridgeException>(() => Work.Save(Order("Letter"), Cancel));
+
+        Assert.Equal(BridgeErrorCodes.FolderUnavailable, refusal.Code);
+        Assert.False(DocumentOn().IsSaved);
+        using var next = StartWork();
+        Assert.Equal("drive", next.Folder.Name);
+    }
+
+    [Fact]
+    public async Task Offers_at_the_next_start_what_was_not_saved()
+    {
+        await ScanThreeAsync();
+        Work.Dispose();
+
+        using var next = StartWork();
+        var left = Assert.Single(next.Unfinished().Scans);
+        Assert.Equal(("Scan of today", 3), (left.Name, left.PageCount));
+        next.Resume(left.Id);
+
+        Assert.Equal(3, next.Of(PageDesk.Scan).State.Document!.Pages.Count);
+        Assert.Equal(BridgeErrorCodes.InvalidRequest, Assert.Throws<BridgeException>(() => next.Resume(left.Id)).Code);
+    }
+
+    [Fact]
+    public async Task Forgets_what_was_saved_and_what_was_only_a_photocopy()
+    {
+        await ScanThreeAsync();
+        await ScanAsync(await AddPrinterAsync("hp"), PageDesk.Copy);
+        Work.Save(Order("Letter"), Cancel);
+        Work.Dispose();
+
+        using var next = StartWork();
+
+        Assert.Empty(next.Unfinished().Scans);
+        Assert.Null(next.Of(PageDesk.Copy).State.Document);
+    }
+
+    [Fact]
+    public async Task Refuses_what_makes_no_sense()
+    {
+        await ScanThreeAsync();
+
+        Work.Delete(new(PageDesk.Scan, [999]));
+        Assert.Equal(BridgeErrorCodes.InvalidRequest, Assert.Throws<BridgeException>(() => Work.Save(Order("a") with { MaximumBytes = -1 }, Cancel)).Code);
+        Assert.Equal(BridgeErrorCodes.PagesGone, Assert.Throws<BridgeException>(() => Work.Undo(PageDesk.Copy)).Code);
+        // An unsaved scan is never replaced behind the user's back.
+        Assert.Equal(BridgeErrorCodes.InvalidRequest, Assert.Throws<BridgeException>(() => Work.Resume("nothing")).Code);
+        Assert.Equal(3, DocumentOn().Pages.Count);
+    }
+
+    [Theory]
+    [InlineData("Letter.pdf", "Letter")]
+    [InlineData("a/b\\c:d", "a b c d")]
+    [InlineData("..\\..\\x", ".. .. x")]
+    [InlineData("con", "_con")]
+    [InlineData("NUL.txt", "_NUL.txt")]
+    [InlineData("Bill. . ", "Bill")]
+    [InlineData(" .pdf", null)]
+    [InlineData("???", null)]
+    public void Makes_names_that_Windows_accepts(string typed, string? name) => Assert.Equal(name, FileNames.Clean(typed, ".pdf"));
+
+    private static SaveOrder Order(string name) => new(PageDesk.Scan, name, SaveFormat.Pdf, SaveQuality.Original, null);
+
+    private async Task ScanThreeAsync() => Assert.Equal(ScanStage.Done, (await ScanAsync(await AddPrinterAsync("scanner"))).Stage);
+}

@@ -41,6 +41,29 @@ public sealed class BridgeDispatcherTests : IDisposable
         Ignore(BridgeContract.CancelPrint);
         Ignore(BridgeContract.ReadPrint);
         Ignore(BridgeContract.DismissPrint);
+        Ignore(BridgeContract.ReadScanOffer);
+        Ignore(BridgeContract.ReadFeeder);
+        Ignore(BridgeContract.StartScan);
+        Ignore(BridgeContract.StopScan);
+        Ignore(BridgeContract.ReadScan);
+        Ignore(BridgeContract.DismissScan);
+        Ignore(BridgeContract.ReadPages);
+        Ignore(BridgeContract.TurnPages);
+        Ignore(BridgeContract.CropPages);
+        Ignore(BridgeContract.DeletePages);
+        Ignore(BridgeContract.MovePages);
+        Ignore(BridgeContract.UndoPages);
+        Ignore(BridgeContract.RedoPages);
+        Ignore(BridgeContract.ClosePages);
+        Ignore(BridgeContract.PagesToPrint);
+        Ignore(BridgeContract.MeasurePages);
+        Ignore(BridgeContract.SavePages);
+        Ignore(BridgeContract.ShowSaved);
+        Ignore(BridgeContract.ReadSaveFolder);
+        Ignore(BridgeContract.ChooseSaveFolder);
+        Ignore(BridgeContract.ReadUnfinished);
+        Ignore(BridgeContract.ResumeUnfinished);
+        Ignore(BridgeContract.DiscardUnfinished);
         _bridge.Start();
     }
 

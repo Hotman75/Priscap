@@ -1,7 +1,11 @@
+using System.Security.Cryptography;
+using System.Text;
 using PrinterApp.App.Documents;
 using PrinterApp.App.Printers;
 using PrinterApp.App.Printing;
+using PrinterApp.App.Scanning;
 using PrinterApp.App.Settings;
+using PrinterApp.App.Work;
 using PrinterApp.Bridge.Content;
 using PrinterApp.Bridge.Contract;
 using PrinterApp.Bridge.Messaging;
@@ -29,9 +33,13 @@ public sealed class AppHost : IDisposable
 
     public PrintService Printing { get; }
 
+    public WorkService Work { get; }
+
+    public ScanService Scanning { get; }
+
     public ContentStore Content { get; } = new();
 
-    public AppHost(DataFolder folder, LocalJournal journal, ContentItem icon, DeviceNetwork network, IFilePicker files)
+    public AppHost(DataFolder folder, LocalJournal journal, ContentItem icon, DeviceNetwork network, IFilePicker files, ISystemFolders folders)
     {
         _icon = icon;
         Journal = journal;
@@ -39,6 +47,8 @@ public sealed class AppHost : IDisposable
         Printers = new PrintersService(folder, Content, network, journal.Failure);
         Documents = new DocumentsService(files);
         Printing = new PrintService(Printers, Documents.Shelf, Content, journal.Failure);
+        Work = new WorkService(WorkRoot(folder), folder, Documents.Shelf, Content, folders, journal.Failure);
+        Scanning = new ScanService(Printers, Work, journal.Failure);
     }
 
     /// <summary>Starts answering the interface behind this transport.</summary>
@@ -61,12 +71,14 @@ public sealed class AppHost : IDisposable
         PrinterCommands.Attach(bridge, Printers);
         DocumentCommands.Attach(bridge, Documents);
         PrintCommands.Attach(bridge, Printing);
+        ScanCommands.Attach(bridge, Scanning);
+        PagesCommands.Attach(bridge, Work);
         bridge.Start();
         _bridge = bridge;
         Journal.Information($"Started, version {product.Version}");
     }
 
-    /// <summary>To call when the interface loads again: its previous commands are abandoned. A print goes on.</summary>
+    /// <summary>To call when the interface loads again: its previous commands are abandoned. A print or a scan goes on, and the scanned pages stay.</summary>
     public void InterfaceRestarted()
     {
         _bridge?.CancelAll();
@@ -76,8 +88,22 @@ public sealed class AppHost : IDisposable
     public void Dispose()
     {
         _bridge?.Dispose();
+        // Before the pages it brings.
+        Scanning.Dispose();
         Printing.Dispose();
+        Work.Dispose();
         Documents.Dispose();
         Printers.Dispose();
     }
+
+    /// <summary>
+    /// Scanned pages are private: they do not go away with a drive that leaves this computer.
+    /// On a borrowed computer, the temporary folder is also the one that gets cleaned.
+    /// Each copy of the app has its own: one must not clean up what another is working on.
+    /// </summary>
+    private static string WorkRoot(DataFolder folder) =>
+        folder.IsPortable ? Path.Combine(Path.GetTempPath(), $"{ProductInfo.Current.FileName}-work-{MarkOf(folder.Root)}") : folder.PathOf("work");
+
+    private static string MarkOf(string path) =>
+        Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(path.ToUpperInvariant())))[..12];
 }

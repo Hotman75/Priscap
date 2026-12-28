@@ -11,17 +11,18 @@ export class SimulatedPrinter {
   /** @param folder Where every page it receives is written. */
   private constructor(readonly address: string, readonly folder: string, private readonly control: string, private readonly end: () => Promise<void>) {}
 
-  static async start(): Promise<SimulatedPrinter> {
+  /** @param device "hp": prints, and scans from its glass. "scanner": three sheets wait in its feeder. */
+  static async start(device: 'hp' | 'scanner' = 'hp'): Promise<SimulatedPrinter> {
     if (!executable) throw new Error('Set SIM_EXE to the path of the built simulator.');
     const folder = await mkdtemp(join(tmpdir(), 'printer-app-sim-'));
-    const ports = ['control', 'printer', 'hp', 'scanner'].flatMap((name) => [`--${name}-port`, '0']);
-    const process = spawn(executable, [...ports, '--output', folder, '--duration', '120'], { stdio: 'ignore' });
+    const options = ['control', 'printer', 'hp', 'scanner'].flatMap((name) => [`--${name}-port`, '0']);
+    const process = spawn(executable, [...options, '--output', folder, '--duration', '120'], { stdio: 'ignore' });
     const exit = once(process, 'exit');
     const list = join(folder, 'simulator.json');
     for (let attempt = 0; ; attempt++) {
       try {
-        const { hp, control } = JSON.parse(await readFile(list, 'utf8')) as { hp: number; control: number };
-        return new SimulatedPrinter(`127.0.0.1:${hp}`, folder, `http://127.0.0.1:${control}`, async () => {
+        const { control, ...ports } = JSON.parse(await readFile(list, 'utf8')) as Record<'hp' | 'scanner' | 'control', number>;
+        return new SimulatedPrinter(`127.0.0.1:${ports[device]}`, folder, `http://127.0.0.1:${control}`, async () => {
           process.kill();
           await exit;
           await rm(folder, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });

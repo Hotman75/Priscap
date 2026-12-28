@@ -44,6 +44,17 @@ public static class BridgeErrorCodes
     /// <summary>Any other refusal.</summary>
     public const string PrintRefused = "error.printRefused";
 
+    public const string AlreadyScanning = "error.alreadyScanning";
+    /// <summary>The printer has no scanner that the app can reach.</summary>
+    public const string NoScanner = "error.noScanner";
+    /// <summary>The scanner lacks this source, or offers nothing the app can read.</summary>
+    public const string ScanNotPossible = "error.scanNotPossible";
+    /// <summary>The pages are no longer there.</summary>
+    public const string PagesGone = "error.pagesGone";
+    /// <summary>The folder to save in is gone, or cannot be written to.</summary>
+    public const string FolderUnavailable = "error.folderUnavailable";
+    public const string DiskFull = "error.diskFull";
+
     public static IReadOnlyList<string> All { get; } =
     [
         Unexpected, UnknownCommand, InvalidRequest, Canceled, StorageFailed,
@@ -51,5 +62,6 @@ public static class BridgeErrorCodes
         DocumentGone, DocumentUnsupported, DocumentDamaged, DocumentTooLarge, DocumentEmpty, DocumentUnreadable, DocumentNotOnDisk, WrongPassword,
         PagesNotUnderstood, NoSuchPage, TooManyPages, NoPrintFormat, AlreadyPrinting,
         PrinterBusy, PrinterNotAccepting, PrintNotAllowed, PrintSettingsRefused, PrintRefused,
+        AlreadyScanning, NoScanner, ScanNotPossible, PagesGone, FolderUnavailable, DiskFull,
     ];
 }

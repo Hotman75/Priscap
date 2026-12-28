@@ -1,0 +1,152 @@
+using System.Collections.Immutable;
+using PrinterApp.Bridge.Contract;
+using PrinterApp.Bridge.Messaging;
+using PrinterApp.Editing.Pages;
+using PrinterApp.Export;
+
+namespace PrinterApp.App.Work;
+
+/// <summary>Saves pages in the folder of the user. Never writes over a file, and never leaves a part of one under its final name.</summary>
+internal sealed class PageSaver(SaveFolderChoice folder, ISystemFolders system, SaveTraces traces)
+{
+    private const int MostAttempts = 1000;
+
+    private volatile string? _last;
+
+    public static SaveMeasure Measure(Desk desk, SaveOrder order, CancellationToken cancellationToken) => WorkFailures.Translate(() =>
+    {
+        using var pages = desk.Document.Open(PagesOf(desk, order));
+        var writer = new PageWriter(pages, order);
+        long bytes = 0;
+        for (var file = 0; file < writer.Files; file++)
+        {
+            using var output = new MeasuringStream();
+            writer.Write(file, output, cancellationToken);
+            bytes += output.Length;
+        }
+        return new SaveMeasure(bytes, writer.Fits);
+    });
+
+    public SavedDocument Save(Desk desk, SaveOrder order, CancellationToken cancellationToken)
+    {
+        var document = desk.Document;
+        var kept = PagesOf(desk, order);
+        // Chosen once: the user may pick another one meanwhile.
+        var (place, placeName) = (folder.Path, folder.Name);
+        if (!Directory.Exists(place)) throw new BridgeException(BridgeErrorCodes.FolderUnavailable);
+
+        using var pages = WorkFailures.Translate(() => document.Open(kept));
+        var writer = new PageWriter(pages, order);
+        var name = FileNames.Clean(order.Name, writer.Extension) ?? FileNames.Clean(document.Name, writer.Extension) ?? "Scan";
+        List<string> parts = [];
+        try
+        {
+            var bytes = WorkFailures.Translate(() => WriteParts(writer, place, parts, cancellationToken));
+            var files = InFolder(() => GiveNames(parts, place, name, writer.Extension));
+            _last = files[0];
+            desk.MarkSaved(document, kept);
+            return new(Path.GetFileName(files[0]), placeName, files.Count, bytes, writer.Fits, writer.LosesPassword);
+        }
+        finally
+        {
+            foreach (var part in parts)
+            {
+                if (TryDelete(part)) traces.Forget(part);
+            }
+        }
+    }
+
+    public void ShowLast()
+    {
+        if (_last is not { } file || !File.Exists(file)) throw new BridgeException(BridgeErrorCodes.DocumentGone);
+        system.Show(file);
+    }
+
+    private static ImmutableArray<EditedPage> PagesOf(Desk desk, SaveOrder order)
+    {
+        if (order.MaximumBytes is <= 0 or > PdfExportSettings.HighestMaximum) throw new BridgeException(BridgeErrorCodes.InvalidRequest);
+        var pages = desk.Document.Pages;
+        return pages.IsEmpty ? throw new BridgeException(BridgeErrorCodes.PagesGone) : pages;
+    }
+
+    private long WriteParts(PageWriter writer, string place, List<string> parts, CancellationToken cancellationToken)
+    {
+        long bytes = 0;
+        for (var file = 0; file < writer.Files; file++)
+        {
+            var part = Path.Combine(place, SaveTraces.NewPart());
+            traces.Note(part);
+            using var output = InFolder(() => new FileStream(part, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None));
+            parts.Add(part);
+            writer.Write(file, output, cancellationToken);
+            output.Flush(flushToDisk: true);
+            bytes += output.Length;
+        }
+        cancellationToken.ThrowIfCancellationRequested();
+        return bytes;
+    }
+
+    /// <summary>All the files get the same number, the first that is free for each of them.</summary>
+    private static List<string> GiveNames(List<string> parts, string place, string name, string extension)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            List<string> wanted = [.. FileNames.Of(name, extension, parts.Count, attempt).Select(n => Path.Combine(place, n))];
+            if (attempt < MostAttempts && wanted.Any(Path.Exists)) continue;
+            var given = 0;
+            try
+            {
+                for (; given < parts.Count; given++) File.Move(parts[given], wanted[given]);
+                return wanted;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // Those already moved are ours: they go back, so that nothing is saved by halves.
+                var areBack = true;
+                for (var i = 0; i < given; i++) areBack &= TryMoveBack(wanted[i], parts[i]);
+                // Taken by another program in between.
+                if (!areBack || attempt >= MostAttempts || !Path.Exists(wanted[given])) throw;
+            }
+        }
+    }
+
+    private static T InFolder<T>(Func<T> work)
+    {
+        try
+        {
+            return work();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            throw new BridgeException(WorkFailures.IsDiskFull(ex) ? BridgeErrorCodes.DiskFull : BridgeErrorCodes.FolderUnavailable, inner: ex);
+        }
+    }
+
+    private static bool TryMoveBack(string file, string part)
+    {
+        try
+        {
+            File.Move(file, part);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            TryDelete(file);
+            return false;
+        }
+    }
+
+    /// <returns>False when the file may still be there, for instance on a drive that is gone.</returns>
+    private static bool TryDelete(string part)
+    {
+        try
+        {
+            File.Delete(part);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+}

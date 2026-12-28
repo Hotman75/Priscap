@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { AppInfo } from '../bridge';
 import './app.css';
+import { CopyScreen } from './copy/CopyScreen';
 import { homeSection, type Section, sections } from './navigation/sections';
 import { useKeptFocus } from './navigation/useKeptFocus';
 import { PreferencesDialog } from './preferences/PreferencesDialog';
@@ -10,6 +11,8 @@ import { usePrintDesk } from './print/usePrintDesk';
 import type { PrinterPage } from './printer/pages';
 import { PrinterSection } from './printer/PrinterSection';
 import { usePrinters } from './printers/printers';
+import { ScanScreen } from './scan/ScanScreen';
+import { usePaperDesks } from './scan/usePaperDesks';
 import { PlaceholderScreen } from './screens/PlaceholderScreen';
 import { TopBar } from './shell/TopBar';
 
@@ -19,6 +22,7 @@ export function App({ info }: { info: AppInfo }) {
   const [preferencesOpen, setPreferencesOpen] = useState(false);
   const { bridge, selected } = usePrinters();
   const desk = usePrintDesk(bridge, selected?.id ?? null);
+  const paper = usePaperDesks(bridge, selected?.id ?? null, desk.run, section);
   const main = useRef<HTMLElement>(null);
 
   useKeptFocus(main);
@@ -34,6 +38,18 @@ export function App({ info }: { info: AppInfo }) {
   const openPrinterPage = (page: PrinterPage) => {
     setSection('printer');
     setPrinterPage(page);
+  };
+
+  const openFile = () => {
+    navigate('print');
+    desk.file.choose();
+  };
+  const printScan = () => {
+    navigate('print');
+    desk.file.take(async () => {
+      await paper.scan.pages.settled();
+      return bridge.call('pages.toPrint', { desk: 'scan' });
+    });
   };
 
   const isDropping = useDrop((files) => {
@@ -55,6 +71,15 @@ export function App({ info }: { info: AppInfo }) {
           <PrinterSection page={printerPage} onOpen={openPrinterPage} onNavigate={navigate} />
         ) : section === 'print' ? (
           <PrintScreen desk={desk} onAddPrinter={() => openPrinterPage('add')} onHelp={() => openPrinterPage('troubleshooting')} />
+        ) : section === 'scan' ? (
+          <ScanScreen {...paper.scan} onPrint={printScan} onAddPrinter={() => openPrinterPage('add')} onOpenFile={openFile} />
+        ) : section === 'copy' ? (
+          <CopyScreen
+            desk={paper.copy}
+            onAddPrinter={() => openPrinterPage('add')}
+            onOpenFile={openFile}
+            onHelp={() => openPrinterPage('troubleshooting')}
+          />
         ) : (
           <PlaceholderScreen {...sections.find(({ id }) => id === section)!} />
         )}

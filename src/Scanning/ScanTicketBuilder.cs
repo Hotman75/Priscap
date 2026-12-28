@@ -27,6 +27,15 @@ public static class ScanTicketBuilder
         return [.. (scanner[CapabilityIds.ScanResolutions(source.CapabilityName())]?.Values ?? []).SelectMany(Read).Distinct().Order()];
     }
 
+    /// <summary>What a source can tell apart. Both when it does not say.</summary>
+    public static IReadOnlyList<ScanColor> Colors(CapabilitySet scanner, ScanSource source)
+    {
+        ArgumentNullException.ThrowIfNull(scanner);
+        var modes = scanner[CapabilityIds.ScanColorModes(source.CapabilityName())]?.Values ?? [];
+        if (modes.Count == 0) return Enum.GetValues<ScanColor>();
+        return [.. Enum.GetValues<ScanColor>().Where(c => modes.Contains(c == ScanColor.Color ? ColorMode : GrayMode))];
+    }
+
     /// <returns>Null when the scanner lacks this source, or offers nothing the app can read.</returns>
     public static ScanTicket? Build(ScanSettings settings, CapabilitySet scanner)
     {

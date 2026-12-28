@@ -16,6 +16,8 @@ export interface OpenDocument {
   opening: Action;
   choose(): void;
   drop(files: readonly File[]): void;
+  /** Takes a document that the core has just made. */
+  take(ask: () => Promise<OpenedDocument>): void;
   unlock(password: string): void;
   close(): void;
 }
@@ -67,6 +69,11 @@ export function useDocument(bridge: Bridge): OpenDocument {
     opening,
     choose: () => void open(() => bridge.call('documents.choose', {})),
     drop: (files) => void open(() => bridge.call('documents.openDropped', { token: bridge.handOver(files) }), files.length > 1),
+    take: (ask) =>
+      void open(async () => {
+        const made = await ask();
+        return { status: 'opened', document: made, lockedId: null, name: made.name };
+      }),
     unlock: (password) => void (lockedId && open(() => bridge.call('documents.unlock', { lockedId, password }), isOnlyFirst)),
     close: () => {
       forget();

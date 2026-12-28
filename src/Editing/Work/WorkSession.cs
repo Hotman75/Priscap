@@ -4,13 +4,14 @@ namespace PrinterApp.Editing.Work;
 
 /// <summary>
 /// The files of an open document, shared by the document and by whatever still draws it: closing a document
-/// while it prints must not cost a page. The last one to let go erases everything.
+/// while it prints must not cost a page. The last one to let go erases everything, unless it is to be kept.
 /// </summary>
 internal sealed class WorkSession(WorkFolder folder, ImmutableArray<WorkSource> sources)
 {
     private readonly Lock _gate = new();
     private ImmutableArray<WorkSource> _sources = sources;
     private int _holders = 1;
+    private bool _isKept;
 
     public WorkFolder Folder { get; } = folder;
 
@@ -39,6 +40,12 @@ internal sealed class WorkSession(WorkFolder folder, ImmutableArray<WorkSource> 
         }
     }
 
+    /// <summary>The files stay when everybody has let go.</summary>
+    public void Keep()
+    {
+        lock (_gate) _isKept = true;
+    }
+
     public void Release()
     {
         lock (_gate)
@@ -46,6 +53,7 @@ internal sealed class WorkSession(WorkFolder folder, ImmutableArray<WorkSource> 
             if (--_holders > 0) return;
         }
         foreach (var source in _sources) source.Dispose();
-        Folder.Erase();
+        if (_isKept) Folder.Dispose();
+        else Folder.Erase();
     }
 }

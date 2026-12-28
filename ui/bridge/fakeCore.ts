@@ -3,6 +3,7 @@ import { BridgeError } from './client';
 import type { AppSettings, Commands, Events } from './contract.generated';
 import { fakePrinters } from './fakePrinters';
 import { fakePrinting } from './fakePrinting';
+import { fakeScanning } from './fakeScanning';
 import type { Transport } from './transport';
 
 export type Handlers = { [N in keyof Commands]: (request: Commands[N]['request']) => Commands[N]['response'] };
@@ -23,6 +24,7 @@ export function fakeCore(initial: AppSettings = { theme: 'system', language: 'sy
   const handlers: Handlers = {
     ...fakePrinters(address.get('printers'), send),
     ...fakePrinting(address.get('print'), dropped, send),
+    ...fakeScanning(address.get('scan'), send),
     'app.info': () => ({ name: 'Printer app', version: '0.0.0', repositoryUrl: 'https://repository.example', iconUrl }),
     'app.reportFailure': ({ details }) => {
       console.warn(details);

@@ -2,7 +2,7 @@ import type { PrinterCard, PrintOffer } from '../../bridge';
 import { Button } from '../../design-system/components/Button';
 import { Message } from '../../design-system/components/Message';
 import type { Translate } from '../../locales/translate';
-import { describeObstacle } from '../printers/wording';
+import { AnswerNotices } from './AnswerNotices';
 import { isPhotoType, withoutColorInk } from './choices';
 import { otherFailureOf } from './failures';
 import type { PrintDesk } from './usePrintDesk';
@@ -30,17 +30,7 @@ export function Notices({ desk, printer, t }: Props) {
   return (
     <>
       {failure && <Message tone="blocked" isBanner text={t(failure.code, failure.parameters)} />}
-      {warning && (
-        <>
-          {warning.obstacles?.causes.map((cause) => (
-            <Message key={cause.kind} tone={cause.severity === 'blocking' ? 'blocked' : 'warning'} isBanner {...describeObstacle(cause, warning.obstacles!, t)} />
-          ))}
-          {warning.obstacles?.causes.length === 0 && <Message tone="blocked" isBanner text={t('printFailure.notAccepting')} />}
-          {warning.ignored.length > 0 && (
-            <Message isBanner title={t('print.ignored.title')} text={t('print.ignored.text', { settings: settingNames(warning.ignored, t) })} />
-          )}
-        </>
-      )}
+      {warning && <AnswerNotices answer={warning} t={t} />}
       {isPhotoOnOneSide && offer && (
         <Message isBanner title={t('print.photoSides.title')} text={t('print.photoSides.text')}>
           <Button onClick={() => settings.change({ paperType: plain(offer) })}>{t('print.toPlain')}</Button>

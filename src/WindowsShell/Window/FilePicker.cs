@@ -18,20 +18,7 @@ internal sealed class FilePicker : IFilePicker
     public Task<string?> PickAsync(CancellationToken cancellationToken)
     {
         var owner = _owner ?? throw new InvalidOperationException("The window is not there yet.");
-        var answer = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
-        owner.Post(() =>
-        {
-            try
-            {
-                answer.SetResult(cancellationToken.IsCancellationRequested ? null : Ask(owner));
-            }
-            catch (Exception ex)
-            {
-                answer.SetException(ex);
-            }
-        });
-        // Windows offers no safe way to close the dialog: the answer is just no longer waited for.
-        return answer.Task.WaitAsync(cancellationToken);
+        return owner.AskAsync(() => Ask(owner), cancellationToken);
     }
 
     private string? Ask(Form owner)

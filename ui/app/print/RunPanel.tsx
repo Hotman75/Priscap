@@ -26,12 +26,14 @@ interface Props {
   /** Back to the settings of the same document. Nothing when it was closed. */
   onAgain?: () => void;
   onAnother(): void;
+  /** What to do next, when it is not to print something else. */
+  another?: string;
   onHelp(): void;
   t: Translate;
 }
 
 /** The print under way, then how it ended. */
-export function RunPanel({ run, printer, onCancel, onAgain, onAnother, onHelp, t }: Props) {
+export function RunPanel({ run, printer, onCancel, onAgain, onAnother, another, onHelp, t }: Props) {
   const { title, text } = describeRun(run, printer, t);
   const isFinished = isOver(run);
   const tone = isSpoiled(run) ? 'warning' : tones[run.stage];
@@ -52,7 +54,7 @@ export function RunPanel({ run, printer, onCancel, onAgain, onAnother, onHelp, t
         {isFinished ? (
           <>
             <Button kind="main" onClick={onAnother}>
-              {t('print.run.another')}
+              {another ?? t('print.run.another')}
             </Button>
             {onAgain && <Button onClick={onAgain}>{t('print.run.again')}</Button>}
             <Button kind="quiet" onClick={onHelp}>

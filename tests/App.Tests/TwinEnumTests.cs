@@ -1,9 +1,12 @@
 using PrinterApp.Bridge.Contract;
+using PrinterApp.Editing;
+using PrinterApp.Export;
 using PrinterApp.Layout;
 using PrinterApp.Printing.Jobs;
 using PrinterApp.Printing.Recipes;
 using PrinterApp.Printing.Settings;
 using PrinterApp.Raster;
+using PrinterApp.Scanning;
 
 namespace PrinterApp.App.Tests;
 
@@ -24,6 +27,12 @@ public sealed class TwinEnumTests
         Assert.Subset(Names<PrintStage>(), Names<PrintResult>());
         Assert.Subset(Names<PrintFailure>(), Names<PrintError>());
         Same<RecipeEvidence, ProofLevel>();
+        Same<ScanSource, ScanSourceChoice>();
+        Same<ScanColor, ScanColorChoice>();
+        Same<ScanContent, ScanContentChoice>();
+        Assert.Subset(Names<ScanProblem>(), Names<ScanError>());
+        Same<EditKind, PageEdit>();
+        Same<PdfQuality, SaveQuality>();
     }
 
     private static void Same<TCore, TContract>() where TCore : struct, Enum where TContract : struct, Enum =>
