@@ -23,6 +23,14 @@ public sealed class VersionedJsonFileTests : IDisposable
     [Fact]
     public void A_missing_file_has_no_content() => Assert.Null(Open().Read());
 
+    [Fact]
+    public void A_folder_out_of_reach_is_not_taken_for_a_first_start()
+    {
+        var file = new VersionedJsonFile<Note>(Path.Combine(_folder["gone"], "note.json"), 1, _reported.Add);
+        Assert.Null(file.Read());
+        Assert.True(file.IsUnread);
+    }
+
     [Theory]
     [InlineData("{ damaged")]
     [InlineData("""{"version":99,"data":{"text":"from the future"}}""")]

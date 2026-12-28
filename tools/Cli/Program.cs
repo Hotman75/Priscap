@@ -18,6 +18,7 @@ try
         ["attributes", var uri] when Uri.TryCreate(uri, UriKind.Absolute, out var printer) => await AttributesCommand.RunAsync(printer, stop.Token),
         ["caps", var text, .. var json] when json is [] or ["--json"] && DeviceAddress.TryParse(text) is { } address =>
             await CapabilitiesCommand.RunAsync(address, json.Length > 0, stop.Token),
+        ["status", var text] when DeviceAddress.TryParse(text) is { } address => await StatusCommand.RunAsync(address, stop.Token),
         ["printers", var folder, "list"] => PrintersCommand.In(folder, isLoopback: false).List(),
         ["printers", var folder, "add", var text] when DeviceAddress.TryParse(text) is { } address =>
             await PrintersCommand.In(folder, isLoopback: false).AddAsync(address, stop.Token),
@@ -42,6 +43,8 @@ static int Usage()
               Shows what a printer says about itself.
           caps <address> [--json]
               Shows what a printer or a scanner can do, who says it and how sure it is.
+          status <address>
+              Shows the state of a printer, its paper trays and its ink or toner.
           printers <folder> list | add <address> | check [--loopback]
               Keeps printers in this folder, and finds them again even at another address.
         """);

@@ -112,22 +112,45 @@ public class PrinterFinderTests
         Assert.Equal(FindStatus.CertificateRefused, (await FindAsync(Who(Uuid))).Status);
     }
 
+    [Fact]
+    public async Task A_printer_that_only_kept_its_encrypted_service_is_still_found()
+    {
+        _hosts[Last + ":443"] = new(Device(Last, Uuid, port: 443));
+        Assert.Equal(FindStatus.Found, (await FindAsync(WithBoth(Who(Uuid)))).Status);
+    }
+
+    [Fact]
+    public async Task A_certificate_does_not_matter_when_the_clear_service_answers()
+    {
+        _hosts[Last] = new(Device(Last));
+        _hosts[Last + ":443"] = new() { Failure = new DiscoveryException(DiscoveryError.CertificateRefused) };
+        Assert.Equal(FindStatus.Unconfirmed, (await FindAsync(WithBoth(Who(Uuid)))).Status);
+        _hosts.Remove(Last);
+        Assert.Equal(FindStatus.CertificateRefused, (await FindAsync(WithBoth(Who(Uuid)))).Status);
+    }
+
+    private static RegisteredPrinter WithBoth(DeviceIdentity wanted) => Kept(wanted) with
+    {
+        Services = [new(ServiceType.Ipp, 631, "ipp/print", DiscoveredService.NoText), new(ServiceType.Ipps, 443, "ipp/print", DiscoveredService.NoText)],
+    };
+
+    private static RegisteredPrinter Kept(DeviceIdentity wanted) => new(Guid.NewGuid(), "Office", wanted, DateTimeOffset.UnixEpoch)
+    {
+        Addresses = [IPAddress.Parse(Last)],
+        Services = [new(ServiceType.Ipp, 631, "ipp/print", DiscoveredService.NoText)],
+    };
+
+    private Task<FindResult> FindAsync(RegisteredPrinter printer) => new PrinterFinder(Ask, []).FindAsync(printer, TestContext.Current.CancellationToken);
+
     private Task<FindResult> FindAsync(DeviceIdentity wanted, params DiscoveredDevice[] announced) => FindAsync(wanted, null, announced);
 
-    private Task<FindResult> FindAsync(DeviceIdentity wanted, IMacAddressReader? macs, params DiscoveredDevice[] announced)
-    {
-        var printer = new RegisteredPrinter(Guid.NewGuid(), "Office", wanted, DateTimeOffset.UnixEpoch)
-        {
-            Addresses = [IPAddress.Parse(Last)],
-            Services = [new(ServiceType.Ipp, 631, "ipp/print", DiscoveredService.NoText)],
-        };
-        return new PrinterFinder(Ask, [new FakeSource(announced)], macs).FindAsync(printer, TestContext.Current.CancellationToken);
-    }
+    private Task<FindResult> FindAsync(DeviceIdentity wanted, IMacAddressReader? macs, params DiscoveredDevice[] announced) =>
+        new PrinterFinder(Ask, [new FakeSource(announced)], macs).FindAsync(Kept(wanted), TestContext.Current.CancellationToken);
 
     private FakeSource Ask(DeviceAddress address)
     {
         _asked.Add(address.Host);
-        return _hosts.GetValueOrDefault(address.Host) ?? new();
+        return _hosts.GetValueOrDefault(address.IsSecure is true ? $"{address.Host}:{address.Port}" : address.Host) ?? new();
     }
 
     private sealed class FakeMacs(PhysicalAddress mac) : IMacAddressReader

@@ -29,6 +29,7 @@ public sealed class SettingsService
             if (settings == Current) return Current;
             try
             {
+                if (_file.IsUnread) settings = OnTopOfStored(settings);
                 _file.Write(settings);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -40,5 +41,16 @@ public sealed class SettingsService
             Changed?.Invoke(settings);
             return settings;
         }
+    }
+
+    /// <summary>The file was locked at the start: only what the user just changed may replace what it holds.</summary>
+    private AppSettings OnTopOfStored(AppSettings chosen)
+    {
+        var stored = _file.Read();
+        if (_file.IsUnread) throw new IOException("The stored settings cannot be read.");
+        if (stored is null) return chosen;
+        return new(
+            chosen.Theme == Current.Theme ? stored.Theme : chosen.Theme,
+            chosen.Language == Current.Language ? stored.Language : chosen.Language);
     }
 }

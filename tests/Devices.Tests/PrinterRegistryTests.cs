@@ -1,6 +1,7 @@
 using System.Net;
 using PrinterApp.Devices.Capabilities;
 using PrinterApp.Devices.Registry;
+using PrinterApp.Discovery;
 using PrinterApp.Storage.Files;
 using PrinterApp.Tests;
 using static PrinterApp.Devices.Tests.Tools.Sample;
@@ -44,6 +45,17 @@ public sealed class PrinterRegistryTests : IDisposable
         var printer = Assert.Single(registry.Printers);
         Assert.Equal((first.Id, "Upstairs"), (printer.Id, printer.Name));
         Assert.Equal([IPAddress.Parse("192.0.2.77")], printer.Addresses);
+    }
+
+    [Fact]
+    public void A_clear_service_is_forgotten_once_only_its_encrypted_form_is_left()
+    {
+        static DiscoveredService Service(ServiceType type, int port) => new(type, port, null, DiscoveredService.NoText);
+        var registry = Open();
+        registry.Add(Device("192.0.2.10", Uuid) with { Services = [Service(ServiceType.Ipp, 631), Service(ServiceType.Escl, 80)] }, Who(Uuid));
+        registry.Add(Device("192.0.2.10", Uuid) with { Services = [Service(ServiceType.Ipps, 443)] }, Who(Uuid));
+
+        Assert.Equal([ServiceType.Ipps, ServiceType.Escl], Assert.Single(registry.Printers).Services.Select(s => s.Type).OrderBy(t => t == ServiceType.Escl));
     }
 
     [Fact]

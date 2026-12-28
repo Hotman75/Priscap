@@ -52,5 +52,21 @@ public sealed class SettingsServiceTests : IDisposable
         Assert.Empty(_reported);
     }
 
+    [Fact]
+    public void Settings_locked_at_the_start_only_lose_what_is_changed()
+    {
+        Open().Save(new AppSettings(ThemeChoice.Dark, LanguageChoice.French));
+        var chosen = new AppSettings(ThemeChoice.Light, LanguageChoice.System);
+        SettingsService service;
+        using (File.Open(_folder["settings.json"], FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            service = Open();
+            Assert.Throws<BridgeException>(() => service.Save(chosen));
+        }
+        Assert.Equal(new AppSettings(ThemeChoice.Light, LanguageChoice.French), service.Save(chosen));
+        Assert.Equal(service.Current, Open().Current);
+        Assert.Single(Directory.GetFiles(_folder.Root));
+    }
+
     private SettingsService Open() => new(new DataFolder(_folder.Root), _reported.Add);
 }

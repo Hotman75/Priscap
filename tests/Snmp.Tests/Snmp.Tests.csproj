@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../src/Snmp/Snmp.csproj" />
+  </ItemGroup>
+</Project>

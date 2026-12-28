@@ -23,10 +23,13 @@ public sealed class VersionedJsonFile<T>(string path, int version, Action<Except
         lock (_gate)
         {
             IsUnread = false;
-            if (!File.Exists(path)) return null;
             try
             {
                 return Parse(File.ReadAllText(path));
+            }
+            catch (FileNotFoundException)
+            {
+                // The first start. A folder that is out of reach is another matter: see below.
             }
             catch (JsonException ex)
             {

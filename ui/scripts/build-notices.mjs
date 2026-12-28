@@ -30,6 +30,12 @@ parts.push({
   name: 'Microsoft Edge WebView2 SDK', version: webView, license: 'BSD-3-Clause',
   text: `${await text(join(webViewFolder, 'LICENSE.txt'))}\n\n${await text(join(webViewFolder, 'NOTICE.txt'))}`,
 });
+const snmp = props.match(/SharpSnmpLib" Version="([^"]+)"/)[1];
+const mit = await text(new URL('LICENSE', root));
+parts.push({
+  name: 'SharpSnmpLib', version: snmp, license: 'MIT', // the package holds no license file
+  text: mit.replace(/^Copyright.*$/m, 'Copyright (c) 2008-2024 Malcolm Crowe, Lex Li, and other contributors.'),
+});
 parts.push({
   name: 'IBM Plex Sans', license: 'OFL-1.1',
   text: await text(new URL('design-system/fonts/ibm-plex-sans-LICENSE.txt', ui)),

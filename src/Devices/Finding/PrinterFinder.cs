@@ -40,12 +40,18 @@ public sealed class PrinterFinder(
 
     private static FindResult Better(FindResult current, FindResult next) => next.Status > current.Status ? next : current;
 
-    /// <summary>One address for the printer and one for the scanner. The encrypted service only serves when there is no other.</summary>
+    /// <summary>One address for the printer and one for the scanner. The encrypted service comes first only when there is no other.</summary>
     private static IEnumerable<DeviceAddress> Places(string host, IReadOnlyList<DiscoveredService> services)
     {
         if (First(services, ServiceType.Ipp, ServiceType.Ipps) is { } printer) yield return new(host, printer.Port, printer.Path, printer.Type == ServiceType.Ipps);
         if (First(services, ServiceType.Escl, ServiceType.EsclSecure) is { } scanner) yield return new(host, scanner.Port, IsSecure: scanner.Type == ServiceType.EsclSecure);
     }
+
+    /// <summary>The encrypted services next to a clear one, which may have been turned off since.</summary>
+    private static IEnumerable<DeviceAddress> SparePlaces(string host, IReadOnlyList<DiscoveredService> services) => services
+        .Where(s => (s.Type == ServiceType.Ipps && services.Any(c => c.Type == ServiceType.Ipp)) || (s.Type == ServiceType.EsclSecure && services.Any(c => c.Type == ServiceType.Escl)))
+        .DistinctBy(s => s.Type)
+        .Select(s => new DeviceAddress(host, s.Port, s.Type == ServiceType.Ipps ? s.Path : null, IsSecure: true));
 
     private static DiscoveredService? First(IReadOnlyList<DiscoveredService> services, ServiceType clear, ServiceType secure) =>
         services.FirstOrDefault(s => s.Type == clear) ?? services.FirstOrDefault(s => s.Type == secure);
@@ -54,17 +60,21 @@ public sealed class PrinterFinder(
     {
         DeviceCertificate? refused = null;
         var isRefused = false;
+        var isSpareRefused = false;
+        var spares = SparePlaces(host, services).Select(probe).ToList();
         // Asked together: each protocol may know something that the other does not tell.
-        var session = new DiscoverySession([.. Places(host, services).Select(probe)], (_, ex) =>
+        var session = new DiscoverySession([.. Places(host, services).Select(probe), .. spares], (source, ex) =>
         {
             if (ex is not DiscoveryException { Error: DiscoveryError.CertificateRefused } refusal) return;
-            isRefused = true;
-            refused = refusal.Certificate;
+            if (spares.Contains(source)) isSpareRefused = true;
+            else isRefused = true;
+            refused ??= refusal.Certificate;
         });
         IReadOnlyList<DiscoveredDevice> devices = [];
         await foreach (var list in session.RunAsync(cancellationToken)) devices = list;
 
-        var best = isRefused ? new FindResult(FindStatus.CertificateRefused) { Certificate = refused } : new FindResult(FindStatus.NotFound);
+        // A device that answers in clear needs nobody to accept its certificate.
+        var best = isRefused || (isSpareRefused && devices.Count == 0) ? new FindResult(FindStatus.CertificateRefused) { Certificate = refused } : new FindResult(FindStatus.NotFound);
         foreach (var device in devices) best = Better(best, await RecognizeAsync(wanted, device, cancellationToken));
         return best;
     }

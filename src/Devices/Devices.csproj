@@ -2,6 +2,7 @@
   <ItemGroup>
     <ProjectReference Include="../Discovery/Discovery.csproj" />
     <ProjectReference Include="../Ipp/Ipp.csproj" />
+    <ProjectReference Include="../Snmp/Snmp.csproj" />
     <ProjectReference Include="../Storage/Storage.csproj" />
   </ItemGroup>
   <ItemGroup>
