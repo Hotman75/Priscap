@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.InteropServices;
 using Microsoft.Web.WebView2.WinForms;
 
@@ -13,13 +14,23 @@ internal static partial class KeyboardZoom
 
     private static readonly double[] Steps = [0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3];
 
-    public static void Attach(WebView2 view) => view.KeyDown += (_, e) =>
+    public static void Attach(WebView2 view)
     {
-        if (!e.Control || e.Alt || view.CoreWebView2.Settings.AreBrowserAcceleratorKeysEnabled) return;
-        if (Next(view.ZoomFactor, e.KeyCode) is not { } zoom) return;
-        view.ZoomFactor = zoom;
-        e.Handled = true;
-    };
+        view.KeyDown += (_, e) =>
+        {
+            if (!e.Control || e.Alt || view.CoreWebView2.Settings.AreBrowserAcceleratorKeysEnabled) return;
+            if (Next(view.ZoomFactor, e.KeyCode) is not { } zoom) return;
+            view.ZoomFactor = zoom;
+            e.Handled = true;
+        };
+        view.ZoomFactorChanged += (_, _) => Tell(view);
+        view.CoreWebView2.DOMContentLoaded += (_, _) => Tell(view);
+    }
+
+    /// <summary>The interface leaves room for the buttons of the window, which do not follow the zoom.</summary>
+    private static void Tell(WebView2 view) =>
+        _ = view.CoreWebView2.ExecuteScriptAsync(string.Create(CultureInfo.InvariantCulture,
+            $"document.documentElement.style.setProperty('--zoom', {view.ZoomFactor})"));
 
     private static double? Next(double current, Keys key) => key switch
     {

@@ -43,6 +43,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
       });
 
       test('a jam, a forgotten scan, a crop', async ({ page }) => {
+        // Five screens, each looked at in full.
+        test.slow();
         const look = (name: string) => check(page, `scan-${name}-${colorScheme}-${locale}`);
         await open(page, 'scan', 'jam');
         await start(page).click();

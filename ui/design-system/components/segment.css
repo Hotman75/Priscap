@@ -10,39 +10,31 @@
 
 .segment-options {
   display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: calc(var(--radius) + 3px);
+  background: var(--sunken);
 }
 
 .segment-option {
   display: grid;
   place-items: center;
   flex: 1;
-  min-height: var(--height-small);
-  margin-left: -1px;
+  min-height: 34px;
   padding: 4px 8px;
-  border: 1px solid var(--line-strong);
-  background: var(--field);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
   text-align: center;
   cursor: pointer;
 }
 
-.segment-option:first-child {
-  margin-left: 0;
-  border-radius: var(--radius) 0 0 var(--radius);
-}
-
-.segment-option:last-child {
-  border-radius: 0 var(--radius) var(--radius) 0;
-}
-
 .segment-option[data-hovered] {
-  background: var(--hover);
+  background: var(--sunken-hover);
 }
 
 .segment-option[data-selected] {
-  position: relative;
-  border-color: var(--accent);
-  background: var(--tint);
-  color: var(--on-tint);
+  background: var(--chosen);
+  box-shadow: var(--shadow-chosen);
   font-weight: 600;
 }
 

@@ -54,8 +54,8 @@ parts.push({
   }))).join('\n\n'),
 });
 parts.push({
-  name: 'IBM Plex Sans', license: 'OFL-1.1',
-  text: await text(new URL('design-system/fonts/ibm-plex-sans-LICENSE.txt', ui)),
+  name: 'Figtree', license: 'OFL-1.1',
+  text: await text(new URL('design-system/fonts/figtree-LICENSE.txt', ui)),
 });
 parts.push({
   name: '.NET runtime and Windows Forms', license: 'MIT',

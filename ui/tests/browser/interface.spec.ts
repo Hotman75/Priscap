@@ -22,7 +22,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         page.on('pageerror', (error) => problems.push(error.message));
         await page.goto('/');
         await expect(page.locator('html')).toHaveAttribute('lang', language);
-        await expect.poll(() => page.locator('.top-bar-brand').evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+        await expect.poll(() => page.locator('.top-bar-brand > img').evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
         expect(await page.evaluate(() => document.fonts.ready.then((fonts) => [...fonts].map((font) => font.status)))).toEqual(['loaded']);
         for (const name of tabs[language]) {
           const tab = page.getByRole('navigation').getByRole('button', { name, exact: true });

@@ -1,6 +1,7 @@
 import { defineConfig } from '@playwright/test';
 
-const port = 5199;
+// Another port lets several runs go side by side.
+const port = Number(process.env.UI_TEST_PORT ?? 5199);
 
 export default defineConfig({
   outputDir: process.env.UI_TEST_RESULTS ?? '../artifacts/ui/test-results',

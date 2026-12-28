@@ -62,6 +62,7 @@ export function App({ info }: { info: AppInfo }) {
   return (
     <div className="app" data-dropping={isDropping || undefined}>
       <TopBar
+        name={info.name}
         iconUrl={info.iconUrl}
         current={section}
         onNavigate={navigate}

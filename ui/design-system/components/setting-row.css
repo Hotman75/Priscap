@@ -3,12 +3,12 @@
   grid-template-columns: minmax(84px, max-content) minmax(0, 1fr);
   gap: 0 var(--space-2);
   align-items: center;
-  min-height: 43px;
+  min-height: 46px;
   padding-block: var(--space-1);
 }
 
 .setting-row + .setting-row {
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--group-line);
 }
 
 .setting-row > :first-child {

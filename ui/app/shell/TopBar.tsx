@@ -7,6 +7,7 @@ import { PrinterMenu } from './PrinterMenu';
 import './top-bar.css';
 
 interface Props {
+  name: string;
   iconUrl: string;
   current: Section;
   onNavigate(section: Section): void;
@@ -14,12 +15,15 @@ interface Props {
   onOpenPreferences(): void;
 }
 
-export function TopBar({ iconUrl, current, onNavigate, onAddPrinter, onOpenPreferences }: Props) {
+export function TopBar({ name, iconUrl, current, onNavigate, onAddPrinter, onOpenPreferences }: Props) {
   const { t } = usePreferences();
   const { selected } = usePrinters();
   return (
     <header className="top-bar">
-      <img className="top-bar-brand" src={iconUrl} alt="" />
+      <div className="top-bar-brand">
+        <img src={iconUrl} alt="" />
+        <span>{name}</span>
+      </div>
       <nav aria-label={t('nav.label')}>
         {sections.map(({ id, label, icon: Icon }) => (
           <button

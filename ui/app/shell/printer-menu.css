@@ -1,12 +1,12 @@
 .printer-menu {
-  inset: 54px var(--space-2) auto auto;
+  inset: 58px var(--window-buttons) auto auto;
   width: 340px;
   max-height: calc(100vh - 70px);
   margin: 0;
   padding: 6px;
   overflow: auto;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-large);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-frame);
   background: var(--panel);
   box-shadow: var(--shadow);
   color: var(--text);

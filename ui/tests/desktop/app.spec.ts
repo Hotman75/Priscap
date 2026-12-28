@@ -7,7 +7,7 @@ test('the real app answers commands, shows images and keeps the settings', async
   let app = await RealApp.start();
   try {
     const { page } = app;
-    const icon = page.locator('.top-bar-brand');
+    const icon = page.locator('.top-bar-brand > img');
     await expect(icon).toHaveAttribute('src', /\/content\//);
     await expect.poll(() => icon.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
     expect(await page.evaluate(() => document.fonts.ready.then((fonts) => [...fonts].map((font) => font.status)))).toEqual(['loaded']);

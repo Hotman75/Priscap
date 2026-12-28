@@ -1,7 +1,6 @@
 .list {
   margin: 0;
-  padding: 0 var(--space-2);
-  border: 1px solid var(--line);
+  padding: 2px var(--space-2);
   border-radius: var(--radius-large);
   background: var(--panel);
   list-style: none;
@@ -16,8 +15,9 @@
   align-items: center;
   gap: var(--space-3);
   width: 100%;
-  min-height: 44px;
+  min-height: 46px;
   padding: var(--space-2);
+  border-radius: var(--radius);
   text-align: left;
 }
 
@@ -47,4 +47,10 @@ button.row[aria-disabled="true"] {
   color: var(--text-muted);
   overflow-wrap: anywhere;
   text-align: right;
+}
+
+@media (forced-colors: active) {
+  .list {
+    border: 1px solid CanvasText;
+  }
 }

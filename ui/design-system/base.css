@@ -38,9 +38,14 @@ p {
 h1,
 h2 {
   font-size: var(--size-title);
-  line-height: 1.25;
-  font-weight: 650;
+  line-height: 1.2;
+  font-weight: 680;
+  letter-spacing: -.02em;
   text-wrap: balance;
+}
+
+h2 {
+  letter-spacing: -.012em;
 }
 
 h3 {
@@ -73,9 +78,10 @@ button {
 @media (prefers-reduced-motion: no-preference) {
   button {
     transition:
-      background-color var(--duration),
-      border-color var(--duration),
-      color var(--duration);
+      background-color var(--duration) var(--ease),
+      border-color var(--duration) var(--ease),
+      color var(--duration) var(--ease),
+      scale var(--duration) var(--ease);
   }
 }
 

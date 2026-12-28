@@ -2,9 +2,10 @@
   display: inline-flex;
   align-items: center;
   height: var(--height-small);
-  border: 1px solid var(--line-strong);
+  overflow: hidden;
+  border: 1px solid transparent;
   border-radius: var(--radius);
-  background: var(--field);
+  background: var(--sunken);
 }
 
 .number-field button {
@@ -15,7 +16,7 @@
 }
 
 .number-field button[data-hovered] {
-  background: var(--hover);
+  background: var(--sunken-hover);
 }
 
 .number-field button[data-disabled] {

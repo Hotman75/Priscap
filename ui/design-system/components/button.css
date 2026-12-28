@@ -5,23 +5,22 @@
   gap: 10px;
   min-height: var(--height);
   padding: 6px var(--space-4);
-  border: 1px solid var(--line-strong);
+  border: 1px solid transparent;
   border-radius: var(--radius);
-  background: var(--panel);
+  background: var(--sunken);
   font-weight: 600;
   text-align: center;
 }
 
 .button:hover:not([aria-disabled="true"]) {
-  background: var(--hover);
+  background: var(--sunken-hover);
 }
 
 .button:active:not([aria-disabled="true"]) {
-  background: var(--sunken);
+  background: var(--sunken-active);
 }
 
 .button-main {
-  border-color: transparent;
   background: var(--cyan);
   color: var(--on-cyan);
 }
@@ -36,15 +35,27 @@
 
 .button-quiet {
   padding-inline: var(--space-3);
-  border-color: transparent;
   background: none;
 }
 
+.button-quiet:hover:not([aria-disabled="true"]) {
+  background: var(--hover);
+}
+
+.button-quiet:active:not([aria-disabled="true"]) {
+  background: var(--sunken);
+}
+
 .button[aria-disabled="true"] {
-  border-color: transparent;
   background: var(--sunken);
   color: var(--text-muted);
   cursor: default;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .button:active:not([aria-disabled="true"]) {
+    scale: .98;
+  }
 }
 
 @media (forced-colors: active) {

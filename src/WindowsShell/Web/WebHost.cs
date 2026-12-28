@@ -42,6 +42,8 @@ internal static class WebHost
         settings.IsGeneralAutofillEnabled = false;
         settings.IsSwipeNavigationEnabled = false;
         settings.AreHostObjectsAllowed = false;
+        // The bar of the interface moves the window (see "app-region" in top-bar.css).
+        settings.IsNonClientRegionSupportEnabled = true;
         // Nothing to check: only the screens of the application are ever shown (see NavigationGuard and ResourceServer), and the check may send addresses out.
         settings.IsReputationCheckingRequired = false;
 #if !DEBUG

@@ -16,13 +16,14 @@ internal sealed class MainWindow : Form
     private readonly AppHost _host;
     private readonly DataFolder _folder;
     private readonly WebView2 _view;
+    private readonly TitleBar _title;
 
     public MainWindow(AppHost host, DataFolder folder)
     {
         _host = host;
         _folder = folder;
         // Every surface gets the final color: any of them can be visible before the first render.
-        var background = WindowColors.Background(host.Settings.Current.Theme);
+        var background = WindowColors.Shell;
         AutoScaleDimensions = new SizeF(96, 96);
         AutoScaleMode = AutoScaleMode.Dpi;
         Text = ProductInfo.Current.Name;
@@ -32,6 +33,8 @@ internal sealed class MainWindow : Form
         ClientSize = FirstContent;
         _view = new WebView2 { Dock = DockStyle.Fill, BackColor = background, DefaultBackgroundColor = background };
         Controls.Add(_view);
+        _title = new TitleBar(this);
+        _view.ZoomFactorChanged += (_, _) => _title.Follow(_view.ZoomFactor);
     }
 
     /// <summary>Can be called from any thread.</summary>
@@ -44,7 +47,14 @@ internal sealed class MainWindow : Form
     protected override void OnHandleCreated(EventArgs e)
     {
         base.OnHandleCreated(e);
-        TitleBar.Paint(Handle, WindowColors.Frame, Color.White);
+        _title.Remove();
+        _title.Arrange();
+    }
+
+    protected override void WndProc(ref Message m)
+    {
+        // The first messages arrive while the window is still being built.
+        if (_title is null || !_title.Handle(ref m, base.WndProc)) base.WndProc(ref m);
     }
 
     protected override async void OnLoad(EventArgs e)

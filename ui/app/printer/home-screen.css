@@ -1,7 +1,13 @@
 .home {
   display: grid;
   grid-template-columns: minmax(290px, 36%) 1fr;
-  min-height: 100%;
+  flex: 1 0 auto;
+}
+
+/* The two sides fill what the messages above leave. */
+main:has(> .home) {
+  display: flex;
+  flex-direction: column;
 }
 
 .home-printer {
@@ -10,7 +16,6 @@
   gap: 20px;
   min-width: 0;
   padding: var(--space-5) 28px;
-  border-right: 1px solid var(--line);
   background: var(--panel);
 }
 
@@ -28,14 +33,14 @@
 .plinth {
   display: grid;
   place-items: center;
-  height: 200px;
+  height: 216px;
   border-radius: var(--radius-large);
   background: var(--plinth);
 }
 
 .plinth > img {
   width: min(92%, 280px);
-  height: 184px;
+  height: 196px;
   object-fit: contain;
 }
 
@@ -58,7 +63,7 @@
 .home-tasks {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  gap: var(--space-3);
 }
 
 .task {
@@ -68,15 +73,15 @@
   min-width: 0;
   min-height: 74px;
   padding: var(--space-3) 18px;
-  border: 1px solid var(--line);
+  border: 1px solid transparent;
   border-radius: var(--radius-large);
   background: var(--panel);
   text-align: left;
 }
 
+/* The hover gray of the lists is the one of this side: the card would vanish. */
 .task:hover {
   border-color: var(--line-strong);
-  background: var(--hover);
 }
 
 .task > span {
@@ -98,8 +103,7 @@
 
 .task-main {
   grid-column: 1 / -1;
-  min-height: 84px;
-  border-color: transparent;
+  min-height: 104px;
   background: var(--cyan);
   color: var(--on-cyan);
 }
@@ -114,7 +118,8 @@
 }
 
 .task-main b {
-  font-size: 22px;
+  font-size: 25px;
+  letter-spacing: -.02em;
 }
 
 .task-main small {
@@ -128,11 +133,11 @@
   }
 
   .plinth {
-    height: 132px;
+    height: 140px;
   }
 
   .plinth > img {
-    height: 124px;
+    height: 130px;
   }
 
   .plinth > svg {
@@ -144,7 +149,17 @@
   }
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .task:active {
+    scale: .98;
+  }
+}
+
 @media (forced-colors: active) {
+  .home-printer {
+    border-right: 1px solid CanvasText;
+  }
+
   .task {
     border-color: ButtonBorder;
   }

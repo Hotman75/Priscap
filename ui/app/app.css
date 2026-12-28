@@ -1,13 +1,18 @@
+/* The shell surrounds the work, as the body of a machine does. */
 .app {
   display: flex;
   flex-direction: column;
   height: 100%;
+  padding: 0 var(--space-2) var(--space-2);
+  background: var(--shell);
 }
 
 .app > main {
   flex: 1;
   min-height: 0;
   overflow: auto;
+  border-radius: var(--radius-frame);
+  background: var(--background);
 }
 
 /* Only receives the focus when a screen is replaced: nothing to show around it. */
