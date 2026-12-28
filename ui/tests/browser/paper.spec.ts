@@ -210,3 +210,21 @@ test('a copy that was not printed is not closed without a question', async ({ pa
   await start(page).click();
   await expect(page.locator('.run .message-ok')).toBeVisible({ timeout: 20_000 });
 });
+
+test('ink chosen for one copy ends with it, the other settings stay', async ({ page }) => {
+  await open(page, 'copy');
+  await button(page, 'More settings').click();
+  const ink = page.getByLabel('Ink', { exact: true });
+  await expect(ink).toHaveValue('none');
+  await ink.selectOption('strong');
+  await page.getByLabel('Quality', { exact: true }).selectOption('high');
+  await check(page, 'copy-ink');
+  await start(page).click();
+  await expect(thumbnails(page)).toHaveCount(1, { timeout: 10_000 });
+  await start(page).click();
+  await expect(page.locator('.run .message-ok')).toBeVisible({ timeout: 20_000 });
+  await button(page, 'Copy something else').click();
+  await button(page, 'More settings').click();
+  await expect(ink).toHaveValue('none');
+  await expect(page.getByLabel('Quality', { exact: true })).toHaveValue('high');
+});

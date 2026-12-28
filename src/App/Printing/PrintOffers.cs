@@ -38,7 +38,7 @@ internal static class PrintOffers
                 UsualPaper(papers), types.Contains(PaperChoice.Plain) ? PaperChoice.Plain : types[0], null,
                 colors.Any(c => c.Color == ColorChoice.Color) ? ColorChoice.Color : ColorChoice.BlackAndWhite,
                 SidesChoice.OneSided, QualityChoice.Normal, 1, true, "", 1,
-                OrientationChoice.Automatic, ScalingChoice.ShrinkToFit, 100, false));
+                OrientationChoice.Automatic, ScalingChoice.ShrinkToFit, 100, false, InkSavingChoice.None));
 
         IReadOnlyList<string> Values(string id) => printer[id]?.Values ?? [];
 

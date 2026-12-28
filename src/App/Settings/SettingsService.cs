@@ -51,6 +51,7 @@ public sealed class SettingsService
         if (stored is null) return chosen;
         return new(
             chosen.Theme == Current.Theme ? stored.Theme : chosen.Theme,
-            chosen.Language == Current.Language ? stored.Language : chosen.Language);
+            chosen.Language == Current.Language ? stored.Language : chosen.Language,
+            chosen.InkSaving == Current.InkSaving ? stored.InkSaving : chosen.InkSaving);
     }
 }

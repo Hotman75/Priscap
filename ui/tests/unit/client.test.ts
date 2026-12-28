@@ -8,7 +8,7 @@ function setUp() {
   return { bridge, send, receive: (message: unknown) => receive(message) };
 }
 
-const settings = { theme: 'dark', language: 'french' } as const;
+const settings = { theme: 'dark', language: 'french', inkSaving: 'none' } as const;
 
 test('answers reach the command that asked, in any order', async () => {
   const { bridge, receive } = setUp();

@@ -10,6 +10,9 @@ export const isPhotoSize = ({ width, height }: PaperSize) => isNear(width, photo
 
 export const isPhotoType = (type: string) => type.startsWith('photographic');
 
+/** The core never saves ink on these. */
+export const keepsAllInk = (type: string) => /photo|gloss/i.test(type);
+
 /** What each preset changes. Copies and pages stay as they are: they depend on the document. */
 export function presetChoices(preset: Preset, offer: PrintOffer): Partial<PrintChoices> | null {
   const { copies: _copies, pages: _pages, ...usual } = offer.defaults;

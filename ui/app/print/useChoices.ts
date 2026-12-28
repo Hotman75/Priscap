@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { type Bridge, BridgeError, type PrintChoices, type PrintOffer } from '../../bridge';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { type Bridge, BridgeError, type InkSavingChoice, type PrintChoices, type PrintOffer } from '../../bridge';
 import { adaptTo } from './choices';
 
 export interface Choices {
@@ -8,9 +8,13 @@ export interface Choices {
   choices: PrintChoices | null;
   failure: BridgeError | null;
   change(part: Partial<PrintChoices>): void;
+  /** Back to the ink wanted for every print. */
+  resetInk(): void;
   /** Asks the printer again. */
   retry(): void;
 }
+
+const startingWith = (offer: PrintOffer, inkSaving: InkSavingChoice): PrintOffer => ({ ...offer, defaults: { ...offer.defaults, inkSaving } });
 
 interface Offered {
   printerId: string;
@@ -19,16 +23,25 @@ interface Offered {
 
 /**
  * @param printerId Null as long as nothing is to be asked.
- * @param documentId The pages and the copies are chosen for one document; the rest stays for the next.
+ * @param documentId The pages, the copies and the ink are chosen for one document; the rest stays for the next.
+ * @param inkSaving What the user wants for every print, unless told otherwise beside the preview.
  */
-export function useChoices(bridge: Bridge, printerId: string | null, documentId: string | null): Choices {
+export function useChoices(bridge: Bridge, printerId: string | null, documentId: string | null, inkSaving: InkSavingChoice): Choices {
   const [offered, setOffered] = useState<Offered | null>(null);
-  const [choices, setChoices] = useState<PrintChoices | null>(null);
+  const [chosen, setChosen] = useState<PrintChoices | null>(null);
+  /** Null to follow what is wanted for every print. */
+  const [ownInkSaving, setOwnInkSaving] = useState<InkSavingChoice | null>(null);
   const [failure, setFailure] = useState<BridgeError | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const offer = useMemo(() => offered && startingWith(offered.offer, inkSaving), [offered, inkSaving]);
+  const choices = useMemo(() => chosen && { ...chosen, inkSaving: ownInkSaving ?? inkSaving }, [chosen, ownInkSaving, inkSaving]);
   const isKnown = offered !== null && offered.printerId === printerId;
 
-  useEffect(() => setChoices((all) => all && { ...all, pages: '', copies: 1 }), [documentId]);
+  const resetInk = useCallback(() => setOwnInkSaving(null), []);
+  useEffect(() => {
+    setChosen((all) => all && { ...all, pages: '', copies: 1 });
+    resetInk();
+  }, [documentId, resetInk]);
 
   useEffect(() => {
     if (!printerId || isKnown) return;
@@ -38,7 +51,7 @@ export function useChoices(bridge: Bridge, printerId: string | null, documentId:
       (offer) => {
         if (abort.signal.aborted) return;
         setOffered({ printerId, offer });
-        setChoices((previous) => adaptTo(offer, previous));
+        setChosen((previous) => adaptTo(offer, previous));
       },
       (error) => {
         if (!abort.signal.aborted) setFailure(error instanceof BridgeError ? error : new BridgeError('error.unexpected'));
@@ -48,10 +61,14 @@ export function useChoices(bridge: Bridge, printerId: string | null, documentId:
   }, [bridge, printerId, isKnown, attempt]);
 
   return {
-    offer: isKnown ? offered.offer : null,
+    offer: isKnown ? offer : null,
     choices: isKnown ? choices : null,
     failure,
-    change: (part) => setChoices((all) => all && { ...all, ...part }),
+    change: (part) => {
+      setChosen((all) => all && { ...all, ...part });
+      if (part.inkSaving) setOwnInkSaving(part.inkSaving === inkSaving ? null : part.inkSaving);
+    },
+    resetInk,
     retry: () => setAttempt((count) => count + 1),
   };
 }

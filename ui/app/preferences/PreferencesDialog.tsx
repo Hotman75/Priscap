@@ -5,6 +5,7 @@ import { type AppInfo, type AppSettings, BridgeError } from '../../bridge';
 import { Message } from '../../design-system/components/Message';
 import { Segment } from '../../design-system/components/Segment';
 import '../../design-system/components/icon-button.css';
+import { inkSavings } from '../print/settings';
 import { usePreferences } from './preferences';
 import './preferences-dialog.css';
 
@@ -67,6 +68,15 @@ function PreferencesForm({ info, onClose }: Omit<Props, 'isOpen'>) {
           { value: 'dark', text: t('preferences.theme.dark') },
         ]}
       />
+      <div className="preferences-ink">
+        <Segment
+          label={t('preferences.ink')}
+          value={settings.inkSaving}
+          onChange={(inkSaving) => choose({ inkSaving })}
+          options={inkSavings.map((value) => ({ value, text: t(`ink.saving.${value}`) }))}
+        />
+        <p>{t('preferences.ink.note')}</p>
+      </div>
       <p className="preferences-version">
         {info.name} · {t('preferences.version', { version: info.version })}
       </p>

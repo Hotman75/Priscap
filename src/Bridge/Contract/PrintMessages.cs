@@ -6,6 +6,10 @@ public enum SidesChoice { OneSided, TwoSidedLongEdge, TwoSidedShortEdge }
 
 public enum QualityChoice { Draft, Normal, High }
 
+/// <summary>How much ink or toner is held back on filled areas and pictures. Text keeps its own.</summary>
+/// <remarks>The first value is the default: older settings do not hold this choice.</remarks>
+public enum InkSavingChoice { None, Balanced, Strong }
+
 public enum OrientationChoice { Automatic, Portrait, Landscape }
 
 public enum ScalingChoice { Fit, ShrinkToFit, ActualSize, Fill, Custom }
@@ -30,10 +34,11 @@ public sealed record PrintOffer(
 /// <param name="Tray">Null lets the printer choose.</param>
 /// <param name="Pages">Such as "1-3, 8". Empty for the whole document.</param>
 /// <param name="ScalePercent">Only used with the custom scaling.</param>
+/// <param name="InkSaving">Without effect on photo paper.</param>
 public sealed record PrintChoices(
     string Paper, string PaperType, string? Tray, ColorChoice Color, SidesChoice Sides, QualityChoice Quality,
     int Copies, bool IsCollated, string Pages, int PagesPerSheet, OrientationChoice Orientation,
-    ScalingChoice Scaling, int ScalePercent, bool IsBorderless);
+    ScalingChoice Scaling, int ScalePercent, bool IsBorderless, InkSavingChoice InkSaving);
 
 public sealed record PrintRequest(string DocumentId, string PrinterId, PrintChoices Choices);
 

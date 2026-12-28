@@ -10,6 +10,7 @@ export interface AppInfo {
 export interface AppSettings {
   readonly theme: ThemeChoice;
   readonly language: LanguageChoice;
+  readonly inkSaving: InkSavingChoice;
 }
 
 export type ColorChoice = 'color' | 'blackAndWhite' | 'blackInkOnly' | 'colorInksOnly';
@@ -79,6 +80,8 @@ export type HealthCauseKind = 'other' | 'paperEmpty' | 'paperLow' | 'paperJam' |
 export type HealthSeverity = 'information' | 'attention' | 'blocking';
 
 export type HealthState = 'checking' | 'ready' | 'busy' | 'stopped' | 'unreachable' | 'unknown';
+
+export type InkSavingChoice = 'none' | 'balanced' | 'strong';
 
 export interface InterfaceFailure {
   readonly details: string;
@@ -169,6 +172,7 @@ export interface PrintChoices {
   readonly scaling: ScalingChoice;
   readonly scalePercent: number;
   readonly isBorderless: boolean;
+  readonly inkSaving: InkSavingChoice;
 }
 
 export type PrintFailure = 'unreachable' | 'contactLost' | 'busy' | 'notAccepting' | 'notAllowed' | 'formatRefused' | 'settingsRefused' | 'refused' | 'documentUnreadable' | 'unexpected';

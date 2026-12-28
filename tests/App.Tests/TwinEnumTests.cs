@@ -1,6 +1,7 @@
 using PrinterApp.Bridge.Contract;
 using PrinterApp.Editing;
 using PrinterApp.Export;
+using PrinterApp.Imaging.Ink;
 using PrinterApp.Layout;
 using PrinterApp.Printing.Jobs;
 using PrinterApp.Printing.Recipes;
@@ -19,6 +20,7 @@ public sealed class TwinEnumTests
         Same<PrintColor, ColorChoice>();
         Same<Sides, SidesChoice>();
         Same<PrintQuality, QualityChoice>();
+        Same<InkSaving, InkSavingChoice>();
         Same<PageOrientation, OrientationChoice>();
         Same<PageScaling, ScalingChoice>();
         Same<PrintSetting, PrintSettingKind>();

@@ -11,7 +11,8 @@ public enum ThemeChoice { System, Light, Dark }
 
 public enum LanguageChoice { System, English, French }
 
-public sealed record AppSettings(ThemeChoice Theme, LanguageChoice Language)
+/// <param name="InkSaving">What each print starts from.</param>
+public sealed record AppSettings(ThemeChoice Theme, LanguageChoice Language, InkSavingChoice InkSaving)
 {
-    public static AppSettings Default { get; } = new(ThemeChoice.System, LanguageChoice.System);
+    public static AppSettings Default { get; } = new(ThemeChoice.System, LanguageChoice.System, InkSavingChoice.None);
 }

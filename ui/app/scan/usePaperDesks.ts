@@ -15,13 +15,13 @@ export interface PaperDesks {
 
 /** The two desks that start from paper. They share one scanner. */
 export function usePaperDesks(bridge: Bridge, printerId: string | null, printRun: PrintRun | null, section: Section): PaperDesks {
-  const { t } = usePreferences();
+  const { settings, t } = usePreferences();
   const runs = useScanRuns(bridge);
   const scan = useScanDesk(bridge, 'scan', printerId, runs, section === 'scan');
   const pages = usePagesDesk(bridge, 'scan');
   const saving = useSaving(bridge, 'scan', pages);
   const isEmpty = !pages.document && !(scan.run && isScanning(scan.run));
   const unfinished = useUnfinished(bridge, section === 'scan' && isEmpty);
-  const copy = useCopyDesk(bridge, printerId, runs, printRun, section === 'copy', t('copy.documentName'));
+  const copy = useCopyDesk(bridge, printerId, runs, printRun, section === 'copy', t('copy.documentName'), settings.inkSaving);
   return { scan: { scan, pages, saving, unfinished }, copy };
 }

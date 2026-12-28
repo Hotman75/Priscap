@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { Bridge, PrintAnswer, PrintRequest, PrintRun } from '../../bridge';
+import type { Bridge, InkSavingChoice, PrintAnswer, PrintRequest, PrintRun } from '../../bridge';
 import { type Action, useAction } from '../printers/useAction';
 import { type Choices, useChoices } from './useChoices';
 import { type OpenDocument, useDocument } from './useDocument';
@@ -23,10 +23,10 @@ export interface PrintDesk {
 }
 
 /** Everything about printing. Lives above the screens: a document stays open while the user looks elsewhere. */
-export function usePrintDesk(bridge: Bridge, printerId: string | null): PrintDesk {
+export function usePrintDesk(bridge: Bridge, printerId: string | null, inkSaving: InkSavingChoice): PrintDesk {
   const file = useDocument(bridge);
   const documentId = file.document?.id ?? null;
-  const settings = useChoices(bridge, documentId && printerId, documentId);
+  const settings = useChoices(bridge, documentId && printerId, documentId, inkSaving);
   const run = usePrintRun(bridge);
   const starting = useAction();
   const [warned, setWarned] = useState<{ request: PrintRequest; answer: PrintAnswer } | null>(null);

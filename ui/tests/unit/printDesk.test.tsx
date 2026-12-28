@@ -1,7 +1,7 @@
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { usePrintDesk } from '../../app/print/usePrintDesk';
-import type { Bridge } from '../../bridge';
+import type { Bridge, InkSavingChoice } from '../../bridge';
 import { BridgeError } from '../../bridge/client';
 import { fakePrinting } from '../../bridge/fakePrinting';
 
@@ -19,17 +19,34 @@ async function setUp(scenario: string | null = null, startDelay = 0) {
     return handlers[name]!(request);
   });
   const bridge = { call, on: (_: string, listener: typeof tell) => ((tell = listener), () => {}), handOver: () => 'none' } as unknown as Bridge;
-  const { result } = renderHook(() => usePrintDesk(bridge, 'one'));
+  const { result, rerender } = renderHook((inkSaving: InkSavingChoice) => usePrintDesk(bridge, 'one', inkSaving), { initialProps: 'none' });
   act(() => result.current.file.choose());
   // Opened, then asked about, then previewed: each follows from the one before.
   for (let i = 0; i < 5; i++) await pass(200);
-  return { desk: () => result.current, call, asked: (name: string) => call.mock.calls.filter(([each]) => each === name) };
+  return { prefer: (inkSaving: InkSavingChoice) => rerender(inkSaving), desk: () => result.current, call, asked: (name: string) => call.mock.calls.filter(([each]) => each === name) };
 }
 
 test('a document is previewed with the usual settings', async () => {
   const { desk } = await setUp();
   expect(desk().file.document?.name).toBe('Report.pdf');
   expect(desk().preview).toMatchObject({ isCurrent: true, failure: null, preview: { pageCount: 4 } });
+});
+
+test('the ink wanted for every print is where each one starts', async () => {
+  const { desk, prefer } = await setUp();
+  act(() => desk().settings.change({ quality: 'draft' }));
+  prefer('balanced');
+  expect(desk().settings.offer?.defaults.inkSaving).toBe('balanced');
+  expect(desk().settings.choices).toMatchObject({ inkSaving: 'balanced', quality: 'draft' });
+  act(() => desk().settings.change({ inkSaving: 'none' }));
+  expect(desk().settings.choices?.inkSaving).toBe('none');
+  // A wish for one print outlives a change of the usual, and ends with its document.
+  prefer('strong');
+  expect(desk().settings.choices?.inkSaving).toBe('none');
+  act(() => desk().file.choose());
+  for (let i = 0; i < 5; i++) await pass(200);
+  expect(desk().settings.choices?.inkSaving).toBe('strong');
+  await pass(200);
 });
 
 test('quick changes ask for one preview, and the last one stays in sight', async () => {

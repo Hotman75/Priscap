@@ -29,7 +29,7 @@ const offer: PrintOffer = {
   pagesPerSheet: [1, 2, 4, 6, 9, 16],
   defaults: {
     paper: 'iso_a4_210x297mm', paperType: 'stationery', tray: null, color: 'color', sides: 'oneSided', quality: 'normal', copies: 1, isCollated: true,
-    pages: '', pagesPerSheet: 1, orientation: 'automatic', scaling: 'shrinkToFit', scalePercent: 100, isBorderless: false,
+    pages: '', pagesPerSheet: 1, orientation: 'automatic', scaling: 'shrinkToFit', scalePercent: 100, isBorderless: false, inkSaving: 'none',
   },
 };
 

@@ -104,6 +104,22 @@ public sealed class PreviewTests : PrintTest
     }
 
     [Fact]
+    public async Task Saving_ink_lightens_a_picture_except_on_photo_paper()
+    {
+        var printer = await AddPrinterAsync("printer");
+        var picture = await OpenAsync("Photo.jpg", ImageDocuments.Photo(600, 400));
+        var usual = await DarknessAsync(c => c);
+        Assert.InRange(await DarknessAsync(c => c with { InkSaving = InkSavingChoice.Balanced }), usual * 0.5, usual * 0.8);
+        Assert.Equal(usual, await DarknessAsync(c => c with { InkSaving = InkSavingChoice.Strong, PaperType = "photographic-glossy" }), usual * 0.05);
+
+        async Task<double> DarknessAsync(Func<PrintChoices, PrintChoices> change)
+        {
+            var preview = await Printing.PreviewAsync(await RequestAsync(picture.Id, printer, change), Cancel);
+            return Show(Assert.Single(preview.Sheets).Front).Pixels.ToArray().Average(b => 255.0 - b);
+        }
+    }
+
+    [Fact]
     public async Task The_last_preview_asked_for_wins_whichever_is_ready_first()
     {
         var printer = await AddPrinterAsync("printer");

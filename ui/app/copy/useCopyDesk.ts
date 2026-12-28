@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Bridge, PrintAnswer, PrintRun, ScanChoices, ScanRun, WorkPage } from '../../bridge';
+import type { Bridge, InkSavingChoice, PrintAnswer, PrintRun, ScanChoices, ScanRun, WorkPage } from '../../bridge';
 import { type PagesDesk, usePagesDesk } from '../pages/usePagesDesk';
 import { type Choices, useChoices } from '../print/useChoices';
 import { type Action, useAction } from '../printers/useAction';
@@ -55,13 +55,14 @@ export function useCopyDesk(
   printRun: PrintRun | null,
   isOpen: boolean,
   documentName: string,
+  inkSaving: InkSavingChoice,
 ): CopyDesk {
   const [wasOpened, setWasOpened] = useState(isOpen);
   useEffect(() => {
     if (isOpen) setWasOpened(true);
   }, [isOpen]);
 
-  const settings = useChoices(bridge, wasOpened ? printerId : null, null);
+  const settings = useChoices(bridge, wasOpened ? printerId : null, null, inkSaving);
   const scan = useScanDesk(bridge, 'copy', printerId, scanRuns, isOpen);
   const pages = usePagesDesk(bridge, 'copy');
   const printing = useAction();
@@ -201,7 +202,9 @@ export function useCopyDesk(
     finish: () => {
       wish.current = null;
       asking.current?.abort();
+      asking.current = null;
       setHeld(false);
+      settings.resetInk();
       if (isMine) void bridge.call('print.dismiss', {}).catch(() => {});
       scan.dismiss();
       void release().then(() => pages.close());

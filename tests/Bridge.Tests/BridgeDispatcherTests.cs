@@ -76,7 +76,7 @@ public sealed class BridgeDispatcherTests : IDisposable
     [Fact]
     public async Task A_command_gets_its_answer()
     {
-        _transport.Receive("""{"kind":"request","id":7,"name":"settings.save","data":{"theme":"dark","language":"french"}}""");
+        _transport.Receive("""{"kind":"request","id":7,"name":"settings.save","data":{"theme":"dark","language":"french","inkSaving":"balanced"}}""");
         var answer = await _transport.NextAsync();
         Assert.Equal("response", answer.GetProperty("kind").GetString());
         Assert.Equal(7, answer.GetProperty("id").GetInt32());
@@ -88,7 +88,7 @@ public sealed class BridgeDispatcherTests : IDisposable
     [Theory]
     [InlineData("""{"kind":"request","id":1,"name":"nope","data":{}}""", BridgeErrorCodes.UnknownCommand)]
     [InlineData("""{"kind":"request","id":1,"name":"settings.save","data":{"theme":"dark"}}""", BridgeErrorCodes.InvalidRequest)]
-    [InlineData("""{"kind":"request","id":1,"name":"settings.save","data":{"theme":"pink","language":"french"}}""", BridgeErrorCodes.InvalidRequest)]
+    [InlineData("""{"kind":"request","id":1,"name":"settings.save","data":{"theme":"pink","language":"french","inkSaving":"none"}}""", BridgeErrorCodes.InvalidRequest)]
     [InlineData("""{"kind":"request","id":1,"name":"settings.save"}""", BridgeErrorCodes.InvalidRequest)]
     public async Task A_wrong_request_is_refused(string json, string code)
     {

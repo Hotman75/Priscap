@@ -109,6 +109,19 @@ test('settings are found by their name, or because they changed', async ({ page 
   await expect(drawer.locator('.setting-row')).toHaveCount(1);
 });
 
+test('ink is normal until the user wants less, for all prints or for one', async ({ page }) => {
+  await openDocument(page);
+  const ink = page.getByLabel('Ink', { exact: true });
+  await expect(ink).toHaveValue('none');
+  await page.getByRole('button', { name: 'App settings' }).click();
+  await page.getByRole('radio', { name: 'Saving', exact: true }).click({ force: true });
+  await check(page, 'preferences-ink');
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(ink).toHaveValue('balanced');
+  await ink.selectOption('strong');
+  await check(page, 'ink-strong');
+});
+
 test('photo paper prints on one side, and says so', async ({ page }) => {
   await openDocument(page);
   await page.getByRole('radio', { name: 'Photo' }).click({ force: true });

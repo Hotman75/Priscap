@@ -11,7 +11,7 @@ export type Handlers = { [N in keyof Commands]: (request: Commands[N]['request']
 export type Send = <N extends keyof Events>(name: N, data: Events[N]) => void;
 
 /** Stands in for the core when the interface is opened in an ordinary browser. Never shipped. */
-export function fakeCore(initial: AppSettings = { theme: 'system', language: 'system' }): Transport {
+export function fakeCore(initial: AppSettings = { theme: 'system', language: 'system', inkSaving: 'none' }): Transport {
   let settings = initial;
   let receive: (message: unknown) => void = () => {};
   const answer = (message: unknown) => queueMicrotask(() => receive(message));

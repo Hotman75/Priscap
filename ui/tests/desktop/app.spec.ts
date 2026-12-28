@@ -15,8 +15,9 @@ test('the real app answers commands, shows images and keeps the settings', async
     await page.locator('.top-bar .icon-button').click();
     await page.getByText('Français', { exact: true }).click();
     await page.getByText('Sombre', { exact: true }).click();
+    await page.getByText('Économe', { exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Réglages de l’appli' })).toBeVisible();
-    await expect.poll(async () => JSON.parse(await readFile(join(app.folder, 'settings.json'), 'utf8'))).toMatchObject({ data: { theme: 'dark', language: 'french' } });
+    await expect.poll(async () => JSON.parse(await readFile(join(app.folder, 'settings.json'), 'utf8'))).toMatchObject({ data: { theme: 'dark', language: 'french', inkSaving: 'balanced' } });
     if (process.env.APP_SCREENSHOTS) await page.screenshot({ path: join(process.env.APP_SCREENSHOTS, 'app-settings.png') });
     expect(app.problems).toEqual([]);
     await app.stop();
@@ -27,6 +28,7 @@ test('the real app answers commands, shows images and keeps the settings', async
     const prefersDark = () => app.page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches);
     expect(await prefersDark()).toBe(true);
     await app.page.locator('.top-bar .icon-button').click();
+    await expect(app.page.getByRole('radio', { name: 'Économe', exact: true })).toBeChecked();
     await app.page.getByText('Clair', { exact: true }).click();
     await expect.poll(prefersDark).toBe(false);
     expect(app.problems).toEqual([]);

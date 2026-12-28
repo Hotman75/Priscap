@@ -6,7 +6,7 @@ import type { Translate } from '../../locales/translate';
 import { offeredSettings, SettingField, type SettingId } from '../print/settings';
 
 const usual: readonly SettingId[] = ['copies', 'color', 'sides', 'tray'];
-const others: readonly SettingId[] = ['paper', 'paperType', 'quality', 'scaling'];
+const others: readonly SettingId[] = ['paper', 'paperType', 'quality', 'inkSaving', 'scaling'];
 
 interface Props {
   offer: PrintOffer;

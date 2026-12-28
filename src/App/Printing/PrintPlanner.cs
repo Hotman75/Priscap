@@ -4,6 +4,7 @@ using PrinterApp.Bridge.Contract;
 using PrinterApp.Bridge.Messaging;
 using PrinterApp.Devices.Capabilities;
 using PrinterApp.Documents;
+using PrinterApp.Imaging.Ink;
 using PrinterApp.Layout;
 using PrinterApp.Printing.Recipes;
 using PrinterApp.Printing.Settings;
@@ -72,6 +73,7 @@ internal static class PrintPlanner
             Quality = HealthReport.Same<PrintQuality>(choices.Quality),
             Copies = choices.Copies,
             Collated = choices.IsCollated,
+            InkSaving = HealthReport.Same<InkSaving>(choices.InkSaving),
         };
     }
 }

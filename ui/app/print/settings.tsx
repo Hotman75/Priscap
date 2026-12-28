@@ -4,6 +4,7 @@ import { NumberField } from '../../design-system/components/NumberField';
 import { Select } from '../../design-system/components/Select';
 import { SettingRow } from '../../design-system/components/SettingRow';
 import type { TextKey, Translate } from '../../locales/translate';
+import { keepsAllInk } from './choices';
 import { paperName, paperTypeName, trayName } from './wording';
 
 export type SettingId = Exclude<keyof PrintChoices, 'scalePercent'>;
@@ -26,6 +27,7 @@ export const settings: Readonly<Record<SettingId, Setting>> = {
   sides: { label: 'print.sides', group: 'print.layout', isUsual: true, isOffered: ({ sides }) => sides.length > 1 },
   paper: { label: 'print.paper', group: 'print.paper', isUsual: true, isOffered: () => true },
   quality: { label: 'print.quality', group: 'print.color', isUsual: true, isOffered: ({ qualities }) => qualities.length > 1 },
+  inkSaving: { label: 'print.ink', group: 'print.color', isUsual: true, isOffered: () => true },
   pagesPerSheet: { label: 'print.pagesPerSheet', group: 'print.layout', isOffered: ({ pagesPerSheet }) => pagesPerSheet.length > 1 },
   orientation: { label: 'print.orientation', group: 'print.layout', isOffered: () => true },
   scaling: { label: 'print.scaling', group: 'print.layout', isOffered: () => true },
@@ -34,6 +36,8 @@ export const settings: Readonly<Record<SettingId, Setting>> = {
   tray: { label: 'print.tray', group: 'print.paper', isOffered: ({ trays }) => trays.length > 1 },
   isBorderless: { label: 'print.borderless', group: 'print.paper', isOffered: ({ canPrintBorderless }) => canPrintBorderless },
 };
+
+export const inkSavings = ['none', 'balanced', 'strong'] as const;
 
 export const offeredSettings = (offer: PrintOffer) => (Object.keys(settings) as SettingId[]).filter((id) => settings[id].isOffered(offer));
 
@@ -115,6 +119,11 @@ export function SettingField({ id, offer, choices, pageCount, pagesFailure, colo
     }
     case 'quality':
       return row(select(choices.quality, offer.qualities, (value) => t(`print.quality.${value}`), (quality) => onChange({ quality })));
+    case 'inkSaving':
+      return row(
+        select(choices.inkSaving, inkSavings, (value) => t(`ink.saving.${value}`), (inkSaving) => onChange({ inkSaving })),
+        choices.inkSaving !== 'none' && <p className="setting-row-note">{t(keepsAllInk(choices.paperType) ? 'print.ink.photoPaper' : `print.ink.${choices.inkSaving}`)}</p>,
+      );
     case 'pagesPerSheet':
       return row(select(String(choices.pagesPerSheet), offer.pagesPerSheet.map(String), (value) => value, (value) => onChange({ pagesPerSheet: Number(value) })));
     case 'orientation':

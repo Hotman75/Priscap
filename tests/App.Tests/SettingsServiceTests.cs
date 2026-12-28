@@ -16,7 +16,7 @@ public sealed class SettingsServiceTests : IDisposable
     [Fact]
     public void Choices_survive_a_restart()
     {
-        var chosen = new AppSettings(ThemeChoice.Dark, LanguageChoice.French);
+        var chosen = new AppSettings(ThemeChoice.Dark, LanguageChoice.French, InkSavingChoice.Balanced);
         Open().Save(chosen);
         Assert.Equal(chosen, Open().Current);
     }
@@ -27,7 +27,7 @@ public sealed class SettingsServiceTests : IDisposable
         var service = Open();
         var announced = new List<AppSettings>();
         service.Changed += announced.Add;
-        var chosen = new AppSettings(ThemeChoice.Light, LanguageChoice.System);
+        var chosen = new AppSettings(ThemeChoice.Light, LanguageChoice.System, InkSavingChoice.None);
         service.Save(chosen);
         service.Save(chosen);
         Assert.Equal([chosen], announced);
@@ -39,7 +39,7 @@ public sealed class SettingsServiceTests : IDisposable
         var service = Open();
         Directory.CreateDirectory(_folder["settings.json"]);
         var error = Assert.Throws<BridgeException>(
-            () => service.Save(new AppSettings(ThemeChoice.Dark, LanguageChoice.System)));
+            () => service.Save(new AppSettings(ThemeChoice.Dark, LanguageChoice.System, InkSavingChoice.None)));
         Assert.Equal(BridgeErrorCodes.StorageFailed, error.Code);
         Assert.Equal(AppSettings.Default, service.Current);
     }
@@ -48,22 +48,22 @@ public sealed class SettingsServiceTests : IDisposable
     public void A_file_older_than_a_choice_keeps_the_others()
     {
         File.WriteAllText(_folder["settings.json"], """{"version":1,"data":{"theme":"dark"}}""");
-        Assert.Equal(new AppSettings(ThemeChoice.Dark, LanguageChoice.System), Open().Current);
+        Assert.Equal(new AppSettings(ThemeChoice.Dark, LanguageChoice.System, InkSavingChoice.None), Open().Current);
         Assert.Empty(_reported);
     }
 
     [Fact]
     public void Settings_locked_at_the_start_only_lose_what_is_changed()
     {
-        Open().Save(new AppSettings(ThemeChoice.Dark, LanguageChoice.French));
-        var chosen = new AppSettings(ThemeChoice.Light, LanguageChoice.System);
+        Open().Save(new AppSettings(ThemeChoice.Dark, LanguageChoice.French, InkSavingChoice.Balanced));
+        var chosen = new AppSettings(ThemeChoice.Light, LanguageChoice.System, InkSavingChoice.None);
         SettingsService service;
         using (File.Open(_folder["settings.json"], FileMode.Open, FileAccess.Read, FileShare.None))
         {
             service = Open();
             Assert.Throws<BridgeException>(() => service.Save(chosen));
         }
-        Assert.Equal(new AppSettings(ThemeChoice.Light, LanguageChoice.French), service.Save(chosen));
+        Assert.Equal(new AppSettings(ThemeChoice.Light, LanguageChoice.French, InkSavingChoice.Balanced), service.Save(chosen));
         Assert.Equal(service.Current, Open().Current);
         Assert.Single(Directory.GetFiles(_folder.Root));
     }

@@ -4,6 +4,7 @@ import './app.css';
 import { CopyScreen } from './copy/CopyScreen';
 import { homeSection, type Section, sections } from './navigation/sections';
 import { useKeptFocus } from './navigation/useKeptFocus';
+import { usePreferences } from './preferences/preferences';
 import { PreferencesDialog } from './preferences/PreferencesDialog';
 import { PrintScreen } from './print/PrintScreen';
 import { useDrop } from './print/useDrop';
@@ -21,7 +22,8 @@ export function App({ info }: { info: AppInfo }) {
   const [printerPage, setPrinterPage] = useState<PrinterPage>('home');
   const [preferencesOpen, setPreferencesOpen] = useState(false);
   const { bridge, selected } = usePrinters();
-  const desk = usePrintDesk(bridge, selected?.id ?? null);
+  const { settings } = usePreferences();
+  const desk = usePrintDesk(bridge, selected?.id ?? null, settings.inkSaving);
   const paper = usePaperDesks(bridge, selected?.id ?? null, desk.run, section);
   const main = useRef<HTMLElement>(null);
 
