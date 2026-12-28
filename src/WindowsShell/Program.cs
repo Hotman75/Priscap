@@ -6,6 +6,7 @@ using PrinterApp.Bridge.Contract;
 using PrinterApp.Storage.Files;
 using PrinterApp.Storage.Journal;
 using PrinterApp.WindowsPlatform.Network;
+using PrinterApp.WindowsPlatform.Printing;
 using PrinterApp.WindowsShell.Window;
 
 namespace PrinterApp.WindowsShell;
@@ -54,7 +55,7 @@ internal static class Program
         var files = new FilePicker();
         var folders = new SystemFolders();
         using var host = new AppHost(folder, journal, new ContentItem("image/svg+xml", () => Resources.Open("app.svg")!),
-            DeviceNetwork.Local(new ArpMacAddressReader()), files, folders);
+            DeviceNetwork.Local(new ArpMacAddressReader(), InstalledPrinterHosts.Read), files, folders);
         using var window = new MainWindow(host, folder);
         files.Attach(window, () => host.Settings.Current.Language);
         folders.Attach(window, () => host.Settings.Current.Language);

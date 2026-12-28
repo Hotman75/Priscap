@@ -43,6 +43,7 @@
     <Project Path="tests/Scanning.Tests/Scanning.Tests.csproj" />
     <Project Path="tests/Snmp.Tests/Snmp.Tests.csproj" />
     <Project Path="tests/Storage.Tests/Storage.Tests.csproj" />
+    <Project Path="tests/WindowsPlatform.Tests/WindowsPlatform.Tests.csproj" />
     <Project Path="tests/Repository.Tests/Repository.Tests.csproj" />
   </Folder>
 </Solution>
