@@ -33,7 +33,7 @@ test('a printer is added by its address, shown as it is, and kept', async () => 
 
     await printer.become('tray-empty');
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-    await expect(title()).toHaveText('It is out of paper.', { timeout: 15_000 });
+    await expect(title()).toHaveText('It can’t find any paper.', { timeout: 15_000 });
     await capture('app-printer-empty');
     await printer.become('normal');
     await page.getByRole('button', { name: 'Check again' }).click();

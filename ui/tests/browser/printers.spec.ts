@@ -17,7 +17,7 @@ const states = {
   inkLow: 'Your HP Officejet 5740 is ready.',
   refusing: 'Your HP Officejet 5740 is refusing documents.',
   photoTrayEmpty: 'Your HP Officejet 5740 is ready.',
-  paperEmpty: 'It is out of paper.',
+  paperEmpty: 'It can’t find any paper.',
   unreachable: 'Your HP Officejet 5740 is not responding.',
   fourInks: 'Your Brother HL-L2350DW is ready.',
   moved: 'Your HP Officejet 5740 is ready.',

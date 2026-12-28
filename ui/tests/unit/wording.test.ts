@@ -62,7 +62,7 @@ test('a cartridge without a name leaves no colon behind', () => {
 
 test('an empty tray is only a lack of paper when it stops the printer', () => {
   const title = (part: Partial<HealthCause>) => describeCause(cause(part), health('ready'), t).title;
-  expect(title({ subjects: [1] })).toBe('It is out of paper.');
+  expect(title({ subjects: [1] })).toBe('It can’t find any paper.');
   expect(title({ subjects: [1], severity: 'information' })).toBe('The photo tray is empty.');
   expect(title({ subjects: [0], severity: 'information' })).toBe('One of the trays is empty.');
 });
