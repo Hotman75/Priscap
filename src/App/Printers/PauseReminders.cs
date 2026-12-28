@@ -8,22 +8,32 @@ public sealed class PauseReminders
     private const int FormatVersion = 1;
     private const int MostDays = 90;
 
+    /// <summary>The reminders are looked at all the time, and each failure is noted.</summary>
+    internal static readonly TimeSpan RetryAfter = TimeSpan.FromMinutes(1);
+
     private readonly Lock _gate = new();
     private readonly VersionedJsonFile<Dictionary<Guid, int>> _file;
     private readonly Action<Exception> _report;
+    private readonly TimeProvider _clock;
     private Dictionary<Guid, int> _days;
+    private DateTimeOffset _lastRead;
 
-    public PauseReminders(DataFolder folder, Action<Exception> report)
+    public PauseReminders(DataFolder folder, Action<Exception> report, TimeProvider? clock = null)
     {
-        _report = report;
+        (_report, _clock) = (report, clock ?? TimeProvider.System);
         _file = new(folder.PathOf("pause-reminders.json"), FormatVersion, report);
         _days = _file.Read() ?? [];
+        _lastRead = _clock.GetUtcNow();
     }
 
     /// <returns>Null when nothing was asked.</returns>
     public int? Of(Guid printer)
     {
-        lock (_gate) return _days.TryGetValue(printer, out var days) ? Math.Clamp(days, 1, MostDays) : null;
+        lock (_gate)
+        {
+            if ((_clock.GetUtcNow() - _lastRead).Duration() >= RetryAfter) RetryReading();
+            return _days.TryGetValue(printer, out var days) ? Math.Clamp(days, 1, MostDays) : null;
+        }
     }
 
     /// <param name="days">Null to stop.</param>
@@ -66,6 +76,7 @@ public sealed class PauseReminders
     private void RetryReading()
     {
         if (!_file.IsUnread) return;
+        _lastRead = _clock.GetUtcNow();
         foreach (var (printer, days) in _file.Read() ?? []) _days.TryAdd(printer, days);
     }
 }

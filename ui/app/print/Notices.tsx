@@ -25,13 +25,15 @@ export function Notices({ desk, printer, t }: Props) {
   const adapted = preview.isCurrent ? (preview.preview?.adapted ?? []) : [];
   const isPhotoOnOneSide = adapted.length === 1 && adapted[0] === 'sides' && choices !== null && isPhotoType(choices.paperType);
   const plain = (each: PrintOffer) => each.paperTypes.find((type) => type === 'stationery') ?? each.defaults.paperType;
+  const { document, parts } = desk.file;
+  const incomplete = parts.length > 1 ? parts.find(({ isIncomplete }) => isIncomplete) : null;
   const black = offer && withoutColorInk(offer);
 
   return (
     <>
       {failure && <Message tone="blocked" isBanner text={t(failure.code, failure.parameters)} />}
       {warning && <AnswerNotices answer={warning} t={t} />}
-      {desk.file.document?.isIncomplete && <Message isBanner title={t('print.incomplete.title')} text={t('print.incomplete.text')} />}
+      {document?.isIncomplete && <Message isBanner title={incomplete ? t('print.incomplete.oneOf', { name: incomplete.name }) : t('print.incomplete.title')} text={t('print.incomplete.text')} />}
       {isPhotoOnOneSide && offer && (
         <Message isBanner title={t('print.photoSides.title')} text={t('print.photoSides.text')}>
           <Button onClick={() => settings.change({ paperType: plain(offer) })}>{t('print.toPlain')}</Button>

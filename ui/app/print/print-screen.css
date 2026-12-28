@@ -130,3 +130,8 @@
     border-right: 1px solid CanvasText;
   }
 }
+
+/* The list lies on the panel, which has its colour. */
+.print-panel .list {
+  background: var(--group);
+}

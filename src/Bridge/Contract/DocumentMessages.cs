@@ -2,6 +2,9 @@ namespace PrinterApp.Bridge.Contract;
 
 public sealed record DocumentReference(string Id);
 
+/// <param name="Ids">In the order of printing.</param>
+public sealed record DocumentGroup(IReadOnlyList<string> Ids);
+
 /// <param name="IsIncomplete">The end of the picture is missing from the file: that part is white.</param>
 public sealed record OpenedDocument(string Id, string Name, int PageCount, bool IsIncomplete);
 

@@ -10,7 +10,7 @@ public sealed class InkSummaryTests
 
     private readonly List<InkReading> _readings = [];
     private DateTimeOffset _now = Start, _printed = Start, _on = Start.AddDays(-9);
-    private long _pages = 100, _upkeep = 1000;
+    private long _pages = 100, _upkeep = 1000, _printing;
 
     public InkSummaryTests() => Read();
 
@@ -43,6 +43,32 @@ public sealed class InkSummaryTests
         Month(rest: 4, afterRest: 900, ordinary: 10, times: 4);
         Month(rest: 10, afterRest: 900, ordinary: 10, times: 4);
         Assert.Null(InkSummary.Of(_readings).Tip);
+    }
+
+    [Fact]
+    public void Rests_that_cost_nothing_count_among_the_others()
+    {
+        Month(rest: 4, afterRest: 0, ordinary: 0, times: 3);
+        Month(rest: 10, afterRest: 900, ordinary: 100, times: 3);
+        Assert.Equal(new InkTip(InkCause.PrintAfterRest, 90, 4), InkSummary.Of(_readings).Tip);
+    }
+
+    [Fact]
+    public void Long_rests_that_seldom_cost_are_not_blamed()
+    {
+        Month(rest: 4, afterRest: 100, ordinary: 0, times: 3);
+        Month(rest: 10, afterRest: 900, ordinary: 0, times: 3);
+        Month(rest: 10, afterRest: 0, ordinary: 0, times: 9);
+        Assert.Null(InkSummary.Of(_readings).Tip);
+    }
+
+    [Fact]
+    public void Without_any_cleaning_there_is_nothing_to_advise()
+    {
+        Month(rest: 4, afterRest: 0, ordinary: 0);
+        var summary = InkSummary.Of(_readings);
+        Assert.Empty(summary.Causes);
+        Assert.Null(summary.Tip);
     }
 
     [Fact]
@@ -114,9 +140,9 @@ public sealed class InkSummaryTests
         _now += TimeSpan.FromDays(afterDays) + TimeSpan.FromHours(1);
         _readings[^1] = _readings[^1] with { Until = _now };
         _now += TimeSpan.FromMinutes(1);
-        (_printed, _pages, _upkeep) = (_now, _pages + 1, _upkeep + upkeep);
+        (_printed, _pages, _upkeep, _printing) = (_now, _pages + 1, _upkeep + upkeep, _printing + 50);
         Read();
     }
 
-    private void Read() => _readings.Add(new(_now, _now, _on, _printed, _pages, [new CartridgeDrops(["#000000"], 5000 + _upkeep, _upkeep, 1, 1)]));
+    private void Read() => _readings.Add(new(_now, _now, _on, _printed, _pages, [new CartridgeDrops(["#000000"], 5000 + _printing + _upkeep, _upkeep, 1, 1)]));
 }

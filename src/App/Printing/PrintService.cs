@@ -64,7 +64,8 @@ public sealed class PrintService : IDisposable
             _previews.Publish(request.DocumentId, turn, print),
             print.PageCount,
             [.. print.Recipe.Adapted.Select(s => HealthReport.Same<PrintSettingKind>(s))],
-            HealthReport.Same<ProofLevel>(print.Recipe.Color.Evidence));
+            HealthReport.Same<ProofLevel>(print.Recipe.Color.Evidence),
+            !print.Recipe.HasOneSidePerJob);
     }
 
     /// <summary>Only the preparation can be cancelled: once started, the print has its own command for that.</summary>

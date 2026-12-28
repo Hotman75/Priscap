@@ -17,9 +17,9 @@ internal sealed record InkSummary(TimeSpan Watched, long Pages, IReadOnlyList<In
         var watched = readings[^1].Until - readings[0].Since;
         // A counter that went back was reset.
         var pages = readings.Zip(readings.Skip(1), (before, after) => Math.Max(0, after.Pages - before.Pages)).Sum();
-        var spending = InkCauses.Of(readings).Where(s => s.Upkeep > 0).ToList();
+        var spending = InkCauses.Of(readings).ToList();
         var total = spending.Sum(s => s.Upkeep);
-        var causes = spending.GroupBy(s => s.Cause)
+        var causes = spending.Where(s => s.Upkeep > 0).GroupBy(s => s.Cause)
             .Select(g => new InkCauseShare(g.Key, (int)Math.Round(100.0 * g.Sum(s => s.Upkeep) / total)))
             .Where(c => c.Percent > 0)
             .OrderBy(c => c.Cause == InkCause.Unseen).ThenByDescending(c => c.Percent)

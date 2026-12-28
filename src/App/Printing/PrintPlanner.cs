@@ -1,4 +1,5 @@
 using System.Globalization;
+using PrinterApp.App.Documents;
 using PrinterApp.App.Printers;
 using PrinterApp.Bridge.Contract;
 using PrinterApp.Bridge.Messaging;
@@ -34,7 +35,30 @@ internal static class PrintPlanner
             PagesPerSheet = choices.PagesPerSheet,
             TwoSided = recipe.Settings.Sides != Sides.OneSided,
         };
-        return new(recipe, LayoutPlanner.Plan(pages, document.GetPageSize, layout, cancellationToken), pages.Count);
+        return new(recipe, Arrange(document, pages, layout, cancellationToken), pages.Count);
+    }
+
+    /// <summary>Documents printed together never share a sheet: each can be handed to somebody else.</summary>
+    private static LayoutPlan Arrange(IOpenDocument document, IReadOnlyList<int> pages, LayoutSettings layout, CancellationToken cancellationToken)
+    {
+        if (document is not JoinedDocument joined) return LayoutPlanner.Plan(pages, document.GetPageSize, layout, cancellationToken);
+        var plans = Runs(pages, joined.PartOf).Select(run => LayoutPlanner.Plan(run, document.GetPageSize, layout, cancellationToken)).ToList();
+        return plans[0] with { Sheets = [.. plans.SelectMany(p => p.Sheets)] };
+    }
+
+    /// <summary>Cuts the pages wherever the next one comes from another document.</summary>
+    private static List<List<int>> Runs(IReadOnlyList<int> pages, Func<int, int> partOf)
+    {
+        var runs = new List<List<int>>();
+        var last = -1;
+        foreach (var page in pages)
+        {
+            var part = partOf(page);
+            if (part != last) runs.Add([]);
+            runs[^1].Add(page);
+            last = part;
+        }
+        return runs;
     }
 
     /// <summary>The interface only offers what is possible: anything else is a mistake, or a printer that has changed.</summary>

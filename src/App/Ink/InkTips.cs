@@ -17,10 +17,12 @@ internal static class InkTips
     /// <summary>Printing more often than the first would use more ink than it spares.</summary>
     private const int FewestDays = 3, MostDays = 14;
 
-    public static InkTip? Best(IReadOnlyList<InkSpending> upkeep)
+    /// <param name="spending">With what cost no cleaning: a rest that was free counts as much as another.</param>
+    public static InkTip? Best(IReadOnlyList<InkSpending> spending)
     {
-        var total = upkeep.Sum(s => s.Upkeep);
-        var events = upkeep.GroupBy(s => s.Event).Select(Event.Of).ToList();
+        var total = spending.Sum(s => s.Upkeep);
+        if (total == 0) return null;
+        var events = spending.GroupBy(s => s.Event).Select(Event.Of).ToList();
         return new[] { Standby(events, total), ShorterRests(events, total) }
             .Where(t => t?.Percent >= LeastPercent)
             .MaxBy(t => t!.Percent);
@@ -29,7 +31,7 @@ internal static class InkTips
     private static InkTip? Standby(List<Event> events, long total)
     {
         var starts = events.Where(e => e.Cause == InkCause.TurnedOn).ToList();
-        return starts.Count < LeastEvents ? null : new(InkCause.TurnedOn, Percent(starts, total), null);
+        return starts.Count(IsCostly) < LeastEvents ? null : new(InkCause.TurnedOn, Percent(starts, total), null);
     }
 
     /// <summary>The length is one that this printer was seen to bear: the rests up to it are compared with the longer ones.</summary>
@@ -41,13 +43,15 @@ internal static class InkTips
             {
                 var groups = rests.ToLookup(r => r.Rest.Days > days);
                 var (longer, shorter) = (groups[true].ToList(), groups[false].ToList());
-                if (longer.Count < LeastEvents || shorter.Count < LeastEvents) return (Tip: (InkTip?)null, Spared: 0.0);
+                if (longer.Count(IsCostly) < LeastEvents || shorter.Count < LeastEvents) return (Tip: (InkTip?)null, Spared: 0.0);
                 var spared = longer.Sum(r => r.Upkeep) - PerDay(shorter) * longer.Sum(r => r.Rest.TotalDays);
                 return PerDay(longer) < CostlyRest * PerDay(shorter) ? (null, 0) : (new(InkCause.PrintAfterRest, Percent(longer, total), days), spared);
             })
             .Where(c => c.Tip is not null)
             .OrderByDescending(c => c.Spared).Select(c => c.Tip).FirstOrDefault();
     }
+
+    private static bool IsCostly(Event e) => e.Upkeep > 0;
 
     private static double PerDay(List<Event> rests) => rests.Sum(r => r.Upkeep) / rests.Sum(r => r.Rest.TotalDays);
 

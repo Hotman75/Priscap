@@ -49,9 +49,10 @@ public sealed record PreviewSheet(string Front, string? Back, bool IsSideways);
 /// <param name="Sheets">Of one copy.</param>
 /// <param name="PageCount">Pages of the document in one copy.</param>
 /// <param name="Adapted">Settings that this printer cannot follow with the others, and that the app changed.</param>
+/// <param name="IsOneJob">The printer gets everything at once, rather than each side on its own.</param>
 public sealed record PrintPreview(
     double SheetWidth, double SheetHeight, IReadOnlyList<PreviewSheet> Sheets, int PageCount,
-    IReadOnlyList<PrintSettingKind> Adapted, ProofLevel ColorProof);
+    IReadOnlyList<PrintSettingKind> Adapted, ProofLevel ColorProof, bool IsOneJob);
 
 public enum PrintSettingKind { Other, Copies, Sides, PaperSize, PaperType, Tray, Margins, Quality, Color, Resolution }
 

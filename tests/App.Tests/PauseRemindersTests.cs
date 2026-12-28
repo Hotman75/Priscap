@@ -35,6 +35,23 @@ public sealed class PauseRemindersTests : IDisposable
     }
 
     [Fact]
+    public void Reminders_out_of_reach_at_the_start_come_back()
+    {
+        Open().Set(_printer, 6);
+        var clock = new SetClock();
+        var failures = 0;
+        PauseReminders reminders;
+        using (File.Open(Path.Combine(_folder.Root, "pause-reminders.json"), FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            reminders = new(new DataFolder(_folder.Root), _ => failures++, clock);
+            for (var i = 0; i < 5; i++) Assert.Null(reminders.Of(_printer));
+            Assert.Equal(1, failures);
+        }
+        clock.Now += PauseReminders.RetryAfter;
+        Assert.Equal(6, reminders.Of(_printer));
+    }
+
+    [Fact]
     public void Removed_printers_leave_nothing()
     {
         var other = Guid.NewGuid();

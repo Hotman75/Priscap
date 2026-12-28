@@ -1,4 +1,4 @@
-import { FolderOpen, Printer, X } from 'lucide-react';
+import { FilePlus, FolderOpen, Printer, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '../../design-system/components/Button';
 import { EmptyState } from '../../design-system/components/EmptyState';
@@ -14,6 +14,8 @@ import { PreviewPane } from './PreviewPane';
 import './print-screen.css';
 import { RunPanel } from './RunPanel';
 import { SettingsPanel } from './SettingsPanel';
+import { TogetherList } from './TogetherList';
+import { mostTogether } from './useDocument';
 import type { PrintDesk } from './usePrintDesk';
 import { counted } from './wording';
 
@@ -60,7 +62,8 @@ export function PrintScreen({ desk, onAddPrinter, onHelp }: Props) {
     desk.dismiss();
     if (shown && !file.locked) file.close();
   };
-  const name = run?.documentName ?? document?.name;
+  const isTogether = shown !== null && file.parts.length > 1;
+  const name = isTogether ? t('print.together', { count: String(file.parts.length) }) : (run?.documentName ?? document?.name);
   const made = preview.preview;
   const sheetCount = made && choices ? made.sheets.length * choices.copies : 0;
 
@@ -69,20 +72,28 @@ export function PrintScreen({ desk, onAddPrinter, onHelp }: Props) {
       <aside ref={panel} className="print-panel">
         <header>
           <h1 title={name}>{name}</h1>
-          {isEditing && (
-            <button type="button" className="icon-button" aria-label={t('print.changeFile')} title={t('print.changeFile')} onClick={file.choose}>
-              <FolderOpen size={18} aria-hidden />
-            </button>
+          {isEditing && !isTogether && (
+            <>
+              <button type="button" className="icon-button" aria-label={t('print.add')} title={t('print.add')} aria-disabled={file.opening.isRunning || undefined} onClick={file.add}>
+                <FilePlus size={18} aria-hidden />
+              </button>
+              <button type="button" className="icon-button" aria-label={t('print.changeFile')} title={t('print.changeFile')} aria-disabled={file.opening.isRunning || undefined} onClick={file.choose}>
+                <FolderOpen size={18} aria-hidden />
+              </button>
+            </>
           )}
           {shown && !file.locked && (
-            <button type="button" className="icon-button" aria-label={t('print.closeFile')} title={t('print.closeFile')} onClick={file.close}>
+            <button type="button" className="icon-button" aria-label={t(isTogether ? 'print.closeAll' : 'print.closeFile')} title={t(isTogether ? 'print.closeAll' : 'print.closeFile')} onClick={file.close}>
               <X size={18} aria-hidden />
             </button>
           )}
         </header>
         <div className="print-panel-body">
+          {file.opening.isRunning && <Progress text={t('print.opening')} />}
           {file.opening.failure && <Message text={t(file.opening.failure.code, file.opening.failure.parameters)} />}
-          {file.isOnlyFirst && <Message tone="info" text={t('print.onlyFirst')} />}
+          {file.skipped.length > 0 && <Message text={t('print.skipped', { names: file.skipped.join(', ') })} />}
+          {file.isFull && <Message tone="info" text={t('print.full', { count: String(mostTogether) })} />}
+          {isTogether && !run && <TogetherList file={file} isInkSpared={selected?.hasInk !== false && made?.isOneJob !== false} t={t} />}
           {run && next && <Message tone="info" text={t('print.nextFile', { name: next })} />}
           {run ? (
             <RunPanel
@@ -109,7 +120,7 @@ export function PrintScreen({ desk, onAddPrinter, onHelp }: Props) {
             <Button
               kind="main"
               className="print-start"
-              disabled={!preview.isCurrent || starting.isRunning}
+              disabled={!preview.isCurrent || starting.isRunning || file.opening.isRunning}
               onClick={() => desk.start(warning !== null)}
             >
               <Printer size={20} aria-hidden />

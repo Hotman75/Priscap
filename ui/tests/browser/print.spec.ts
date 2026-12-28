@@ -200,3 +200,57 @@ test('without a printer, the document waits for one', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Add a printer first' })).toBeVisible();
   await check(page, 'no-printer');
 });
+
+async function dropFiles(page: Page, names: string[]) {
+  const files = await page.evaluateHandle((all) => {
+    const transfer = new DataTransfer();
+    for (const name of all) transfer.items.add(new File(['x'], name, { type: 'application/pdf' }));
+    return transfer;
+  }, names);
+  await page.dispatchEvent('main', 'drop', { dataTransfer: files });
+}
+
+test('several documents are printed together', async ({ page }) => {
+  await page.goto('/?printers=ready');
+  await expect(page.getByRole('heading').first()).toBeVisible();
+  await dropFiles(page, ['Report.pdf', 'Ticket.pdf', 'Letter.pdf']);
+  await expect(page.locator('.print-panel h1')).toHaveText('3 documents together');
+  await expect(page.locator('.print-panel .list li')).toHaveCount(3);
+  await expect(page.locator('.print-panel')).toContainText('7 pages, 7 sheets');
+  await check(page, 'together');
+  await button(page, 'Remove: Ticket.pdf').click();
+  await expect(page.locator('.print-panel h1')).toHaveText('2 documents together');
+  await start(page).click();
+  await expect(page.locator('.run')).toBeVisible();
+});
+
+test('one start is not promised by a printer that takes each side on its own', async ({ page }) => {
+  await page.goto('/?printers=ready&print=sideBySide');
+  await expect(page.getByRole('heading').first()).toBeVisible();
+  await dropFiles(page, ['Report.pdf', 'Ticket.pdf']);
+  await expect(page.locator('.print-panel')).toContainText('5 pages');
+  await expect(page.locator('.print-panel .list li')).toHaveCount(2);
+  await expect(page.locator('.print-panel')).not.toContainText('One start');
+});
+
+test('a protected file among several can be left out', async ({ page }) => {
+  await page.goto('/?printers=ready');
+  await expect(page.getByRole('heading').first()).toBeVisible();
+  await dropFiles(page, ['Report.pdf', 'Locked.pdf', 'Letter.pdf']);
+  await button(page, 'Leave this file out').click();
+  await expect(page.locator('.print-panel .list li')).toHaveCount(2);
+});
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test.describe(`${colorScheme}, in French`, () => {
+    test.use({ locale: 'fr-FR', colorScheme });
+    test('several documents fit', async ({ page }) => {
+      await page.goto('/?printers=ready');
+      await expect(page.getByRole('heading').first()).toBeVisible();
+      await dropFiles(page, ['Report.pdf', 'Ticket.pdf', 'Letter.pdf']);
+      await expect(page.locator('.print-panel .list li')).toHaveCount(3);
+      await expect(start(page)).not.toHaveAttribute('aria-disabled');
+      await check(page, `together-fr-${colorScheme}`);
+    });
+  });
+}

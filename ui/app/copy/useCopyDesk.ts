@@ -62,7 +62,7 @@ export function useCopyDesk(
     if (isOpen) setWasOpened(true);
   }, [isOpen]);
 
-  const settings = useChoices(bridge, wasOpened ? printerId : null, null, inkSaving);
+  const settings = useChoices(bridge, wasOpened ? printerId : null, null, 0, inkSaving);
   const scan = useScanDesk(bridge, 'copy', printerId, scanRuns, isOpen);
   const pages = usePagesDesk(bridge, 'copy');
   const printing = useAction();

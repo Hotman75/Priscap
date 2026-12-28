@@ -27,6 +27,9 @@ public sealed record PrintRecipe(
     /// <summary>The most copies the printer makes itself. 1 when it makes none.</summary>
     public int MostCopies { get; init; } = 1;
 
+    /// <summary>A printer that only takes pictures gets each side as a job of its own.</summary>
+    public bool HasOneSidePerJob => Format == PrintFormat.Jpeg;
+
     /// <summary>The printer lets a job be opened first and filled afterwards, which gives a number to follow and to cancel.</summary>
     public bool OpensJobFirst { get; init; }
 }

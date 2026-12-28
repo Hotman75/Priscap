@@ -16,6 +16,8 @@ export interface PrintDesk {
   run: PrintRun | null;
   /** Whether the open document is the one of the print: another may have been opened since. */
   isPrinted: boolean;
+  /** Files join the documents already gathered; otherwise they take the place of what is open. */
+  drop(files: readonly File[]): void;
   start(ignoresWarnings: boolean): void;
   cancel(): void;
   /** Puts the last print away. */
@@ -26,7 +28,7 @@ export interface PrintDesk {
 export function usePrintDesk(bridge: Bridge, printerId: string | null, inkSaving: InkSavingChoice): PrintDesk {
   const file = useDocument(bridge);
   const documentId = file.document?.id ?? null;
-  const settings = useChoices(bridge, documentId && printerId, documentId, inkSaving);
+  const settings = useChoices(bridge, documentId && printerId, documentId, file.batch, inkSaving);
   const run = usePrintRun(bridge);
   const starting = useAction();
   const [warned, setWarned] = useState<{ request: PrintRequest; answer: PrintAnswer } | null>(null);
@@ -55,7 +57,7 @@ export function usePrintDesk(bridge: Bridge, printerId: string | null, inkSaving
   }, [bridge, documentId, lockedId]);
 
   const start = async (ignoresWarnings: boolean) => {
-    if (!request || !preview.isCurrent || starting.isRunning) return;
+    if (!request || !preview.isCurrent || starting.isRunning || file.opening.isRunning) return;
     setWarned(null);
     setPrintedId(request.documentId);
     const abort = new AbortController();
@@ -78,6 +80,7 @@ export function usePrintDesk(bridge: Bridge, printerId: string | null, inkSaving
     starting,
     run,
     isPrinted: documentId !== null && documentId === printedId,
+    drop: (files) => file.drop(files, file.parts.length > 1 && run === null),
     start: (ignoresWarnings) => void start(ignoresWarnings),
     cancel: () => void bridge.call('print.cancel', {}).catch(() => {}),
     dismiss: () => void bridge.call('print.dismiss', {}).catch(() => {}),

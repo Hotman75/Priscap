@@ -12,12 +12,15 @@ export function OpeningScreen({ file, t }: { file: OpenDocument; t: Translate })
   const { opening, locked } = file;
   const failure = opening.failure && <Message text={t(opening.failure.code, opening.failure.parameters)} />;
 
+  const skipped = file.skipped.length > 0 && <Message text={t('print.skipped', { names: file.skipped.join(', ') })} />;
+
   return (
     <div className="print-drop">
       {locked ? (
         <EmptyState icon={Lock} title={t('print.locked.title')} text={t('print.locked.text', { name: locked.name })}>
           <PasswordForm key={locked.id} file={file} locked={locked} t={t} />
           {failure}
+          {skipped}
         </EmptyState>
       ) : (
         <EmptyState icon={FileUp} title={t('print.empty.title')} text={t('print.empty.text')}>
@@ -25,13 +28,14 @@ export function OpeningScreen({ file, t }: { file: OpenDocument; t: Translate })
             {t(opening.isRunning ? 'print.opening' : 'print.choose')}
           </Button>
           {failure}
+          {skipped}
         </EmptyState>
       )}
     </div>
   );
 }
 
-function PasswordForm({ file, t }: { file: OpenDocument; locked: LockedDocument; t: Translate }) {
+function PasswordForm({ file, locked, t }: { file: OpenDocument; locked: LockedDocument; t: Translate }) {
   const [password, setPassword] = useState('');
   return (
     <>
@@ -41,7 +45,7 @@ function PasswordForm({ file, t }: { file: OpenDocument; locked: LockedDocument;
         </Button>
       </TextField>
       <Button kind="quiet" onClick={file.close}>
-        {t('print.changeFile')}
+        {t(locked.isOneOfMany ? 'print.skipFile' : 'print.changeFile')}
       </Button>
     </>
   );

@@ -23,10 +23,11 @@ interface Offered {
 
 /**
  * @param printerId Null as long as nothing is to be asked.
- * @param documentId The pages, the copies and the ink are chosen for one document; the rest stays for the next.
+ * @param documentId The pages are chosen for one document.
+ * @param batch The copies and the ink are kept when a document joins the others. The rest stays for the next ones.
  * @param inkSaving What the user wants for every print, unless told otherwise beside the preview.
  */
-export function useChoices(bridge: Bridge, printerId: string | null, documentId: string | null, inkSaving: InkSavingChoice): Choices {
+export function useChoices(bridge: Bridge, printerId: string | null, documentId: string | null, batch: number, inkSaving: InkSavingChoice): Choices {
   const [offered, setOffered] = useState<Offered | null>(null);
   const [chosen, setChosen] = useState<PrintChoices | null>(null);
   /** Null to follow what is wanted for every print. */
@@ -39,9 +40,12 @@ export function useChoices(bridge: Bridge, printerId: string | null, documentId:
 
   const resetInk = useCallback(() => setOwnInkSaving(null), []);
   useEffect(() => {
-    setChosen((all) => all && { ...all, pages: '', copies: 1 });
+    setChosen((all) => all && { ...all, pages: '' });
+  }, [documentId]);
+  useEffect(() => {
+    setChosen((all) => all && { ...all, copies: 1 });
     resetInk();
-  }, [documentId, resetInk]);
+  }, [batch, resetInk]);
 
   useEffect(() => {
     if (!printerId || isKnown) return;

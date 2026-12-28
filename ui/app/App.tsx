@@ -56,7 +56,7 @@ export function App({ info }: { info: AppInfo }) {
 
   const isDropping = useDrop((files) => {
     navigate('print');
-    desk.file.drop(files);
+    desk.drop(files);
   });
 
   return (

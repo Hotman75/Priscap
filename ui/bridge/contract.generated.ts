@@ -50,6 +50,10 @@ export interface DocumentChoice {
 
 export type DocumentChoiceStatus = 'opened' | 'canceled' | 'locked';
 
+export interface DocumentGroup {
+  readonly ids: readonly (string)[];
+}
+
 export interface DocumentPassword {
   readonly lockedId: string;
   readonly password: string;
@@ -239,6 +243,7 @@ export interface PrintPreview {
   readonly pageCount: number;
   readonly adapted: readonly (PrintSettingKind)[];
   readonly colorProof: ProofLevel;
+  readonly isOneJob: boolean;
 }
 
 export interface PrintRequest {
@@ -494,6 +499,7 @@ export interface Commands {
   'documents.choose': { request: Record<string, never>; response: DocumentChoice };
   'documents.openDropped': { request: DroppedFiles; response: DocumentChoice };
   'documents.unlock': { request: DocumentPassword; response: DocumentChoice };
+  'documents.join': { request: DocumentGroup; response: OpenedDocument };
   'documents.close': { request: DocumentReference; response: Record<string, never> };
   'print.offer': { request: PrinterReference; response: PrintOffer };
   'print.preview': { request: PrintRequest; response: PrintPreview };

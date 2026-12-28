@@ -1,10 +1,11 @@
 import { BridgeError } from './client';
-import type { DocumentChoice, PrintChoices, PrintOffer, PrintRequest, PrintRun } from './contract.generated';
+import type { DocumentChoice, OpenedDocument, PrintChoices, PrintOffer, PrintRequest, PrintRun } from './contract.generated';
 import type { Handlers, Send } from './fakeCore';
 
 type PrintingHandlers = Pick<Handlers, Extract<keyof Handlers, `documents.${string}` | `print.${string}`>>;
 
-const pageCount = 4;
+/** Four pages, unless the name is one of these. */
+const lengths: Readonly<Record<string, number>> = { 'Ticket.pdf': 1, 'Letter.pdf': 2 };
 
 const offer: PrintOffer = {
   papers: [
@@ -42,7 +43,7 @@ function drawing({ color, pagesPerSheet }: PrintChoices, pages: number[], width:
   return `data:image/svg+xml,${encodeURIComponent(sheet)}`;
 }
 
-function pagesOf(text: string): number[] {
+function pagesOf(text: string, pageCount: number): number[] {
   const all = Array.from({ length: pageCount }, (_, i) => i + 1);
   if (!text.trim()) return all;
   return text.split(',').flatMap((part) => {
@@ -63,11 +64,19 @@ const isPhoto = ({ paperType }: PrintChoices) => paperType.startsWith('photograp
 export function fakePrinting(scenario: string | null, dropped: ReadonlyMap<string, string>, send: Send): PrintingHandlers {
   let nextId = 1;
   let run: PrintRun | null = null;
+  /** How many pages come from each file, for every document. */
+  const opened = new Map<string, { name: string; lengths: number[] }>();
   let timer: ReturnType<typeof setTimeout> | undefined;
 
+  const keep = (name: string, pages: number[]): OpenedDocument => {
+    const id = `document-${nextId++}`;
+    opened.set(id, { name, lengths: pages });
+    return { id, name, pageCount: pages.reduce((sum, each) => sum + each, 0), isIncomplete: scenario === 'incomplete' };
+  };
   const open = (name: string): DocumentChoice => {
     if (/\.(docx?|zip)$/.test(name)) throw new BridgeError('error.documentUnsupported');
-    return { status: 'opened', document: { id: `document-${nextId++}`, name, pageCount, isIncomplete: scenario === 'incomplete' }, lockedId: null, name };
+    if (name.startsWith('Locked')) return { status: 'locked', document: null, lockedId: name, name };
+    return { status: 'opened', document: keep(name, [lengths[name] ?? 4]), lockedId: null, name };
   };
   const set = (next: PrintRun | null) => {
     run = next;
@@ -82,19 +91,25 @@ export function fakePrinting(scenario: string | null, dropped: ReadonlyMap<strin
     }, delay);
   };
 
-  const preview = ({ choices }: PrintRequest) => {
-    const pages = pagesOf(choices.pages);
+  /** Documents printed together never share a sheet. */
+  const perDocument = (pages: number[], files: number[]) => {
+    const ends = files.map((_, i) => files.slice(0, i + 1).reduce((sum, each) => sum + each, 0));
+    return ends.map((end, i) => pages.filter((page) => page <= end && page > end - files[i]!));
+  };
+  const preview = ({ documentId, choices }: PrintRequest) => {
+    const files = opened.get(documentId)?.lengths ?? [4];
+    const pages = pagesOf(choices.pages, files.reduce((sum, each) => sum + each, 0));
     const { width, height } = offer.papers.find(({ id }) => id === choices.paper)!;
     const isTwoSided = choices.sides !== 'oneSided' && !isPhoto(choices);
-    const sides = groups(pages, choices.pagesPerSheet);
     const draw = (side: number[]) => drawing(choices, side, width, height);
     return {
       sheetWidth: width,
       sheetHeight: height,
-      sheets: groups(sides, isTwoSided ? 2 : 1).map(([front, back]) => ({ front: draw(front!), back: back ? draw(back) : null, isSideways: choices.orientation === 'landscape' })),
+      sheets: perDocument(pages, files).flatMap((each) => groups(groups(each, choices.pagesPerSheet), isTwoSided ? 2 : 1)).map(([front, back]) => ({ front: draw(front!), back: back ? draw(back) : null, isSideways: choices.orientation === 'landscape' })),
       pageCount: pages.length,
       adapted: isPhoto(choices) && choices.sides !== 'oneSided' ? (['sides'] as const) : [],
       colorProof: offer.colors.find(({ color }) => color === choices.color)!.proof,
+      isOneJob: scenario !== 'sideBySide',
     };
   };
 
@@ -105,11 +120,20 @@ export function fakePrinting(scenario: string | null, dropped: ReadonlyMap<strin
       return open(scenario === 'longName' ? `${'A very long name for a report, '.repeat(6)}final.pdf` : 'Report.pdf');
     },
     'documents.openDropped': ({ token }) => open(dropped.get(token)!),
-    'documents.unlock': ({ password }) => {
+    'documents.unlock': ({ lockedId, password }) => {
       if (password !== 'open') throw new BridgeError('error.wrongPassword');
-      return open('Contract.pdf');
+      const name = lockedId === 'locked' ? 'Contract.pdf' : lockedId;
+      return { status: 'opened', document: keep(name, [4]), lockedId: null, name };
     },
-    'documents.close': () => ({}),
+    'documents.join': ({ ids }) => {
+      const parts = ids.map((id) => opened.get(id));
+      if (!parts.every((part) => part !== undefined)) throw new BridgeError('error.documentGone');
+      return keep(`${parts[0]!.name} + ${parts.length - 1}`, parts.flatMap((part) => part.lengths));
+    },
+    'documents.close': ({ id }) => {
+      opened.delete(id);
+      return {};
+    },
     'print.offer': () => {
       if (scenario === 'noOffer') throw new BridgeError('error.noAnswer');
       return offer;
@@ -132,7 +156,7 @@ export function fakePrinting(scenario: string | null, dropped: ReadonlyMap<strin
       const toPrint = planned.sheets.flatMap(({ front, back }) => (back ? [front, back] : [front])).length * print.choices.copies;
       clearTimeout(timer);
       set({
-        id: `run-${nextId++}`, documentName: 'Report.pdf', printerId: print.printerId, printerName: 'HP Officejet 5740',
+        id: `run-${nextId++}`, documentName: opened.get(print.documentId)?.name ?? 'Report.pdf', printerId: print.printerId, printerName: 'HP Officejet 5740',
         stage: 'sending', sent: 0, toSend: toPrint, printed: 0, toPrint, pagesToPrint: planned.pageCount * print.choices.copies, isHandedOver: false, cause: null, failure: null, ignored: [],
       });
       const printing = Array.from({ length: toPrint }, (_, printed): Partial<PrintRun> => ({ stage: 'printing', sent: toPrint, isHandedOver: true, printed }));

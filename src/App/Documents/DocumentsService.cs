@@ -10,6 +10,9 @@ public sealed class DocumentsService : IDisposable
     /// <summary>The interface asks for what was dropped at once: more than a few waiting means that nobody will.</summary>
     private const int MostWaiting = 8;
 
+    /// <summary>Far more than anybody prints in one go, and still few enough to keep open together.</summary>
+    internal const int MostJoined = 50;
+
     private readonly IFilePicker _picker;
     private readonly WaitingPaths _dropped = new(MostWaiting), _locked = new(MostWaiting);
 
@@ -41,6 +44,33 @@ public sealed class DocumentsService : IDisposable
         return choice;
     }
 
+    /// <summary>Prints several documents in one go. The new one does not need the others to stay open.</summary>
+    /// <exception cref="BridgeException">One of them is no longer there, or cannot be joined.</exception>
+    internal OpenedDocument Join(IReadOnlyList<string> ids, CancellationToken cancellationToken)
+    {
+        if (ids.Count is < 2 or > MostJoined) throw new BridgeException(BridgeErrorCodes.InvalidRequest);
+        var parts = new List<DocumentLoan>(ids.Count);
+        try
+        {
+            foreach (var id in ids) parts.Add(Shelf.Borrow(id));
+            if (parts.Any(p => p.Document is JoinedDocument)) throw new BridgeException(BridgeErrorCodes.InvalidRequest);
+            var isIncomplete = parts.Any(p => p.Document is { PageCount: > 0 } d && d.IsIncomplete(0));
+            var name = $"{parts[0].Name} + {parts.Count - 1}";
+            var joined = new JoinedDocument([.. parts]);
+            var pages = joined.PageCount;
+            parts.Clear();
+            return new(Shelve(name, joined, cancellationToken), name, pages, isIncomplete);
+        }
+        catch (DocumentException ex)
+        {
+            throw new BridgeException(DocumentFailures.CodeOf(ex.Error));
+        }
+        finally
+        {
+            parts.ForEach(p => p.Dispose());
+        }
+    }
+
     internal void Close(string id) => Shelf.Remove(id);
 
     /// <summary>The interface started again and has forgotten everything. A document being printed stays open.</summary>
@@ -53,6 +83,15 @@ public sealed class DocumentsService : IDisposable
 
     public void Dispose() => Shelf.Dispose();
 
+    private string Shelve(string name, IOpenDocument document, CancellationToken cancellationToken)
+    {
+        var id = Shelf.Add(name, document);
+        // Nobody waits for it any more, thus nobody would close it. Looked at once it is on the shelf: whoever gives up later clears the shelf.
+        if (!cancellationToken.IsCancellationRequested) return id;
+        Shelf.Remove(id);
+        throw new OperationCanceledException(cancellationToken);
+    }
+
     private async Task<DocumentChoice> OpenAsync(string path, string? password, CancellationToken cancellationToken)
     {
         var name = Path.GetFileName(path);
@@ -61,14 +100,7 @@ public sealed class DocumentsService : IDisposable
             var document = await Task.Run(() => DocumentOpener.Open(path, password, cancellationToken), cancellationToken);
             var pages = document.PageCount;
             var isIncomplete = pages > 0 && document.IsIncomplete(0);
-            var id = Shelf.Add(name, document);
-            // Nobody waits for it any more, thus nobody would close it. Looked at once it is on the shelf: whoever gives up later clears the shelf.
-            if (cancellationToken.IsCancellationRequested)
-            {
-                Shelf.Remove(id);
-                throw new OperationCanceledException(cancellationToken);
-            }
-            return new(DocumentChoiceStatus.Opened, new(id, name, pages, isIncomplete), null, name);
+            return new(DocumentChoiceStatus.Opened, new(Shelve(name, document, cancellationToken), name, pages, isIncomplete), null, name);
         }
         catch (DocumentException ex) when (ex.Error == DocumentError.PasswordRequired)
         {

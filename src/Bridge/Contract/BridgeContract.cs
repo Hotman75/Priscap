@@ -33,6 +33,8 @@ public static class BridgeContract
     public static readonly Command<Nothing, DocumentChoice> ChooseDocument = new("documents.choose");
     public static readonly Command<DroppedFiles, DocumentChoice> OpenDropped = new("documents.openDropped");
     public static readonly Command<DocumentPassword, DocumentChoice> UnlockDocument = new("documents.unlock");
+    /// <summary>Makes a new document out of several, to print them in one go. They stay open by themselves.</summary>
+    public static readonly Command<DocumentGroup, OpenedDocument> JoinDocuments = new("documents.join");
     public static readonly Command<DocumentReference, Nothing> CloseDocument = new("documents.close");
 
     public static readonly Command<PrinterReference, PrintOffer> ReadPrintOffer = new("print.offer");
@@ -93,7 +95,7 @@ public static class BridgeContract
         ReadPrinters, SelectPrinter, RefreshPrinter, ExaminePrinter, IdentifyPrinter, RenamePrinter, RemovePrinter, AddFoundPrinter, AddPrinterAt,
         ReadInkUse, MarkPauseRead, RemindOfPauses,
         StartSearch, StopSearch, ReadSearch,
-        ChooseDocument, OpenDropped, UnlockDocument, CloseDocument,
+        ChooseDocument, OpenDropped, UnlockDocument, JoinDocuments, CloseDocument,
         ReadPrintOffer, PreviewPrint, StartPrint, CancelPrint, ReadPrint, DismissPrint,
         ReadScanOffer, ReadFeeder, StartScan, StopScan, ReadScan, DismissScan,
         ReadPages, TurnPages, CropPages, DeletePages, MovePages, UndoPages, RedoPages, ClosePages, PagesToPrint, MeasurePages, SavePages, ShowSaved,

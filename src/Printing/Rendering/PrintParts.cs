@@ -14,7 +14,7 @@ internal static class PrintParts
         var byPrinter = plan.Sheets.Count == 1 && copies <= recipe.MostCopies ? copies : 1;
         var sheets = byPrinter == copies ? plan.Sheets : plan.Repeat(copies, recipe.Settings.Collated).Sheets;
         if (sheets.Count == 0) throw new ArgumentException("Nothing to print.", nameof(plan));
-        return recipe.Format == PrintFormat.Jpeg
+        return recipe.HasOneSidePerJob
             ? [.. sheets.SelectMany(s => SidesOf(s, isTwoSided: false, mayStopEarly: true)).Select(side => new PrintPart([side], byPrinter))]
             : [new([.. sheets.SelectMany((s, i) => SidesOf(s, recipe.Settings.Sides != Sides.OneSided, byPrinter == 1 && i == sheets.Count - 1))], byPrinter)];
     }

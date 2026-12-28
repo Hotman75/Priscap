@@ -37,6 +37,7 @@ public sealed class BridgeDispatcherTests : IDisposable
         Ignore(BridgeContract.ChooseDocument);
         Ignore(BridgeContract.OpenDropped);
         Ignore(BridgeContract.UnlockDocument);
+        Ignore(BridgeContract.JoinDocuments);
         Ignore(BridgeContract.CloseDocument);
         Ignore(BridgeContract.ReadPrintOffer);
         Ignore(BridgeContract.PreviewPrint);
@@ -191,5 +192,12 @@ public sealed class BridgeDispatcherTests : IDisposable
         var answer = await _transport.NextAsync();
         Assert.False(answer.GetProperty("ok").GetBoolean());
         return answer.GetProperty("error").GetProperty("code").GetString();
+    }
+
+    [Fact]
+    public void Every_command_is_listed_in_the_contract()
+    {
+        var declared = typeof(BridgeContract).GetFields().Select(field => field.GetValue(null)).OfType<CommandDescriptor>();
+        Assert.Empty(declared.Except(BridgeContract.Commands));
     }
 }
