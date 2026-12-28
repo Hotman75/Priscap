@@ -38,6 +38,12 @@ internal sealed class EditedDocument : IOpenDocument
         return Open(source, pageIndex).IsProtected(page);
     }
 
+    public bool IsIncomplete(int pageIndex)
+    {
+        var (source, page, _, _) = Find(pageIndex);
+        return Open(source, pageIndex).IsIncomplete(page);
+    }
+
     public PageOrigin? GetOrigin(int pageIndex)
     {
         var (source, page, _, geometry) = Find(pageIndex);

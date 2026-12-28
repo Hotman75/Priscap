@@ -136,7 +136,7 @@ internal sealed class PrintJob(IppClient client, PrintTiming timing, ProgressTra
         JobReading? last = null;
         for (var i = 0; i < ReadingsAfterCut; i++)
         {
-            last = (await _follower.ReadAsync(id, cancellation)).Reading;
+            last = (await _follower.ReadAsync(id, cancellation, asksWhyStopped: false)).Reading;
             if (last?.Result is PrintResult.Canceled or PrintResult.Aborted) return last;
             await Task.Delay(timing.BetweenReadings, cancellation);
         }

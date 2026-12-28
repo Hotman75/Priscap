@@ -231,7 +231,7 @@ export function fakeScanning(scenario: string | null, send: Send): ScanningHandl
     'pages.undo': ({ desk }) => desks[desk].travel(true),
     'pages.redo': ({ desk }) => desks[desk].travel(false),
     'pages.close': ({ desk }) => desks[desk].close(),
-    'pages.toPrint': ({ desk }) => ({ id: `${desk}-${desks[desk].pages.length}`, name: desks[desk].state.document!.name, pageCount: desks[desk].pages.length }),
+    'pages.toPrint': ({ desk }) => ({ id: `${desk}-${desks[desk].pages.length}`, name: desks[desk].state.document!.name, pageCount: desks[desk].pages.length, isIncomplete: false }),
     'pages.measure': ({ desk, quality, maximumBytes }) => {
       const usual = desks[desk].pages.length * { original: 2_400_000, standard: 800_000, small: 250_000 }[quality];
       const least = desks[desk].pages.length * 400_000;

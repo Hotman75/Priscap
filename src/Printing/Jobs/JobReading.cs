@@ -23,6 +23,12 @@ internal sealed record JobReading(int? State, int Printed, IReadOnlyList<string>
         _ => PrintPhase.Printing,
     };
 
+    /// <summary>The job tells nothing more than that the printer stopped.</summary>
+    public bool IsBareStop => Phase == PrintPhase.Stopped && Reasons.All(r => r == "printer-stopped");
+
+    /// <summary>The printer itself, asked about such a stop, waits for somebody: no paper, an open door.</summary>
+    public bool NeedsSomebody { get; init; }
+
     /// <summary>The job has begun: some of it may be on paper.</summary>
     public bool HasBegun => State is Processing or Stopped;
 

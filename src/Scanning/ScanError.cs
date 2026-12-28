@@ -11,6 +11,9 @@ public enum ScanError
     /// <summary>It stopped answering during the scan.</summary>
     ContactLost,
 
+    /// <summary>It answers, but never said that it started: nothing was scanned.</summary>
+    NotStarted,
+
     /// <summary>It is doing something else: trying again later may work.</summary>
     Busy,
 

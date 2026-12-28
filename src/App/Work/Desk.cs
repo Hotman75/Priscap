@@ -32,8 +32,9 @@ internal sealed class Desk(PageDesk kind, WorkStore store, PagePictures pictures
     }
 
     /// <summary>Adds the pages of a file at the end, in a new document when the desk is empty.</summary>
+    /// <param name="mustBeWhole">Refuses a picture whose end is missing.</param>
     /// <returns>The identifiers of the new pages.</returns>
-    public IReadOnlyList<int> Add(string name, Stream file, CancellationToken cancellationToken)
+    public IReadOnlyList<int> Add(string name, Stream file, bool mustBeWhole, CancellationToken cancellationToken)
     {
         WorkingDocument document;
         lock (_gate)
@@ -44,7 +45,7 @@ internal sealed class Desk(PageDesk kind, WorkStore store, PagePictures pictures
         }
         try
         {
-            return [.. document.Add(file, cancellation: cancellationToken).Select(p => p.Id)];
+            return [.. document.Add(file, mustBeWhole: mustBeWhole, cancellation: cancellationToken).Select(p => p.Id)];
         }
         finally
         {

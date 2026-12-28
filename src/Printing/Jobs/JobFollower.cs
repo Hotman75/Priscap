@@ -7,17 +7,20 @@ namespace PrinterApp.Printing.Jobs;
 /// <summary>Asks the printer about a job whose document it has, until it is over.</summary>
 internal sealed class JobFollower(IppClient client, PrintTiming timing)
 {
+    private bool _needsSomebody;
+
     /// <param name="isDoubtful">The document may not have arrived: a job that still waits for it is not waited for without end.</param>
+    /// <param name="asksWhyStopped">False when nobody is told why: during a cancellation, each question would only take time.</param>
     /// <returns>How the job ended. A reading without a result only for a doubtful job that never started.</returns>
     /// <exception cref="PrintException">The printer has been silent for too long.</exception>
-    public async Task<JobReading> FollowAsync(int jobId, Action<JobReading> changed, CancellationToken cancellation, bool isDoubtful = false)
+    public async Task<JobReading> FollowAsync(int jobId, Action<JobReading> changed, CancellationToken cancellation, bool isDoubtful = false, bool asksWhyStopped = true)
     {
         var (lastContact, lastReading) = (Environment.TickCount64, Environment.TickCount64);
         var lastMove = lastContact;
         JobReading? last = null;
         while (true)
         {
-            var answer = await ReadAsync(jobId, cancellation);
+            var answer = await ReadAsync(jobId, cancellation, asksWhyStopped);
             var now = Environment.TickCount64;
             if (answer.HasContact) lastContact = now;
             if (answer.Reading is { } reading)
@@ -38,11 +41,12 @@ internal sealed class JobFollower(IppClient client, PrintTiming timing)
         }
     }
 
-    public async Task<JobAnswer> ReadAsync(int jobId, CancellationToken cancellation)
+    public async Task<JobAnswer> ReadAsync(int jobId, CancellationToken cancellation, bool asksWhyStopped = true)
     {
         try
         {
-            return new(JobReading.From(await client.GetJobAttributesAsync(jobId, JobReading.Attributes, cancellation)));
+            var reading = JobReading.From(await client.GetJobAttributesAsync(jobId, JobReading.Attributes, cancellation));
+            return new(reading is null || !asksWhyStopped ? reading : reading with { NeedsSomebody = await NeedsSomebodyAsync(reading, cancellation) });
         }
         catch (IppTransportException ex) when (ex.HttpStatus is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
         {
@@ -52,5 +56,12 @@ internal sealed class JobFollower(IppClient client, PrintTiming timing)
         {
             return new(null, ex);
         }
+    }
+
+    /// <summary>Asked until it says so, then not again during the same stop.</summary>
+    private async Task<bool> NeedsSomebodyAsync(JobReading reading, CancellationToken cancellation)
+    {
+        if (!reading.IsBareStop) return _needsSomebody = false;
+        return _needsSomebody = _needsSomebody || await StopReason.NeedsSomebodyAsync(client, cancellation);
     }
 }

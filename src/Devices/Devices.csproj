@@ -8,5 +8,6 @@
   <ItemGroup>
     <InternalsVisibleTo Include="PrinterApp.App" />
     <InternalsVisibleTo Include="PrinterApp.Devices.Tests" />
+    <InternalsVisibleTo Include="PrinterApp.Printing" />
   </ItemGroup>
 </Project>

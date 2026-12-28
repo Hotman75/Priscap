@@ -31,6 +31,7 @@ export function Notices({ desk, printer, t }: Props) {
     <>
       {failure && <Message tone="blocked" isBanner text={t(failure.code, failure.parameters)} />}
       {warning && <AnswerNotices answer={warning} t={t} />}
+      {desk.file.document?.isIncomplete && <Message isBanner title={t('print.incomplete.title')} text={t('print.incomplete.text')} />}
       {isPhotoOnOneSide && offer && (
         <Message isBanner title={t('print.photoSides.title')} text={t('print.photoSides.text')}>
           <Button onClick={() => settings.change({ paperType: plain(offer) })}>{t('print.toPlain')}</Button>

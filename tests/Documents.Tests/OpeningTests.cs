@@ -1,5 +1,7 @@
+using PrinterApp.Documents.Images;
 using PrinterApp.Documents.Tests.Making;
 using PrinterApp.Documents.Tests.Tools;
+using PrinterApp.Imaging;
 
 namespace PrinterApp.Documents.Tests;
 
@@ -73,7 +75,6 @@ public sealed class OpeningTests
     }
 
     [Theory]
-    [InlineData("exif-1.jpg")]
     [InlineData("fine-rings.png")]
     [InlineData("transparent.webp")]
     [InlineData("200-dpi.bmp")]
@@ -81,6 +82,56 @@ public sealed class OpeningTests
     {
         var content = Fixture.Read(file);
         Assert.Equal(DocumentError.Damaged, ErrorOf(() => Fixture.Open(content[..(content.Length * 2 / 3)])));
+    }
+
+    [Fact]
+    public void A_jpeg_cut_before_its_end_keeps_its_top_and_ends_in_white()
+    {
+        var content = Fixture.Read("exif-1.jpg");
+        using var whole = Fixture.Open(content);
+        var scan = content.AsSpan().LastIndexOf([(byte)0xFF, (byte)0xDA]);
+        using var cut = Fixture.Open(content[..(scan + (content.Length - scan) * 2 / 3)]);
+        Assert.False(whole.IsIncomplete(0));
+        Assert.True(cut.IsIncomplete(0));
+        Assert.Equal(whole.GetPageSize(0), cut.GetPageSize(0));
+        PixelImage before = whole.Draw(0, 72), after = cut.Draw(0, 72);
+        Assert.True(before.Line(2).SequenceEqual(after.Line(2)));
+        Assert.True(after.Line(after.Height - 2).IndexOfAnyExcept(byte.MaxValue) < 0);
+        // It can only be drawn: the file itself is not worth copying into another one.
+        Assert.Null(((ImageDocument)cut).ReadJpeg());
+    }
+
+    [Theory]
+    [InlineData(1, 3)]
+    [InlineData(2, 3)]
+    [InlineData(9, 10)]
+    public void A_progressive_jpeg_cut_before_its_end_is_said_to_be_incomplete(int part, int of)
+    {
+        var content = Fixture.Read("progressive.jpg");
+        using var cut = Fixture.Open(content[..(content.Length * part / of)]);
+        Assert.True(cut.IsIncomplete(0));
+        var line = cut.Draw(0, 72).Line(2);
+        Assert.True(line.IndexOfAnyExcept(byte.MaxValue) >= 0);
+    }
+
+    [Fact]
+    public void A_whole_progressive_jpeg_is_not_said_to_be_incomplete()
+    {
+        using var whole = Fixture.Open(Fixture.Read("progressive.jpg"));
+        Assert.False(whole.IsIncomplete(0));
+    }
+
+    /// <summary>Nothing can be drawn yet: refused, rather than printed as a black or an empty page.</summary>
+    [Fact]
+    public void A_progressive_jpeg_cut_in_its_first_pass_is_damaged() =>
+        Assert.Equal(DocumentError.Damaged, Assert.Throws<DocumentException>(() => Fixture.Open(Fixture.Read("progressive.jpg")[..600])).Error);
+
+    [Fact]
+    public void A_jpeg_cut_before_its_first_line_is_damaged()
+    {
+        var content = Fixture.Read("exif-1.jpg");
+        var scan = content.AsSpan().LastIndexOf([(byte)0xFF, (byte)0xDA]);
+        Assert.Equal(DocumentError.Damaged, ErrorOf(() => Fixture.Open(content[..(scan + 16)])));
     }
 
     [Theory]

@@ -15,7 +15,7 @@ internal sealed class JobCanceler(IppClient client, JobFollower follower, PrintT
         try
         {
             isAccepted = await AskAsync(jobId, limit.Token);
-            last = await follower.FollowAsync(jobId, r => changed(last = r), limit.Token);
+            last = await follower.FollowAsync(jobId, r => changed(last = r), limit.Token, asksWhyStopped: false);
             isForgotten = last.State is null;
         }
         catch (Exception ex) when (ex is PrintException or OperationCanceledException)

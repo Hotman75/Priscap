@@ -42,6 +42,8 @@ internal static class WebHost
         settings.IsGeneralAutofillEnabled = false;
         settings.IsSwipeNavigationEnabled = false;
         settings.AreHostObjectsAllowed = false;
+        // Nothing to check: only the screens of the application are ever shown (see NavigationGuard and ResourceServer), and the check may send addresses out.
+        settings.IsReputationCheckingRequired = false;
 #if !DEBUG
         settings.AreDefaultContextMenusEnabled = false;
         settings.AreBrowserAcceleratorKeysEnabled = false;

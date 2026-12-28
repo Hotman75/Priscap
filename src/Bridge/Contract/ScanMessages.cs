@@ -31,7 +31,7 @@ public enum ScanStage { Scanning, Stopping, Done, Stopped, Failed }
 
 public enum ScanProblem
 {
-    Unreachable, CertificateRefused, ContactLost, Busy, FeederEmpty, FeederJam, FeederMisfeed, FeederOpen, StoppedOnDevice, SheetsLeft,
+    Unreachable, CertificateRefused, ContactLost, NotStarted, Busy, FeederEmpty, FeederJam, FeederMisfeed, FeederOpen, StoppedOnDevice, SheetsLeft,
     NotAllowed, SettingsRefused, UnreadablePage, Failed, StorageFailed, Unexpected,
 }
 

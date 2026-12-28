@@ -55,9 +55,11 @@ public sealed class WorkingDocument : IDisposable
     /// <param name="content">Read from where it stands to its end. Left open.</param>
     /// <param name="at">Where the first page goes. At the end when null, or when there are fewer pages by then.</param>
     /// <param name="password">For a protected PDF. Neither kept nor written anywhere.</param>
+    /// <param name="mustBeWhole">Refuses a picture whose end is missing.</param>
     /// <returns>The new pages.</returns>
     /// <exception cref="DocumentException">The file cannot be used. The document is unchanged.</exception>
-    public IReadOnlyList<EditedPage> Add(Stream content, int? at = null, string? password = null, CancellationToken cancellation = default)
+    public IReadOnlyList<EditedPage> Add(
+        Stream content, int? at = null, string? password = null, bool mustBeWhole = false, CancellationToken cancellation = default)
     {
         ArgumentNullException.ThrowIfNull(content);
         if (at is { } wanted) ArgumentOutOfRangeException.ThrowIfNegative(wanted, nameof(at));
@@ -72,7 +74,7 @@ public sealed class WorkingDocument : IDisposable
             WorkSource? source = null;
             try
             {
-                source = Open(path, password, cancellation);
+                source = Open(path, password, mustBeWhole, cancellation);
                 return Add(source, at);
             }
             catch
@@ -197,12 +199,13 @@ public sealed class WorkingDocument : IDisposable
         }
     }
 
-    private static WorkSource Open(string path, string? password, CancellationToken cancellation)
+    private static WorkSource Open(string path, string? password, bool mustBeWhole, CancellationToken cancellation)
     {
         var (document, isProtected) = OpenFile(path, password, cancellation);
         try
         {
             if (document.PageCount == 0) throw new DocumentException(DocumentError.Empty);
+            if (mustBeWhole && Enumerable.Range(0, document.PageCount).Any(document.IsIncomplete)) throw new DocumentException(DocumentError.Damaged);
             return new(path, isProtected, [.. Enumerable.Range(0, document.PageCount).Select(document.GetPageSize)], document);
         }
         catch

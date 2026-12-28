@@ -67,7 +67,7 @@ export function fakePrinting(scenario: string | null, dropped: ReadonlyMap<strin
 
   const open = (name: string): DocumentChoice => {
     if (/\.(docx?|zip)$/.test(name)) throw new BridgeError('error.documentUnsupported');
-    return { status: 'opened', document: { id: `document-${nextId++}`, name, pageCount }, lockedId: null, name };
+    return { status: 'opened', document: { id: `document-${nextId++}`, name, pageCount, isIncomplete: scenario === 'incomplete' }, lockedId: null, name };
   };
   const set = (next: PrintRun | null) => {
     run = next;

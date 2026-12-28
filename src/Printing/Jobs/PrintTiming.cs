@@ -13,6 +13,9 @@ public sealed record PrintTiming
     /// </summary>
     public TimeSpan LongestStall { get; init; } = TimeSpan.FromMinutes(30);
 
+    /// <summary>How long a printer may stop by itself before the user is told. Some do between two sides, for ten to twenty seconds, then go on.</summary>
+    public TimeSpan BriefStop { get; init; } = TimeSpan.FromSeconds(20);
+
     /// <summary>How long to wait for the end of a canceled job.</summary>
     public TimeSpan AfterCancel { get; init; } = TimeSpan.FromSeconds(20);
 

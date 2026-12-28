@@ -28,6 +28,7 @@ public abstract class PrintingTest : IAsyncLifetime
     {
         BetweenReadings = TimeSpan.FromMilliseconds(15),
         LongestSilence = TimeSpan.FromSeconds(2),
+        BriefStop = TimeSpan.Zero,
         AfterCancel = TimeSpan.FromSeconds(10),
     };
 
@@ -65,10 +66,10 @@ public abstract class PrintingTest : IAsyncLifetime
             Cancel),
         "Test");
 
-    internal async Task<PrintOutcome> PrintAsync(string device, ColoredDocument document, PrintRecipe recipe, CancellationToken? cancel = null)
+    internal async Task<PrintOutcome> PrintAsync(string device, ColoredDocument document, PrintRecipe recipe, CancellationToken? cancel = null, PrintTiming? timing = null)
     {
         using var client = Client(device);
-        return await new PrintSender(client, Fast).PrintAsync(Source(document, recipe), recipe, new Listener(_progress), cancel ?? Cancel);
+        return await new PrintSender(client, timing ?? Fast).PrintAsync(Source(document, recipe), recipe, new Listener(_progress), cancel ?? Cancel);
     }
 
     protected IReadOnlyList<ReceivedDocument> Received(string device) => Device(device).Printed!.Documents;

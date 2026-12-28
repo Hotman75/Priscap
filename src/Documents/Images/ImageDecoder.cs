@@ -26,9 +26,9 @@ internal static class ImageDecoder
         throw new DocumentException(error.Value);
     }
 
-    /// <summary>The first image of the file, in sRGB, on white. A file cut before its end is refused: its last lines would print as a flat area.</summary>
+    /// <summary>The first image of the file, in sRGB, on white. A JPEG cut before its end keeps what was read: its top, or all of it but coarser when it is progressive. Any other cut file is refused.</summary>
     /// <exception cref="DocumentException"/>
-    public static unsafe RgbaImage Decode(SKCodec codec, ImageSource source)
+    public static unsafe (RgbaImage Image, bool IsIncomplete) Decode(SKCodec codec, ImageSource source)
     {
         var size = FindSize(codec) ?? throw new DocumentException(DocumentError.TooLarge);
         using var srgb = SKColorSpace.CreateSrgb();
@@ -46,10 +46,32 @@ internal static class ImageDecoder
         SKCodecResult result;
         fixed (byte* first = pixels) result = codec.GetPixels(info, (nint)first);
         source.ThrowIfFailed();
+        // A cut progressive JPEG is said to be a success.
+        if (codec.EncodedFormat == SKEncodedImageFormat.Jpeg && (result == SKCodecResult.IncompleteInput || (result == SKCodecResult.Success && source.HasRunOut)))
+        {
+            KeepReadLines(codec, info, pixels);
+            source.ThrowIfFailed();
+            return (new(size.Width, size.Height, pixels), true);
+        }
         if (result != SKCodecResult.Success)
             throw new DocumentException(result == SKCodecResult.Unimplemented ? DocumentError.UnsupportedFormat : DocumentError.Damaged);
         if (info.AlphaType == SKAlphaType.Premul) PutOnWhite(pixels);
-        return new(size.Width, size.Height, pixels);
+        return (new(size.Width, size.Height, pixels), false);
+    }
+
+    /// <summary>
+    /// Decoded again line by line, the only way to know where the picture stops. A cut progressive JPEG cannot be:
+    /// the first decoding is kept, up to the last line it wrote.
+    /// </summary>
+    private static unsafe void KeepReadLines(SKCodec codec, SKImageInfo info, byte[] pixels)
+    {
+        int lines;
+        if (codec.StartScanlineDecode(info) == SKCodecResult.Success)
+            fixed (byte* first = pixels) lines = codec.GetScanlines((nint)first, info.Height, info.RowBytes);
+        else
+            lines = (pixels.AsSpan().LastIndexOfAnyExcept((byte)0) + info.RowBytes) / info.RowBytes;
+        if (lines <= 0) throw new DocumentException(DocumentError.Damaged);
+        pixels.AsSpan(Math.Min(lines, info.Height) * info.RowBytes).Fill(byte.MaxValue);
     }
 
     private static SKSizeI? FindSize(SKCodec codec)

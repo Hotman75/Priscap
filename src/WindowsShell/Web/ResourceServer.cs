@@ -1,5 +1,7 @@
 using Microsoft.Web.WebView2.Core;
 using PrinterApp.Bridge.Content;
+using PrinterApp.Bridge.Contract;
+using PrinterApp.Bridge.Messaging;
 using PrinterApp.Storage.Journal;
 
 namespace PrinterApp.WindowsShell.Web;
@@ -36,6 +38,11 @@ internal sealed class ResourceServer(
             // Opening can read a disk or build an image: not on the window's thread.
             var item = await Task.Run(() => Open(path));
             e.Response = item is null ? Refuse(404, "Not Found") : Serve(item.Value.Body, item.Value.MediaType);
+        }
+        catch (BridgeException ex) when (ex.Code is BridgeErrorCodes.Canceled or BridgeErrorCodes.DocumentGone)
+        {
+            // The page asked for a newer preview, or closed the document, meanwhile: not a failure.
+            e.Response = Refuse(404, "Not Found");
         }
         catch (Exception ex)
         {

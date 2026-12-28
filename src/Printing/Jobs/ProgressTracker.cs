@@ -1,7 +1,9 @@
+using System.Diagnostics;
+
 namespace PrinterApp.Printing.Jobs;
 
 /// <summary>Gathers what the sending and the following say, over all the jobs of a print.</summary>
-internal sealed class ProgressTracker(IProgress<PrintProgress>? listener, int toSend, int toPrint, int parts)
+internal sealed class ProgressTracker(IProgress<PrintProgress>? listener, int toSend, int toPrint, int parts, TimeSpan briefStop)
 {
     private readonly Lock _lock = new();
     private PrintProgress _now = new(PrintPhase.Sending, 0, toSend, 0, toPrint, []);
@@ -9,6 +11,7 @@ internal sealed class ProgressTracker(IProgress<PrintProgress>? listener, int to
     private int _sentBefore;
     private int _sentInPart;
     private int _handedOver;
+    private long? _stoppedAt;
 
     public int Printed
     {
@@ -33,14 +36,18 @@ internal sealed class ProgressTracker(IProgress<PrintProgress>? listener, int to
     public void PartHandedOver() => Tell(p => p with { IsHandedOver = ++_handedOver >= parts });
 
     /// <param name="isSent">False while pages are still leaving: a job that waits for them is not waiting for the printer.</param>
-    public void Read(JobReading reading, bool isSent) => Tell(p => p with
+    public void Read(JobReading reading, bool isSent) => Tell(p =>
     {
-        Phase = p.Phase == PrintPhase.Canceling ? p.Phase
-            : reading.Phase == PrintPhase.Stopped ? PrintPhase.Stopped
-            : isSent || reading.Printed > 0 ? reading.Phase
-            : PrintPhase.Sending,
-        Printed = Math.Clamp(_printedBefore + reading.Printed, p.Printed, p.ToPrint),
-        Reasons = reading.Reasons,
+        var isBrief = IsBriefStop(reading) && p.Phase != PrintPhase.Stopped;
+        return p with
+        {
+            Phase = p.Phase == PrintPhase.Canceling || isBrief ? p.Phase
+                : reading.Phase == PrintPhase.Stopped ? PrintPhase.Stopped
+                : isSent || reading.Printed > 0 ? reading.Phase
+                : PrintPhase.Sending,
+            Printed = Math.Clamp(_printedBefore + reading.Printed, p.Printed, p.ToPrint),
+            Reasons = isBrief ? p.Reasons : reading.Reasons,
+        };
     });
 
     /// <param name="impressions">Those of the job that just ended.</param>
@@ -53,6 +60,18 @@ internal sealed class ProgressTracker(IProgress<PrintProgress>? listener, int to
     });
 
     public void Canceling() => Tell(p => p with { Phase = PrintPhase.Canceling });
+
+    /// <summary>The printer gives no reason that needs somebody, and has only just done so.</summary>
+    private bool IsBriefStop(JobReading reading)
+    {
+        if (!reading.IsBareStop || reading.NeedsSomebody)
+        {
+            _stoppedAt = null;
+            return false;
+        }
+        _stoppedAt ??= Stopwatch.GetTimestamp();
+        return Stopwatch.GetElapsedTime(_stoppedAt.Value) < briefStop;
+    }
 
     private void Tell(Func<PrintProgress, PrintProgress> change)
     {

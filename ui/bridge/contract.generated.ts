@@ -92,6 +92,7 @@ export interface OpenedDocument {
   readonly id: string;
   readonly name: string;
   readonly pageCount: number;
+  readonly isIncomplete: boolean;
 }
 
 export type OrientationChoice = 'automatic' | 'portrait' | 'landscape';
@@ -340,7 +341,7 @@ export interface ScanOrder {
   readonly documentName: string;
 }
 
-export type ScanProblem = 'unreachable' | 'certificateRefused' | 'contactLost' | 'busy' | 'feederEmpty' | 'feederJam' | 'feederMisfeed' | 'feederOpen' | 'stoppedOnDevice' | 'sheetsLeft' | 'notAllowed' | 'settingsRefused' | 'unreadablePage' | 'failed' | 'storageFailed' | 'unexpected';
+export type ScanProblem = 'unreachable' | 'certificateRefused' | 'contactLost' | 'notStarted' | 'busy' | 'feederEmpty' | 'feederJam' | 'feederMisfeed' | 'feederOpen' | 'stoppedOnDevice' | 'sheetsLeft' | 'notAllowed' | 'settingsRefused' | 'unreadablePage' | 'failed' | 'storageFailed' | 'unexpected';
 
 export interface ScanRun {
   readonly id: string;

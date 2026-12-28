@@ -24,11 +24,12 @@ internal sealed class ImageDocument : IOpenDocument
     private readonly (double X, double Y) _resolution;
 
     private readonly bool _isPlainJpeg;
+    private readonly bool _isIncomplete;
     private bool _disposed;
 
-    private ImageDocument(Stream content, SKEncodedOrigin origin, PageSize size, RgbaImage image, (double X, double Y) resolution, bool isPlainJpeg) =>
-        (_content, _origin, _size, _image, _decoded, _resolution, _isPlainJpeg) =
-        (content, origin, size, new(image), (image.Width, image.Height), resolution, isPlainJpeg);
+    private ImageDocument(Stream content, SKEncodedOrigin origin, PageSize size, RgbaImage image, (double X, double Y) resolution, bool isPlainJpeg, bool isIncomplete) =>
+        (_content, _origin, _size, _image, _decoded, _resolution, _isPlainJpeg, _isIncomplete) =
+        (content, origin, size, new(image), (image.Width, image.Height), resolution, isPlainJpeg, isIncomplete);
 
     public int PageCount => 1;
 
@@ -45,13 +46,13 @@ internal sealed class ImageDocument : IOpenDocument
         var stored = ImagePageSize.Of(codec.Info.Width, codec.Info.Height, resolution);
         if (Math.Max(stored.Width, stored.Height) > DocumentLimits.PageSide) throw new DocumentException(DocumentError.TooLarge);
         cancellation.ThrowIfCancellationRequested();
-        var image = ImageDecoder.Decode(codec, source);
+        var (image, isIncomplete) = ImageDecoder.Decode(codec, source);
         cancellation.ThrowIfCancellationRequested();
         RecentImages.Use(image);
         var seen = ImageOrientation.SwapsSides(codec.EncodedOrigin) ? new PageSize(stored.Height, stored.Width) : stored;
         // Without its color profile, any other picture would change its colors.
-        var isPlainJpeg = kind == FileKind.Jpeg && codec.Info.ColorSpace is null or { IsSrgb: true };
-        return new(content, codec.EncodedOrigin, seen, image, (codec.Info.Width / stored.Width * 72, codec.Info.Height / stored.Height * 72), isPlainJpeg);
+        var isPlainJpeg = !isIncomplete && kind == FileKind.Jpeg && codec.Info.ColorSpace is null or { IsSrgb: true };
+        return new(content, codec.EncodedOrigin, seen, image, (codec.Info.Width / stored.Width * 72, codec.Info.Height / stored.Height * 72), isPlainJpeg, isIncomplete);
     }
 
     public PageSize GetPageSize(int pageIndex)
@@ -65,6 +66,12 @@ internal sealed class ImageDocument : IOpenDocument
         CheckIndex(pageIndex);
         var (width, height) = ImageOrientation.SwapsSides(_origin) ? (_decoded.Height, _decoded.Width) : _decoded;
         return Math.Max(width / _size.Width, height / _size.Height) * 72;
+    }
+
+    public bool IsIncomplete(int pageIndex)
+    {
+        CheckIndex(pageIndex);
+        return _isIncomplete;
     }
 
     public PageOrigin GetOrigin(int pageIndex)
@@ -149,9 +156,9 @@ internal sealed class ImageDocument : IOpenDocument
             _content.Position = 0;
             var source = new ImageSource(_content);
             using var codec = ImageDecoder.Open(source);
-            var image = ImageDecoder.Decode(codec, source);
+            var (image, isIncomplete) = ImageDecoder.Decode(codec, source);
             // Another program replaced the file: it is not the picture that was shown.
-            return codec.EncodedOrigin == _origin && (image.Width, image.Height) == _decoded ? image : throw new DocumentException(DocumentError.Unreadable);
+            return isIncomplete == _isIncomplete && codec.EncodedOrigin == _origin && (image.Width, image.Height) == _decoded ? image : throw new DocumentException(DocumentError.Unreadable);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {

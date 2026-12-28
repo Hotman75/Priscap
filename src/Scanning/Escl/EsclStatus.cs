@@ -1,3 +1,4 @@
+using System.Globalization;
 using PrinterApp.Discovery.Probing;
 
 namespace PrinterApp.Scanning.Escl;
@@ -5,17 +6,23 @@ namespace PrinterApp.Scanning.Escl;
 /// <summary>The status page of a scanner, with the end of its recent scans when it lists them.</summary>
 internal sealed record EsclStatus(ScannerReading Scanner, IReadOnlyDictionary<string, string> JobStates)
 {
+    /// <summary>How long ago each scan was created, for the scanners that tell it.</summary>
+    public IReadOnlyDictionary<string, TimeSpan> JobAges { get; init; } = new Dictionary<string, TimeSpan>();
+
     /// <returns>Null when this is not the status of a scanner.</returns>
     public static EsclStatus? Read(ReadOnlyMemory<byte> xml)
     {
         if (DeviceXml.Load(xml, "ScannerStatus") is not { } root) return null;
         var feeder = root.Child("AdfState")?.Value.Trim();
         var jobs = new Dictionary<string, string>();
+        var ages = new Dictionary<string, TimeSpan>();
         foreach (var job in root.Named("JobInfo"))
         {
-            if (job.Child("JobUri")?.Value is { } address && job.Child("JobState")?.Value.Trim() is { } state) jobs[JobId(address)] = state;
+            if (job.Child("JobUri")?.Value is not { } address || job.Child("JobState")?.Value.Trim() is not { } state) continue;
+            jobs[JobId(address)] = state;
+            if (int.TryParse(job.Child("Age")?.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var seconds)) ages[JobId(address)] = TimeSpan.FromSeconds(seconds);
         }
-        return new(new(State(root.Child("State")?.Value.Trim()), Feeder(feeder), feeder), jobs);
+        return new(new(State(root.Child("State")?.Value.Trim()), Feeder(feeder), feeder), jobs) { JobAges = ages };
     }
 
     /// <summary>The last part of the address of a scan: some scanners give a path, others a complete address.</summary>

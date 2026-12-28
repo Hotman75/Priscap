@@ -5,6 +5,11 @@ internal static class ConditionReader
 {
     private const string Report = "-report", Warning = "-warning", Error = "-error";
 
+    /// <summary>Not a word of the printer: it stopped without saying why.</summary>
+    private const string Unexplained = "stopped";
+
+    public static bool IsUnexplained(Condition condition) => condition is { Kind: ConditionKind.Other, Reason: Unexplained };
+
     /// <param name="reasons">In the words of IPP, for example "media-empty-error".</param>
     public static IReadOnlyList<Condition> Read(
         PrinterState state, IEnumerable<string> reasons, IReadOnlyList<TrayStatus> trays, IReadOnlyList<Supply> supplies)
@@ -15,7 +20,7 @@ internal static class ConditionReader
             .Select(c => Locate(c, trays, supplies)).ToList();
         // Stopped for a reason it does not give: say that the cause is unknown rather than accuse something else.
         if (isStopped && !found.Any(c => c.Severity == ConditionSeverity.Blocking))
-            found.Add(new(ConditionKind.Other, ConditionSeverity.Blocking, "stopped") { IsCertain = false });
+            found.Add(new(ConditionKind.Other, ConditionSeverity.Blocking, Unexplained) { IsCertain = false });
         return [.. found.GroupBy(c => (c.Kind, c.Kind == ConditionKind.Other ? c.Reason : null)).Select(g => g.MaxBy(c => c.Severity)!)
             .OrderByDescending(c => c.Severity).ThenBy(c => Rank(c.Kind)).ThenByDescending(c => c.IsCertain)];
     }

@@ -36,7 +36,7 @@ public sealed class PrintSender(IppClient client, PrintTiming? timing = null)
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(recipe);
         var parts = PrintParts.Divide(source.Plan, recipe);
-        var tracker = new ProgressTracker(progress, parts.Sum(p => p.Sides.Count), parts.Sum(p => p.Impressions), parts.Count);
+        var tracker = new ProgressTracker(progress, parts.Sum(p => p.Sides.Count), parts.Sum(p => p.Impressions), parts.Count, _timing.BriefStop);
         var writer = new PartWriter(source, recipe);
         tracker.Start();
 

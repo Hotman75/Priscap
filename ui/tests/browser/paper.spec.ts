@@ -90,6 +90,7 @@ test('a scan is resumed after a jam, and its first page is kept', async ({ page 
   await open(page, 'scan', 'jam');
   await start(page).click();
   await expect(page.getByText('Your page is kept.')).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText('The last page may be damaged.')).toBeVisible();
   await expect(page.getByText('From page 2')).toBeVisible();
   await button(page, 'Resume').click();
   await expect(button(page, 'Save as PDF')).toBeVisible({ timeout: 10_000 });

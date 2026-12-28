@@ -22,6 +22,9 @@ public interface IOpenDocument : IDisposable
     /// <summary>Whether the page comes from a file that a password was needed to open.</summary>
     bool IsProtected(int pageIndex) => false;
 
+    /// <summary>Whether the end of the picture is missing from its file: that part is white.</summary>
+    bool IsIncomplete(int pageIndex) => false;
+
     /// <summary>Draws over what the target already holds; nothing is drawn outside of the page or of the clip.</summary>
     /// <param name="toTarget">From the points of the page (origin at the top left, y downwards) to the pixels of the target.</param>
     /// <param name="clip">In pixels of the target.</param>

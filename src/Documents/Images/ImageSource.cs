@@ -11,6 +11,9 @@ internal sealed class ImageSource(Stream content) : SKAbstractManagedStream
 {
     private Exception? _failure;
 
+    /// <summary>More was asked for after the last byte.</summary>
+    public bool HasRunOut { get; private set; }
+
     /// <summary>Skia takes a failed read for the end of the file, which would be told as a damaged one.</summary>
     public void ThrowIfFailed()
     {
@@ -22,7 +25,11 @@ internal sealed class ImageSource(Stream content) : SKAbstractManagedStream
     {
         if (size <= 0) return 0;
         var length = (int)Math.Min(size, Math.Min(int.MaxValue, content.Length - content.Position));
-        if (length <= 0) return 0;
+        if (length <= 0)
+        {
+            HasRunOut = true;
+            return 0;
+        }
         if (buffer != 0) return content.ReadAtLeast(new Span<byte>((void*)buffer, length), length, throwOnEndOfStream: false);
         content.Position += length;
         return length;

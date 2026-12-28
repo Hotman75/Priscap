@@ -100,7 +100,7 @@ public sealed class WorkService : IDisposable
             _shelf.Remove(id);
             cancellationToken.ThrowIfCancellationRequested();
         }
-        return new(id, document.Name, count);
+        return new(id, document.Name, count, false);
     }
 
     internal SaveMeasure Measure(SaveOrder order, CancellationToken cancellationToken) => PageSaver.Measure(Settled(order.Desk), order, cancellationToken);

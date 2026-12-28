@@ -13,6 +13,9 @@ interface Props {
   children?: ReactNode;
 }
 
+/** The sheet at fault may have been read while it was crumpling. */
+const spoiling: ReadonlySet<ScanRun['problem']> = new Set<ScanRun['problem']>(['feederJam', 'feederMisfeed', 'feederOpen']);
+
 /** Why a scan ended early, what to do, and what is left of it. */
 export function ScanTrouble({ run, pageCount, t, children }: Props) {
   if (!run.problem && (run.stage !== 'stopped' || pageCount === 0)) return null;
@@ -24,6 +27,7 @@ export function ScanTrouble({ run, pageCount, t, children }: Props) {
         <Message key={run.id} tone="info" text={t('scan.stopped')} />
       )}
       {pageCount > 0 && <p>{counted('scan.kept', pageCount, t)}</p>}
+      {pageCount > 0 && run.pagesRead > 0 && spoiling.has(run.problem) && <p>{t('scan.kept.check')}</p>}
       {children && <div className="run-actions">{children}</div>}
       {run.code && (
         <details className="disclosure">

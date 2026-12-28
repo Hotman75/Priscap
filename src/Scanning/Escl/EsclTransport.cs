@@ -24,13 +24,14 @@ internal sealed class EsclTransport : IDisposable
     }
 
     /// <returns>Null when the answer is not a status, or does not come.</returns>
+    /// <param name="isLast">The next request gets a connection of its own: one that the scanner closes meanwhile would lose it.</param>
     /// <exception cref="HttpRequestException">The scanner is out of reach.</exception>
-    public async Task<EsclStatus?> ReadStatusAsync(CancellationToken cancellationToken)
+    public async Task<EsclStatus?> ReadStatusAsync(CancellationToken cancellationToken, bool isLast = false)
     {
         using var deadline = After(_timing.Answer, cancellationToken);
         try
         {
-            using var response = await SendAsync(_client, HttpMethod.Get, "ScannerStatus", null, deadline.Token);
+            using var response = await SendAsync(_client, HttpMethod.Get, "ScannerStatus", null, deadline.Token, isLast);
             return response.StatusCode == HttpStatusCode.OK && await BoundedContent.ReadAsync(response.Content, LongestStatus, deadline.Token) is { } bytes
                 ? EsclStatus.Read(bytes) : null;
         }
@@ -90,9 +91,10 @@ internal sealed class EsclTransport : IDisposable
     }
 
     private async Task<HttpResponseMessage> SendAsync(
-        HttpClient client, HttpMethod method, string path, HttpContent? content, CancellationToken cancellationToken)
+        HttpClient client, HttpMethod method, string path, HttpContent? content, CancellationToken cancellationToken, bool isLast = false)
     {
         using var request = new HttpRequestMessage(method, $"{_service}/{path}") { Content = content };
+        if (isLast) request.Headers.ConnectionClose = true;
         try
         {
             return await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);

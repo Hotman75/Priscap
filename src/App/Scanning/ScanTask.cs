@@ -20,7 +20,7 @@ internal sealed class ScanTask(IScanner scanner, ScanTicket ticket, Desk desk, s
         {
             using var file = new MemoryStream(page.Data.ToArray(), writable: false);
             // Not to be given up half way: it has come, thus it stays.
-            var pages = desk.Add(documentName, file, CancellationToken.None);
+            var pages = desk.Add(documentName, file, mustBeWhole: true, CancellationToken.None);
             added(pages.Count);
             if (tidies) _looks.AddRange(pages.Select(id => Task.Run(() => LookAsync(id), CancellationToken.None)));
         }

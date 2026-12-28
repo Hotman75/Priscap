@@ -31,6 +31,7 @@ public abstract class PrintTest : SimulatorTest
         {
             BetweenReadings = TimeSpan.FromMilliseconds(15),
             LongestSilence = TimeSpan.FromSeconds(2),
+            BriefStop = TimeSpan.Zero,
             AfterCancel = TimeSpan.FromSeconds(10),
         });
         Printing.Changed += activity => _told.Enqueue(activity.Run);

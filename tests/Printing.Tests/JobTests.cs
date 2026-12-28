@@ -52,6 +52,64 @@ public sealed class JobTests : PrintingTest
         Assert.Equal(PrintResult.Completed, (await printing).Result);
     }
 
+    [Theory]
+    [InlineData("tray-empty")]
+    [InlineData("jam")]
+    public async Task A_stop_that_needs_somebody_is_told_without_patience(string scenario)
+    {
+        using var document = new ColoredDocument(30);
+        var recipe = await RecipeAsync("printer", Gray);
+        var printing = PrintAsync("printer", document, recipe, timing: Fast with { BriefStop = TimeSpan.FromMinutes(5) });
+        await UntilAsync(() => Progress.Any(p => p.Printed > 0));
+        await ChangeAsync("printer", scenario);
+        await UntilAsync(() => Progress.Any(p => p.Phase == PrintPhase.Stopped));
+        await ChangeAsync("printer", "normal");
+        Assert.Equal(PrintResult.Completed, (await printing).Result);
+    }
+
+    [Fact]
+    public void A_brief_stop_is_not_told_and_a_long_one_is()
+    {
+        List<PrintProgress> told = [];
+        var stopped = new JobReading(6, 1, ["printer-stopped"]);
+        var tracker = new ProgressTracker(new Listener(told.Add), 4, 4, 1, TimeSpan.FromMilliseconds(200));
+        tracker.Read(new(5, 1, []), isSent: true);
+        tracker.Read(stopped, isSent: true);
+        tracker.Read(new(5, 2, []), isSent: true);
+        Assert.DoesNotContain(told, p => p.Phase == PrintPhase.Stopped || p.Reasons.Count > 0);
+
+        tracker.Read(stopped, isSent: true);
+        Assert.Equal((PrintPhase.Printing, 2), (told[^1].Phase, told[^1].Printed));
+        Thread.Sleep(250);
+        tracker.Read(stopped, isSent: true);
+        Assert.Equal(PrintPhase.Stopped, told[^1].Phase);
+        Assert.Equal(["printer-stopped"], told[^1].Reasons);
+    }
+
+    [Fact]
+    public void A_stop_with_a_reason_is_told_at_once()
+    {
+        List<PrintProgress> told = [];
+        var tracker = new ProgressTracker(new Listener(told.Add), 4, 4, 1, TimeSpan.FromMinutes(1));
+        tracker.Read(new(6, 0, ["printer-stopped", "resources-are-not-ready"]), isSent: true);
+        Assert.Equal(PrintPhase.Stopped, told[^1].Phase);
+    }
+
+    [Fact]
+    public void A_stop_already_told_stays_told()
+    {
+        List<PrintProgress> told = [];
+        var tracker = new ProgressTracker(new Listener(told.Add), 4, 4, 1, TimeSpan.FromMinutes(1));
+        tracker.Read(new(6, 0, ["printer-stopped"]) { NeedsSomebody = true }, isSent: true);
+        tracker.Read(new(6, 0, ["printer-stopped"]), isSent: true);
+        Assert.Equal(PrintPhase.Stopped, told[^1].Phase);
+    }
+
+    private sealed class Listener(Action<PrintProgress> tell) : IProgress<PrintProgress>
+    {
+        public void Report(PrintProgress value) => tell(value);
+    }
+
     [Fact]
     public async Task A_busy_printer_refuses_and_nothing_is_drawn()
     {

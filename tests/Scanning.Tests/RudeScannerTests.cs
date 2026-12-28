@@ -52,6 +52,27 @@ public class RudeScannerTests
         Assert.Equal(expected, error?.Error);
     }
 
+    [Theory]
+    [InlineData("ScannerAdfLoaded", false, ScanError.NotStarted, 1)]
+    [InlineData("ScannerAdfLoaded", true, ScanError.NotStarted, 0)]
+    [InlineData("ScannerAdfJam", false, ScanError.FeederJam, 1)]
+    public async Task Says_why_a_scan_never_started_and_leaves_nothing_behind(string feeder, bool wasThere, ScanError expected, int stops)
+    {
+        using var device = new ScriptedScanner(async (request, times, response) =>
+        {
+            // The connection is cut without any answer.
+            if (request == Post) response.Abort();
+            else if (request == Status && times == 1) await WriteStatusAsync(response, job: wasThere ? "Processing" : null);
+            else if (request == Status) await WriteStatusAsync(response, feeder, "Pending");
+        });
+
+        var (pages, error) = await ScanAsync(device, Feeder);
+
+        Assert.Empty(pages);
+        Assert.Equal(expected, error?.Error);
+        Assert.Equal((1, stops), (device.Count(Post), device.Count(Delete)));
+    }
+
     [Fact]
     public async Task Ends_well_without_a_status()
     {
@@ -288,6 +309,96 @@ public class RudeScannerTests
         });
 
         Assert.Equal((0, 1), (device.Count(Next), device.Count(Delete)));
+    }
+
+    [Theory]
+    [InlineData("Pending", 1)]
+    [InlineData("Processing", 0)]
+    public async Task Stops_only_a_waiting_scan_when_the_user_leaves_a_start_without_answer(string job, int stops)
+    {
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(Cancel);
+        using var device = new ScriptedScanner(async (request, times, response) =>
+        {
+            if (request == Status) await WriteStatusAsync(response, job: times == 1 ? null : job);
+            if (request != Post) return;
+            await stop.CancelAsync();
+            await Task.Delay(Timeout.Infinite, Cancel);
+        });
+        using var scanner = new EsclScanner(device.Address, ScanningTest.Fast with { Stop = TimeSpan.FromMilliseconds(500) });
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
+        {
+            await foreach (var _ in scanner.ScanAsync(Feeder, stop.Token)) Assert.Fail("No page was expected.");
+        });
+
+        Assert.Equal((1, stops), (device.Count(Post), device.Count(Delete)));
+    }
+
+    [Fact]
+    public async Task Stops_a_waiting_scan_when_the_user_leaves_during_the_explanation()
+    {
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(Cancel);
+        using var device = new ScriptedScanner(async (request, times, response) =>
+        {
+            if (request == Post) response.Abort();
+            else if (request == Status && times == 2) { await WriteStatusAsync(response); await stop.CancelAsync(); }
+            else if (request == Status) await WriteStatusAsync(response, job: times == 1 ? null : "Pending");
+        });
+        using var scanner = new EsclScanner(device.Address, ScanningTest.Fast);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
+        {
+            await foreach (var _ in scanner.ScanAsync(Feeder, stop.Token)) Assert.Fail("No page was expected.");
+        });
+
+        Assert.Equal(1, device.Count(Delete));
+    }
+
+    [Theory]
+    [InlineData("Processing", "ScannerAdfLoaded", ScanError.NotStarted, 0)]
+    [InlineData("Processing", "ScannerAdfEmpty", ScanError.NotStarted, 0)]
+    [InlineData("Pending", "ScannerAdfLoaded", ScanError.NotStarted, 1)]
+    [InlineData(null, "ScannerAdfMispick", ScanError.FeederMisfeed, 0)]
+    [InlineData(null, "ScannerAdfEmpty", ScanError.FeederEmpty, 0)]
+    public async Task Waits_a_moment_for_the_scanner_to_say_what_happened(string? job, string feeder, ScanError expected, int stops)
+    {
+        using var device = new ScriptedScanner(async (request, times, response) =>
+        {
+            if (request == Post) response.Abort();
+            else if (request == Status) await (times <= 3 ? WriteStatusAsync(response) : WriteStatusAsync(response, feeder, job));
+        });
+
+        Assert.Equal(expected, (await ScanAsync(device, Feeder)).Error?.Error);
+        Assert.Equal((1, stops), (device.Count(Post), device.Count(Delete)));
+    }
+
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(40, 0)]
+    [InlineData(null, 0)]
+    public async Task Stops_only_a_scan_as_old_as_its_own_request(int? age, int stops)
+    {
+        using var device = new ScriptedScanner(async (request, times, response) =>
+        {
+            if (request == Post) response.Abort();
+            else if (request == Status) await WriteStatusAsync(response, job: times == 1 ? null : "Pending", age: age);
+        });
+
+        Assert.Equal(ScanError.NotStarted, (await ScanAsync(device, Feeder)).Error?.Error);
+        Assert.Equal(stops, device.Count(Delete));
+    }
+
+    [Fact]
+    public async Task A_scan_listed_after_the_problem_that_holds_it_is_stopped_too()
+    {
+        using var device = new ScriptedScanner(async (request, times, response) =>
+        {
+            if (request == Post) response.Abort();
+            else if (request == Status) await WriteStatusAsync(response, times == 1 ? "ScannerAdfLoaded" : "ScannerAdfMispick", times <= 4 ? null : "Pending");
+        });
+
+        Assert.Equal(ScanError.FeederMisfeed, (await ScanAsync(device, Feeder)).Error?.Error);
+        Assert.Equal(1, device.Count(Delete));
     }
 
     [Theory]

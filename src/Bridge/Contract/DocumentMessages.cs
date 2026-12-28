@@ -2,7 +2,8 @@ namespace PrinterApp.Bridge.Contract;
 
 public sealed record DocumentReference(string Id);
 
-public sealed record OpenedDocument(string Id, string Name, int PageCount);
+/// <param name="IsIncomplete">The end of the picture is missing from the file: that part is white.</param>
+public sealed record OpenedDocument(string Id, string Name, int PageCount, bool IsIncomplete);
 
 public enum DocumentChoiceStatus { Opened, Canceled, Locked }
 

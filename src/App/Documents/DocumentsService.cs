@@ -60,6 +60,7 @@ public sealed class DocumentsService : IDisposable
         {
             var document = await Task.Run(() => DocumentOpener.Open(path, password, cancellationToken), cancellationToken);
             var pages = document.PageCount;
+            var isIncomplete = pages > 0 && document.IsIncomplete(0);
             var id = Shelf.Add(name, document);
             // Nobody waits for it any more, thus nobody would close it. Looked at once it is on the shelf: whoever gives up later clears the shelf.
             if (cancellationToken.IsCancellationRequested)
@@ -67,7 +68,7 @@ public sealed class DocumentsService : IDisposable
                 Shelf.Remove(id);
                 throw new OperationCanceledException(cancellationToken);
             }
-            return new(DocumentChoiceStatus.Opened, new(id, name, pages), null, name);
+            return new(DocumentChoiceStatus.Opened, new(id, name, pages, isIncomplete), null, name);
         }
         catch (DocumentException ex) when (ex.Error == DocumentError.PasswordRequired)
         {

@@ -43,8 +43,18 @@ public sealed class WorkFileTests : EditingTest
         var before = FilesLeft();
         Assert.Throws<DocumentException>(() => document.Add(new MemoryStream("not a page"u8.ToArray()), cancellation: Token));
         Assert.Throws<DocumentException>(() => document.Add(new MemoryStream(), cancellation: Token));
+        Assert.Throws<DocumentException>(() => document.Add(new MemoryStream(Samples.Page()[..^2000]), mustBeWhole: true, cancellation: Token));
         Assert.Equal([1], Ids(document));
         Assert.Equal(before, FilesLeft());
+    }
+
+    [Fact]
+    public void A_picture_cut_before_its_end_is_taken_and_said_to_be_so()
+    {
+        using var document = Scan(0);
+        document.Add(new MemoryStream(Samples.Page()[..^2000]), cancellation: Token);
+        using var open = document.Open();
+        Assert.True(open.IsIncomplete(0));
     }
 
     [Fact]

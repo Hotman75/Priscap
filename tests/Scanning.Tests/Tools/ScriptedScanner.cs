@@ -43,12 +43,12 @@ internal sealed class ScriptedScanner : IDisposable
 
     public static Task WriteAsync(HttpListenerResponse response, byte[] content) => response.OutputStream.WriteAsync(content).AsTask();
 
-    public static Task WriteStatusAsync(HttpListenerResponse response, string feeder = "ScannerAdfLoaded", string? job = null, string state = "Idle") =>
+    public static Task WriteStatusAsync(HttpListenerResponse response, string feeder = "ScannerAdfLoaded", string? job = null, string state = "Idle", int? age = 0) =>
         WriteAsync(response, Encoding.UTF8.GetBytes($"""
             <scan:ScannerStatus xmlns:scan="http://schemas.hp.com/imaging/escl/2011/05/03" xmlns:pwg="http://www.pwg.org/schemas/2010/12/sm">
               <pwg:State>{state}</pwg:State>
               <scan:AdfState>{feeder}</scan:AdfState>
-              {(job is null ? "" : $"<scan:Jobs><scan:JobInfo><pwg:JobUri>/eSCL/ScanJobs/7</pwg:JobUri><pwg:JobState>{job}</pwg:JobState></scan:JobInfo></scan:Jobs>")}
+              {(job is null ? "" : $"<scan:Jobs><scan:JobInfo><pwg:JobUri>/eSCL/ScanJobs/7</pwg:JobUri><pwg:JobState>{job}</pwg:JobState>{(age is null ? "" : $"<scan:Age>{age}</scan:Age>")}</scan:JobInfo></scan:Jobs>")}
             </scan:ScannerStatus>
             """));
 

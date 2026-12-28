@@ -22,6 +22,7 @@ public sealed class DifficultPrinterTests
         BetweenReadings = TimeSpan.FromMilliseconds(30),
         LongestSilence = TimeSpan.FromSeconds(1.5),
         LongestStall = TimeSpan.FromSeconds(20),
+        BriefStop = TimeSpan.Zero,
         AfterCancel = TimeSpan.FromSeconds(3),
         ForNumber = TimeSpan.FromSeconds(3),
     };

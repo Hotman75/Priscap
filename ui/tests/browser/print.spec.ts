@@ -148,6 +148,14 @@ for (const scenario of ['stopped', 'lost', 'unknown', 'refused', 'noOffer', 'lon
   });
 }
 
+test('a picture cut before its end is told, and can be printed', async ({ page }) => {
+  await openDocument(page, '&print=incomplete');
+  await expect(page.getByText('This picture is incomplete.')).toBeVisible();
+  await check(page, 'incomplete');
+  await start(page).click();
+  await expect(page.locator('.run')).toBeVisible();
+});
+
 test('a print can be canceled', async ({ page }) => {
   await openDocument(page, '&print=sending');
   await start(page).click();
