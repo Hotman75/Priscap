@@ -8,11 +8,12 @@ interface Props {
   onSubmit(): void;
   placeholder?: string;
   maxLength?: number;
+  isPassword?: boolean;
   /** The button that sends what was typed. */
   children: ReactNode;
 }
 
-export function TextField({ label, value, onChange, onSubmit, placeholder, maxLength, children }: Props) {
+export function TextField({ label, value, onChange, onSubmit, placeholder, maxLength, isPassword = false, children }: Props) {
   const id = useId();
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -24,6 +25,7 @@ export function TextField({ label, value, onChange, onSubmit, placeholder, maxLe
       <div>
         <input
           id={id}
+          type={isPassword ? 'password' : 'text'}
           value={value}
           onChange={(event) => onChange(event.target.value)}
           placeholder={placeholder}

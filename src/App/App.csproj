@@ -2,6 +2,9 @@
   <ItemGroup>
     <ProjectReference Include="../Bridge/Bridge.csproj" />
     <ProjectReference Include="../Devices/Devices.csproj" />
+    <ProjectReference Include="../Documents/Documents.csproj" />
+    <ProjectReference Include="../Layout/Layout.csproj" />
+    <ProjectReference Include="../Printing/Printing.csproj" />
     <ProjectReference Include="../Storage/Storage.csproj" />
     <InternalsVisibleTo Include="PrinterApp.App.Tests" />
     <!-- Read back at run time by ProductInfo. -->

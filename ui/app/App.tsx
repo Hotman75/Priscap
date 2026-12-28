@@ -4,6 +4,9 @@ import './app.css';
 import { homeSection, type Section, sections } from './navigation/sections';
 import { useKeptFocus } from './navigation/useKeptFocus';
 import { PreferencesDialog } from './preferences/PreferencesDialog';
+import { PrintScreen } from './print/PrintScreen';
+import { useDrop } from './print/useDrop';
+import { usePrintDesk } from './print/usePrintDesk';
 import type { PrinterPage } from './printer/pages';
 import { PrinterSection } from './printer/PrinterSection';
 import { usePrinters } from './printers/printers';
@@ -14,7 +17,8 @@ export function App({ info }: { info: AppInfo }) {
   const [section, setSection] = useState(homeSection);
   const [printerPage, setPrinterPage] = useState<PrinterPage>('home');
   const [preferencesOpen, setPreferencesOpen] = useState(false);
-  const { selected } = usePrinters();
+  const { bridge, selected } = usePrinters();
+  const desk = usePrintDesk(bridge, selected?.id ?? null);
   const main = useRef<HTMLElement>(null);
 
   useKeptFocus(main);
@@ -32,8 +36,13 @@ export function App({ info }: { info: AppInfo }) {
     setPrinterPage(page);
   };
 
+  const isDropping = useDrop((files) => {
+    navigate('print');
+    desk.file.drop(files);
+  });
+
   return (
-    <div className="app">
+    <div className="app" data-dropping={isDropping || undefined}>
       <TopBar
         iconUrl={info.iconUrl}
         current={section}
@@ -44,6 +53,8 @@ export function App({ info }: { info: AppInfo }) {
       <main ref={main} tabIndex={-1}>
         {section === 'printer' ? (
           <PrinterSection page={printerPage} onOpen={openPrinterPage} onNavigate={navigate} />
+        ) : section === 'print' ? (
+          <PrintScreen desk={desk} onAddPrinter={() => openPrinterPage('add')} onHelp={() => openPrinterPage('troubleshooting')} />
         ) : (
           <PlaceholderScreen {...sections.find(({ id }) => id === section)!} />
         )}

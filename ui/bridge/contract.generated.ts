@@ -12,6 +12,35 @@ export interface AppSettings {
   readonly language: LanguageChoice;
 }
 
+export type ColorChoice = 'color' | 'blackAndWhite' | 'blackInkOnly' | 'colorInksOnly';
+
+export interface ColorOffer {
+  readonly color: ColorChoice;
+  readonly proof: ProofLevel;
+}
+
+export interface DocumentChoice {
+  readonly status: DocumentChoiceStatus;
+  readonly document: OpenedDocument | null;
+  readonly lockedId: string | null;
+  readonly name: string;
+}
+
+export type DocumentChoiceStatus = 'opened' | 'canceled' | 'locked';
+
+export interface DocumentPassword {
+  readonly lockedId: string;
+  readonly password: string;
+}
+
+export interface DocumentReference {
+  readonly id: string;
+}
+
+export interface DroppedFiles {
+  readonly token: string;
+}
+
 export interface FoundPrinter {
   readonly id: string;
   readonly name: string;
@@ -37,7 +66,23 @@ export interface InterfaceFailure {
   readonly details: string;
 }
 
+export type JobCauseKind = 'other' | 'waitsAtPrinter' | 'held' | 'printerStopped' | 'waitsForTurn' | 'accountRefused' | 'limitReached' | 'documentUnreadable' | 'formatRefused' | 'settingsRefused' | 'canceledAtPrinter' | 'stoppedByPrinter' | 'interrupted' | 'timedOut' | 'hadProblems';
+
 export type LanguageChoice = 'system' | 'english' | 'french';
+
+export interface OpenedDocument {
+  readonly id: string;
+  readonly name: string;
+  readonly pageCount: number;
+}
+
+export type OrientationChoice = 'automatic' | 'portrait' | 'landscape';
+
+export interface PaperSize {
+  readonly id: string;
+  readonly width: number;
+  readonly height: number;
+}
 
 export interface PaperTray {
   readonly name: string;
@@ -46,6 +91,95 @@ export interface PaperTray {
 }
 
 export type PaperTrayState = 'unknown' | 'available' | 'empty' | 'unavailable';
+
+export interface PreviewSheet {
+  readonly front: string;
+  readonly back: string | null;
+  readonly isSideways: boolean;
+}
+
+export interface PrintActivity {
+  readonly run: PrintRun | null;
+}
+
+export interface PrintAnswer {
+  readonly isStarted: boolean;
+  readonly obstacles: PrinterHealth | null;
+  readonly ignored: readonly (PrintSettingKind)[];
+}
+
+export interface PrintChoices {
+  readonly paper: string;
+  readonly paperType: string;
+  readonly tray: string | null;
+  readonly color: ColorChoice;
+  readonly sides: SidesChoice;
+  readonly quality: QualityChoice;
+  readonly copies: number;
+  readonly isCollated: boolean;
+  readonly pages: string;
+  readonly pagesPerSheet: number;
+  readonly orientation: OrientationChoice;
+  readonly scaling: ScalingChoice;
+  readonly scalePercent: number;
+  readonly isBorderless: boolean;
+}
+
+export type PrintFailure = 'unreachable' | 'contactLost' | 'busy' | 'notAccepting' | 'notAllowed' | 'formatRefused' | 'settingsRefused' | 'refused' | 'documentUnreadable' | 'unexpected';
+
+export interface PrintOffer {
+  readonly papers: readonly (PaperSize)[];
+  readonly paperTypes: readonly (string)[];
+  readonly trays: readonly (string)[];
+  readonly colors: readonly (ColorOffer)[];
+  readonly sides: readonly (SidesChoice)[];
+  readonly qualities: readonly (QualityChoice)[];
+  readonly mostCopies: number;
+  readonly canPrintBorderless: boolean;
+  readonly pagesPerSheet: readonly (number)[];
+  readonly defaults: PrintChoices;
+}
+
+export interface PrintOrder {
+  readonly print: PrintRequest;
+  readonly ignoresWarnings: boolean;
+}
+
+export interface PrintPreview {
+  readonly sheetWidth: number;
+  readonly sheetHeight: number;
+  readonly sheets: readonly (PreviewSheet)[];
+  readonly pageCount: number;
+  readonly adapted: readonly (PrintSettingKind)[];
+  readonly colorProof: ProofLevel;
+}
+
+export interface PrintRequest {
+  readonly documentId: string;
+  readonly printerId: string;
+  readonly choices: PrintChoices;
+}
+
+export interface PrintRun {
+  readonly id: string;
+  readonly documentName: string;
+  readonly printerId: string;
+  readonly printerName: string;
+  readonly stage: PrintStage;
+  readonly sent: number;
+  readonly toSend: number;
+  readonly printed: number;
+  readonly toPrint: number;
+  readonly pagesToPrint: number;
+  readonly isHandedOver: boolean;
+  readonly cause: JobCauseKind | null;
+  readonly failure: PrintFailure | null;
+  readonly ignored: readonly (PrintSettingKind)[];
+}
+
+export type PrintSettingKind = 'other' | 'copies' | 'sides' | 'paperSize' | 'paperType' | 'tray' | 'margins' | 'quality' | 'color' | 'resolution';
+
+export type PrintStage = 'sending' | 'waiting' | 'printing' | 'stopped' | 'canceling' | 'completed' | 'canceled' | 'aborted' | 'unknown' | 'failed';
 
 export type PrinterAbility = 'print' | 'color' | 'twoSided' | 'borderless' | 'scan' | 'feeder' | 'feederTwoSided' | 'identify';
 
@@ -93,6 +227,12 @@ export type PrinterSupplyKind = 'other' | 'ink' | 'toner' | 'waste' | 'part';
 
 export type PrinterSupplyState = 'unknown' | 'good' | 'low' | 'empty';
 
+export type ProofLevel = 'unverified' | 'announced' | 'reported' | 'measured';
+
+export type QualityChoice = 'draft' | 'normal' | 'high';
+
+export type ScalingChoice = 'fit' | 'shrinkToFit' | 'actualSize' | 'fill' | 'custom';
+
 export interface SearchProgress {
   readonly isRunning: boolean;
   readonly isWide: boolean;
@@ -102,6 +242,8 @@ export interface SearchProgress {
 export interface SearchRequest {
   readonly isWide: boolean;
 }
+
+export type SidesChoice = 'oneSided' | 'twoSidedLongEdge' | 'twoSidedShortEdge';
 
 export type ThemeChoice = 'system' | 'light' | 'dark';
 
@@ -126,6 +268,16 @@ export interface Commands {
   'search.start': { request: SearchRequest; response: Record<string, never> };
   'search.stop': { request: Record<string, never>; response: Record<string, never> };
   'search.read': { request: Record<string, never>; response: SearchProgress };
+  'documents.choose': { request: Record<string, never>; response: DocumentChoice };
+  'documents.openDropped': { request: DroppedFiles; response: DocumentChoice };
+  'documents.unlock': { request: DocumentPassword; response: DocumentChoice };
+  'documents.close': { request: DocumentReference; response: Record<string, never> };
+  'print.offer': { request: PrinterReference; response: PrintOffer };
+  'print.preview': { request: PrintRequest; response: PrintPreview };
+  'print.start': { request: PrintOrder; response: PrintAnswer };
+  'print.cancel': { request: Record<string, never>; response: Record<string, never> };
+  'print.read': { request: Record<string, never>; response: PrintActivity };
+  'print.dismiss': { request: Record<string, never>; response: Record<string, never> };
 }
 
 export interface Events {
@@ -133,6 +285,7 @@ export interface Events {
   'printers.changed': PrinterList;
   'printers.foundAgain': PrinterReference;
   'search.changed': SearchProgress;
+  'print.changed': PrintActivity;
 }
 
-export type ErrorCode = 'error.unexpected' | 'error.unknownCommand' | 'error.invalidRequest' | 'error.canceled' | 'error.storageFailed' | 'error.addressInvalid' | 'error.noAnswer' | 'error.nameNotFound' | 'error.notAPrinter' | 'error.certificateRefused' | 'error.printerGone' | 'error.cannotIdentify';
+export type ErrorCode = 'error.unexpected' | 'error.unknownCommand' | 'error.invalidRequest' | 'error.canceled' | 'error.storageFailed' | 'error.addressInvalid' | 'error.noAnswer' | 'error.nameNotFound' | 'error.notAPrinter' | 'error.certificateRefused' | 'error.printerGone' | 'error.cannotIdentify' | 'error.documentGone' | 'error.documentUnsupported' | 'error.documentDamaged' | 'error.documentTooLarge' | 'error.documentEmpty' | 'error.documentUnreadable' | 'error.documentNotOnDisk' | 'error.wrongPassword' | 'error.pagesNotUnderstood' | 'error.noSuchPage' | 'error.tooManyPages' | 'error.noPrintFormat' | 'error.alreadyPrinting' | 'error.printerBusy' | 'error.printerNotAccepting' | 'error.printNotAllowed' | 'error.printSettingsRefused' | 'error.printRefused';

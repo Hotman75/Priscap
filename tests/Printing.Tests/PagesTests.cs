@@ -55,6 +55,19 @@ public sealed class PagesTests : PrintingTest
     }
 
     [Fact]
+    public async Task Photo_paper_is_printed_on_one_side_and_says_so()
+    {
+        var twoSided = new PrintSettings { Sides = Sides.TwoSidedLongEdge };
+        var photo = await RecipeAsync("printer", twoSided with { Paper = PaperChoice.A4 with { Type = "photographic-glossy" } });
+        Assert.Equal(Sides.OneSided, photo.Settings.Sides);
+        Assert.Contains(PrintSetting.Sides, photo.Adapted);
+
+        var plain = await RecipeAsync("printer", twoSided);
+        Assert.Equal(Sides.TwoSidedLongEdge, plain.Settings.Sides);
+        Assert.DoesNotContain(PrintSetting.Sides, plain.Adapted);
+    }
+
+    [Fact]
     public async Task Copies_of_an_odd_number_of_pages_start_on_a_new_sheet()
     {
         using var document = new ColoredDocument(3);

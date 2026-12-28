@@ -51,9 +51,11 @@ internal static class Program
         journal.Privacy.Hide(Environment.MachineName, "computer");
         Application.ThreadException += (_, e) => journal.Failure(e.Exception);
 
+        var files = new FilePicker();
         using var host = new AppHost(folder, journal, new ContentItem("image/svg+xml", () => Resources.Open("app.svg")!),
-            DeviceNetwork.Local(new ArpMacAddressReader()));
+            DeviceNetwork.Local(new ArpMacAddressReader()), files);
         using var window = new MainWindow(host, folder);
+        files.Attach(window, () => host.Settings.Current.Language);
         instance.WhenAsked(window.ComeForward);
         Application.Run(window);
     }

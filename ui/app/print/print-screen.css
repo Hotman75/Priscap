@@ -1,0 +1,107 @@
+.print {
+  display: grid;
+  grid-template-columns: minmax(300px, 330px) minmax(0, 1fr);
+  height: 100%;
+}
+
+.print-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.print-panel > header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-3) var(--space-2) var(--space-4);
+}
+
+.print-panel h1 {
+  flex: 1;
+  overflow: hidden;
+  font-size: var(--size-strong);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.print-panel-body {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  gap: var(--space-3);
+  min-height: 0;
+  padding: var(--space-1) var(--space-4) var(--space-3);
+  overflow: auto;
+}
+
+.print-panel-body > * {
+  min-width: 0;
+}
+
+.print-rows {
+  border-block: 1px solid var(--line);
+}
+
+.print-more {
+  justify-self: start;
+  margin-left: -12px;
+}
+
+.print-panel > footer {
+  display: grid;
+  gap: 6px;
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--line);
+  color: var(--text-muted);
+  font-size: var(--size-note);
+  text-align: center;
+}
+
+.print-start {
+  min-height: 48px;
+  font-size: var(--size-strong);
+}
+
+.print-stage {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.print-stage-body {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.print-stage-wait {
+  width: min(320px, 80%);
+  margin: auto;
+}
+
+.print-drop {
+  height: calc(100% - 2 * var(--space-5));
+  margin: var(--space-5);
+  border: 2px dashed var(--line-strong);
+  border-radius: var(--radius-large);
+}
+
+.app[data-dropping] > main {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+}
+
+.run,
+.run-actions {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.run-printer {
+  color: var(--text-muted);
+}

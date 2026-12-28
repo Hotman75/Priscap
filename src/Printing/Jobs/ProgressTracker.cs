@@ -1,13 +1,14 @@
 namespace PrinterApp.Printing.Jobs;
 
 /// <summary>Gathers what the sending and the following say, over all the jobs of a print.</summary>
-internal sealed class ProgressTracker(IProgress<PrintProgress>? listener, int toSend, int toPrint)
+internal sealed class ProgressTracker(IProgress<PrintProgress>? listener, int toSend, int toPrint, int parts)
 {
     private readonly Lock _lock = new();
     private PrintProgress _now = new(PrintPhase.Sending, 0, toSend, 0, toPrint, []);
     private int _printedBefore;
     private int _sentBefore;
     private int _sentInPart;
+    private int _handedOver;
 
     public int Printed
     {
@@ -27,6 +28,9 @@ internal sealed class ProgressTracker(IProgress<PrintProgress>? listener, int to
     });
 
     public void SideSent() => Tell(p => p with { Sent = Math.Max(p.Sent, _sentBefore + ++_sentInPart) });
+
+    /// <summary>The printer answered to a whole document, or will not any more.</summary>
+    public void PartHandedOver() => Tell(p => p with { IsHandedOver = ++_handedOver >= parts });
 
     /// <param name="isSent">False while pages are still leaving: a job that waits for them is not waiting for the printer.</param>
     public void Read(JobReading reading, bool isSent) => Tell(p => p with

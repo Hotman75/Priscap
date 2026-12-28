@@ -1,0 +1,36 @@
+.number-field > div {
+  display: inline-flex;
+  align-items: center;
+  height: var(--height-small);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--field);
+}
+
+.number-field button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 100%;
+}
+
+.number-field button[data-hovered] {
+  background: var(--hover);
+}
+
+.number-field button[data-disabled] {
+  opacity: .45;
+  cursor: default;
+}
+
+.number-field input {
+  width: 44px;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: center;
+}

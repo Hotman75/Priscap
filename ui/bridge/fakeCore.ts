@@ -2,6 +2,7 @@ import iconUrl from '../../assets/app.svg?url';
 import { BridgeError } from './client';
 import type { AppSettings, Commands, Events } from './contract.generated';
 import { fakePrinters } from './fakePrinters';
+import { fakePrinting } from './fakePrinting';
 import type { Transport } from './transport';
 
 export type Handlers = { [N in keyof Commands]: (request: Commands[N]['request']) => Commands[N]['response'] };
@@ -16,8 +17,12 @@ export function fakeCore(initial: AppSettings = { theme: 'system', language: 'sy
 
   const send: Send = (name, data) => answer({ kind: 'event', name, data });
 
+  const address = new URLSearchParams(location.search);
+  const dropped = new Map<string, string>();
+
   const handlers: Handlers = {
-    ...fakePrinters(new URLSearchParams(location.search).get('printers'), send),
+    ...fakePrinters(address.get('printers'), send),
+    ...fakePrinting(address.get('print'), dropped, send),
     'app.info': () => ({ name: 'Printer app', version: '0.0.0', repositoryUrl: 'https://repository.example', iconUrl }),
     'app.reportFailure': ({ details }) => {
       console.warn(details);
@@ -42,6 +47,7 @@ export function fakeCore(initial: AppSettings = { theme: 'system', language: 'sy
         answer({ kind: 'response', id, ok: false, error: { code: error.code, parameters: error.parameters } });
       }
     },
+    sendFiles: (token, files) => void dropped.set(token, files[0]!.name),
     listen: (next) => void (receive = next),
   };
 }

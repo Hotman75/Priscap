@@ -1,8 +1,10 @@
 namespace PrinterApp.Printing.Rendering;
 
 /// <summary>Tells how far a document has been read, thus how far the printer took it.</summary>
-internal sealed class WatchedStream(Stream inner) : Stream
+/// <param name="took">Told how many bytes the printer took so far, each time it asks for more and at the end.</param>
+internal sealed class WatchedStream(Stream inner, Action<long> took) : Stream
 {
+    private long _count;
     private long _lastRead = Environment.TickCount64;
     private volatile bool _hasStarted, _isWhole;
 
@@ -33,13 +35,18 @@ internal sealed class WatchedStream(Stream inner) : Stream
     {
         // Asking for more means that the printer took what came before.
         Interlocked.Exchange(ref _lastRead, Environment.TickCount64);
+        took(_count);
         return Note(await inner.ReadAsync(buffer, cancellationToken));
     }
 
     public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
         ReadAsync(buffer.AsMemory(offset, count), cancellationToken).AsTask();
 
-    public override int Read(byte[] buffer, int offset, int count) => Note(inner.Read(buffer, offset, count));
+    public override int Read(byte[] buffer, int offset, int count)
+    {
+        took(_count);
+        return Note(inner.Read(buffer, offset, count));
+    }
 
     public override void Flush()
     {
@@ -54,8 +61,14 @@ internal sealed class WatchedStream(Stream inner) : Stream
     private int Note(int read)
     {
         Interlocked.Exchange(ref _lastRead, Environment.TickCount64);
-        if (read > 0) _hasStarted = true;
-        else _isWhole = true;
+        _count += read;
+        if (read > 0)
+        {
+            _hasStarted = true;
+            return read;
+        }
+        took(_count);
+        _isWhole = true;
         return read;
     }
 }

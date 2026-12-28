@@ -8,30 +8,31 @@ using PrinterApp.Raster;
 namespace PrinterApp.Printing.Rendering;
 
 /// <summary>Writes the file of one job.</summary>
-/// <param name="sideDone">Told after each side.</param>
-internal sealed class PartWriter(PrintSource source, PrintRecipe recipe, Action? sideDone = null)
+internal sealed class PartWriter(PrintSource source, PrintRecipe recipe)
 {
     private readonly SheetFormat _format = source.Plan.Format;
 
-    public void Write(PrintPart part, Stream output, CancellationToken cancellation)
+    /// <param name="sideDone">Told after each side.</param>
+    public void Write(PrintPart part, Stream output, Action sideDone, CancellationToken cancellation)
     {
         switch (recipe.Format)
         {
             case PrintFormat.PwgRaster:
                 var pwg = new PwgRasterWriter(output, part.Sides.Count);
-                WriteSides(part, pwg, back => pwg.BeginPage(PwgHeader(back)), cancellation);
+                WriteSides(part, pwg, back => pwg.BeginPage(PwgHeader(back)), sideDone, cancellation);
                 break;
             case PrintFormat.AppleRaster:
                 var urf = new UrfWriter(output, part.Sides.Count);
-                WriteSides(part, urf, _ => urf.BeginPage(UrfHeader()), cancellation);
+                WriteSides(part, urf, _ => urf.BeginPage(UrfHeader()), sideDone, cancellation);
                 break;
             default:
                 WriteJpeg(part, output, cancellation);
+                sideDone();
                 break;
         }
     }
 
-    private void WriteSides(PrintPart part, RasterWriter output, Action<PageTransform> begin, CancellationToken cancellation)
+    private void WriteSides(PrintPart part, RasterWriter output, Action<PageTransform> begin, Action sideDone, CancellationToken cancellation)
     {
         var sides = new SideWriter(source.Document, _format, recipe);
         for (var i = 0; i < part.Sides.Count; i++)
@@ -41,7 +42,7 @@ internal sealed class PartWriter(PrintSource source, PrintRecipe recipe, Action?
             begin(transform);
             sides.Write(output, part.Sides[i], transform, cancellation);
             output.EndPage();
-            sideDone?.Invoke();
+            sideDone();
         }
         output.Finish();
     }
@@ -51,7 +52,6 @@ internal sealed class PartWriter(PrintSource source, PrintRecipe recipe, Action?
         var pixels = recipe.Color.IsGray ? PixelFormat.Gray8 : PixelFormat.Rgb24;
         var image = SideRenderer.Draw(source.Document, _format, part.Sides[0]!, recipe.Resolution, pixels, cancellation);
         JpegEncoder.Encode(image, new(recipe.Resolution, Content: recipe.Settings.Paper.IsPhotographic ? JpegContent.Photo : JpegContent.Text), output);
-        sideDone?.Invoke();
     }
 
     private PwgPageHeader PwgHeader(PageTransform transform)

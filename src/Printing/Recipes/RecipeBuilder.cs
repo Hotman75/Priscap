@@ -27,7 +27,8 @@ public static class RecipeBuilder
             color = color with { Evidence = RecipeEvidence.Unverified };
 
         var sides = settings.Sides;
-        if (sides != Sides.OneSided && (format == PrintFormat.Jpeg || !Announces(CapabilityIds.PrintSides, Keyword(sides))))
+        // Photo paper is made to be printed on one side.
+        if (sides != Sides.OneSided && (format == PrintFormat.Jpeg || settings.Paper.IsPhotographic || !Announces(CapabilityIds.PrintSides, Keyword(sides))))
         {
             sides = Sides.OneSided;
             adapted.Add(PrintSetting.Sides);

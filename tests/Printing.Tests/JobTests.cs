@@ -11,6 +11,17 @@ public sealed class JobTests : PrintingTest
     private static readonly PrintSettings Gray = new() { Color = PrintColor.BlackAndWhite };
 
     [Fact]
+    public async Task A_side_is_not_said_sent_as_soon_as_it_is_drawn()
+    {
+        var ahead = 0;
+        // Each drawing starts before the previous side can have left in full.
+        using var document = new ColoredDocument(12) { Drawing = page => ahead = Math.Max(ahead, page - Progress[^1].Sent) };
+        await PrintAsync("printer", document, await RecipeAsync("printer", Gray));
+        Assert.InRange(ahead, 1, 12);
+        Assert.Equal(12, Progress[^1].Sent);
+    }
+
+    [Fact]
     public async Task Progress_never_goes_back_and_ends_complete()
     {
         using var document = new ColoredDocument(5);
@@ -18,6 +29,10 @@ public sealed class JobTests : PrintingTest
         Assert.Equal((PrintPhase.Sending, 0, 5, 0, 5), Tuple(Progress[0]));
         Assert.Equal((5, 5), (Progress[^1].Sent, Progress[^1].Printed));
         Assert.Contains(Progress, p => p.Phase == PrintPhase.Printing);
+        // Handed over only once everything has left, and never taken back.
+        Assert.All(Progress, p => Assert.True(!p.IsHandedOver || p.Sent == p.ToSend));
+        Assert.Equal(Progress.Select(p => p.IsHandedOver).Order(), Progress.Select(p => p.IsHandedOver));
+        Assert.True(Progress[^1].IsHandedOver);
         Assert.Equal(Progress.Select(p => p.Printed).Order(), Progress.Select(p => p.Printed));
         Assert.Equal(Progress.Select(p => p.Sent).Order(), Progress.Select(p => p.Sent));
     }
@@ -125,7 +140,9 @@ public sealed class JobTests : PrintingTest
     public async Task Settings_that_exclude_each_other_are_named()
     {
         using var client = Client("hp");
-        var recipe = await RecipeAsync("hp", new() { Paper = new(10000, 15000, "photographic-glossy"), Sides = Raster.Sides.TwoSidedLongEdge });
+        var recipe = await RecipeAsync("hp", new() { Paper = new(10000, 15000, "photographic-glossy") });
+        // A recipe avoids this by itself: here the question is what the printer answers.
+        recipe = recipe with { Settings = recipe.Settings with { Sides = Raster.Sides.TwoSidedLongEdge } };
         Assert.Contains(PrintSetting.Sides, (await new PrintSender(client, Fast).CheckAsync(recipe, Cancel)).Ignored);
     }
 

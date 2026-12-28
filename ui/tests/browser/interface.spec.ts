@@ -1,6 +1,14 @@
 import { expect, test } from '@playwright/test';
 import { expectAccessible, expectNothingCut } from './checks';
 
+/** Of the sections that are more than a placeholder. */
+const titles: Readonly<Record<string, string>> = {
+  Printer: 'HP Officejet 5740',
+  Imprimante: 'HP Officejet 5740',
+  Print: 'Drop a file to print',
+  Imprimer: 'Déposez un fichier à imprimer',
+};
+
 const tabs = { en: ['Print', 'Scan', 'Copy', 'Documents', 'Printer'], fr: ['Imprimer', 'Numériser', 'Photocopier', 'Documents', 'Imprimante'] };
 
 for (const colorScheme of ['light', 'dark'] as const) {
@@ -20,7 +28,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
           const tab = page.getByRole('navigation').getByRole('button', { name, exact: true });
           await tab.click();
           await expect(tab).toHaveAttribute('aria-current', 'page');
-          await expect(page.getByRole('heading', { level: 1 })).toContainText(name === 'Printer' || name === 'Imprimante' ? 'HP Officejet 5740' : name);
+          await expect(page.getByRole('heading', { level: 1 })).toContainText(titles[name] ?? name);
           await expectNothingCut(page);
           await expectAccessible(page);
         }

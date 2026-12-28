@@ -30,7 +30,7 @@ internal sealed class PrintJob(IppClient client, PrintTiming timing, ProgressTra
     public async Task<JobReading> RunAsync(PartWriter writer, PrintPart part, IppJobTicket ticket, PrintRecipe recipe, CancellationToken cancellation)
     {
         cancellation.ThrowIfCancellationRequested();
-        await using var content = new PartStream(writer, part, cancellation);
+        await using var content = new PartStream(writer, part, tracker.SideSent, cancellation);
         _content = content;
         try
         {
@@ -39,6 +39,7 @@ internal sealed class PrintJob(IppClient client, PrintTiming timing, ProgressTra
                 : await SendAtOnceAsync(ticket, content, recipe, cancellation);
             if (end is not null) return end;
             _isSent = true;
+            tracker.PartHandedOver();
             var last = await _follower.FollowAsync(_id!.Value, Tell, cancellation, _isDoubtful);
             if (last.Result is not null) return last.State is null ? _completedEarly ?? last : last;
             // The answer to the document was lost, and the job still waits for it.

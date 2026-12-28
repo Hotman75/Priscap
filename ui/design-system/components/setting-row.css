@@ -1,0 +1,65 @@
+.setting-row {
+  display: grid;
+  grid-template-columns: minmax(84px, max-content) minmax(0, 1fr);
+  gap: 0 var(--space-2);
+  align-items: center;
+  min-height: 43px;
+  padding-block: var(--space-1);
+}
+
+.setting-row + .setting-row {
+  border-top: 1px solid var(--line);
+}
+
+.setting-row > :first-child {
+  max-width: 150px;
+}
+
+.setting-row-value {
+  display: flex;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.setting-row input[type="text"] {
+  width: 100%;
+  height: var(--height-small);
+  padding: 0 var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: right;
+}
+
+.setting-row input[type="text"]:hover {
+  background: var(--hover);
+}
+
+.setting-row input[type="text"]::placeholder {
+  color: inherit;
+  opacity: 1;
+}
+
+.setting-row input[aria-invalid="true"] {
+  border-color: var(--blocked);
+}
+
+.setting-row input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  margin: 0 var(--space-2);
+}
+
+.setting-row-note {
+  grid-column: 1 / -1;
+  padding-bottom: var(--space-1);
+  color: var(--text-muted);
+  font-size: var(--size-note);
+}
+
+.setting-row-error {
+  color: var(--blocked);
+}

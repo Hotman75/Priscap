@@ -19,4 +19,8 @@ public enum PrintPhase
 /// <param name="Sent">Sides sent, out of <paramref name="ToSend"/>.</param>
 /// <param name="Printed">Sides that came out, as far as the printer says, out of <paramref name="ToPrint"/>.</param>
 /// <param name="Reasons">The words of the printer about the job.</param>
-public sealed record PrintProgress(PrintPhase Phase, int Sent, int ToSend, int Printed, int ToPrint, IReadOnlyList<string> Reasons);
+public sealed record PrintProgress(PrintPhase Phase, int Sent, int ToSend, int Printed, int ToPrint, IReadOnlyList<string> Reasons)
+{
+    /// <summary>The printer has all the documents and answered to the last one: it can finish alone.</summary>
+    public bool IsHandedOver { get; init; }
+}

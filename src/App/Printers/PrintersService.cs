@@ -163,6 +163,12 @@ public sealed class PrintersService : IDisposable
         printer.Id.ToString(), printer.Name, printer.Identity.Model, printer.Hosts.FirstOrDefault(),
         PrinterAbilities.Of(printer.Services, printer.Capabilities), _pictures.AddressOf(printer.Id), _monitor.HealthOf(printer.Id));
 
+    internal RegisteredPrinter Find(string id) => Get(id);
+
+    /// <summary>The printer, after making sure that the device at its address is the right one.</summary>
+    internal async Task<RegisteredPrinter> RecognizeAsync(string id, CancellationToken cancellationToken) =>
+        await _monitor.RecognizeAsync(Get(id).Id, cancellationToken) ?? throw new BridgeException(BridgeErrorCodes.NoAnswer);
+
     private RegisteredPrinter Get(string id) =>
         Guid.TryParse(id, out var known) && _registry.Find(known) is { } printer ? printer : throw new BridgeException(BridgeErrorCodes.PrinterGone);
 

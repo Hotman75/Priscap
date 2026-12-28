@@ -17,8 +17,16 @@
   background: transparent;
 }
 
+.progress progress[value] {
+  background: var(--sunken);
+}
+
+.progress progress::-webkit-progress-value {
+  background: var(--accent);
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  .progress progress {
+  .progress progress:not([value]) {
     animation: back-and-forth 1.6s ease-in-out infinite alternate;
   }
 
@@ -38,5 +46,13 @@
     border: 1px solid CanvasText;
     background: linear-gradient(Highlight, Highlight) 30% 0 / 35% 100% no-repeat Canvas;
     forced-color-adjust: none;
+  }
+
+  .progress progress[value] {
+    background: Canvas;
+  }
+
+  .progress progress::-webkit-progress-value {
+    background: Highlight;
   }
 }

@@ -1,4 +1,6 @@
+using PrinterApp.App.Documents;
 using PrinterApp.App.Printers;
+using PrinterApp.App.Printing;
 using PrinterApp.App.Settings;
 using PrinterApp.Bridge.Content;
 using PrinterApp.Bridge.Contract;
@@ -23,14 +25,20 @@ public sealed class AppHost : IDisposable
 
     public PrintersService Printers { get; }
 
+    public DocumentsService Documents { get; }
+
+    public PrintService Printing { get; }
+
     public ContentStore Content { get; } = new();
 
-    public AppHost(DataFolder folder, LocalJournal journal, ContentItem icon, DeviceNetwork network)
+    public AppHost(DataFolder folder, LocalJournal journal, ContentItem icon, DeviceNetwork network, IFilePicker files)
     {
         _icon = icon;
         Journal = journal;
         Settings = new SettingsService(folder, journal.Failure);
         Printers = new PrintersService(folder, Content, network, journal.Failure);
+        Documents = new DocumentsService(files);
+        Printing = new PrintService(Printers, Documents.Shelf, Content, journal.Failure);
     }
 
     /// <summary>Starts answering the interface behind this transport.</summary>
@@ -51,17 +59,25 @@ public sealed class AppHost : IDisposable
         });
         Settings.Changed += settings => bridge.Publish(BridgeContract.SettingsChanged, settings);
         PrinterCommands.Attach(bridge, Printers);
+        DocumentCommands.Attach(bridge, Documents);
+        PrintCommands.Attach(bridge, Printing);
         bridge.Start();
         _bridge = bridge;
         Journal.Information($"Started, version {product.Version}");
     }
 
-    /// <summary>To call when the interface loads again: its previous commands are abandoned.</summary>
-    public void InterfaceRestarted() => _bridge?.CancelAll();
+    /// <summary>To call when the interface loads again: its previous commands are abandoned. A print goes on.</summary>
+    public void InterfaceRestarted()
+    {
+        _bridge?.CancelAll();
+        Documents.CloseAll();
+    }
 
     public void Dispose()
     {
         _bridge?.Dispose();
+        Printing.Dispose();
+        Documents.Dispose();
         Printers.Dispose();
     }
 }

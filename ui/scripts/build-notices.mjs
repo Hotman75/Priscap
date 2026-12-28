@@ -36,6 +36,23 @@ parts.push({
   name: 'SharpSnmpLib', version: snmp, license: 'MIT', // the package holds no license file
   text: mit.replace(/^Copyright.*$/m, 'Copyright (c) 2008-2024 Malcolm Crowe, Lex Li, and other contributors.'),
 });
+const version = (id) => props.match(new RegExp(`"${id.replaceAll('.', '\\.')}" Version="([^"]+)"`))[1];
+const skia = version('SkiaSharp');
+const skiaNative = join(nuget, 'skiasharp.nativeassets.win32', skia);
+parts.push({
+  name: 'SkiaSharp and Skia', version: skia, license: 'MIT and BSD-3-Clause',
+  text: `${await text(join(skiaNative, 'LICENSE.txt'))}\n\n${await text(join(skiaNative, 'THIRD-PARTY-NOTICES.txt'))}`,
+});
+const pdfium = new URL('packaging/licenses/pdfium/', root); // the package holds no license file
+const inside = (await readdir(pdfium)).sort((a, b) => (b === 'pdfium.txt') - (a === 'pdfium.txt') || a.localeCompare(b, 'en'));
+parts.push({
+  name: 'PDFium, built by Benoît Blanchon', version: version('bblanchon.PDFium.Win32'), license: 'Apache-2.0 and others',
+  text: (await Promise.all(inside.map(async (f) => {
+    const license = await text(new URL(f, pdfium));
+    if (!license) throw new Error(`${f} is empty.`);
+    return `=== ${f.replace('.txt', '')} ===\n\n${license}`;
+  }))).join('\n\n'),
+});
 parts.push({
   name: 'IBM Plex Sans', license: 'OFL-1.1',
   text: await text(new URL('design-system/fonts/ibm-plex-sans-LICENSE.txt', ui)),

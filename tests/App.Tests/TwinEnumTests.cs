@@ -1,0 +1,33 @@
+using PrinterApp.Bridge.Contract;
+using PrinterApp.Layout;
+using PrinterApp.Printing.Jobs;
+using PrinterApp.Printing.Recipes;
+using PrinterApp.Printing.Settings;
+using PrinterApp.Raster;
+
+namespace PrinterApp.App.Tests;
+
+/// <summary>Values cross between the core and the contract by their name.</summary>
+public sealed class TwinEnumTests
+{
+    [Fact]
+    public void Each_value_of_the_core_exists_in_the_contract()
+    {
+        Same<PrintColor, ColorChoice>();
+        Same<Sides, SidesChoice>();
+        Same<PrintQuality, QualityChoice>();
+        Same<PageOrientation, OrientationChoice>();
+        Same<PageScaling, ScalingChoice>();
+        Same<PrintSetting, PrintSettingKind>();
+        Same<JobCause, JobCauseKind>();
+        Assert.Subset(Names<PrintStage>(), Names<PrintPhase>());
+        Assert.Subset(Names<PrintStage>(), Names<PrintResult>());
+        Assert.Subset(Names<PrintFailure>(), Names<PrintError>());
+        Same<RecipeEvidence, ProofLevel>();
+    }
+
+    private static void Same<TCore, TContract>() where TCore : struct, Enum where TContract : struct, Enum =>
+        Assert.Equal(Names<TCore>(), Names<TContract>());
+
+    private static HashSet<string> Names<T>() where T : struct, Enum => [.. Enum.GetNames<T>()];
+}

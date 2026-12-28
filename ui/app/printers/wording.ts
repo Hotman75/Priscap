@@ -47,6 +47,7 @@ function textsOf({ kind, severity, subjects }: HealthCause, { trays }: PrinterHe
     if (isPhotoTray) return ['cause.photoTrayEmpty', 'cause.photoTrayEmpty.do'];
     if (trays.length > 1) return ['cause.otherTrayEmpty', 'cause.otherTrayEmpty.do'];
   }
+  if (kind === 'partWorn' && severity === 'blocking') return ['cause.partWornOut', 'cause.partWornOut.do'];
   return [`cause.${kind}`, `cause.${kind}.do`];
 }
 
@@ -64,6 +65,10 @@ export function describeCause(cause: HealthCause, health: PrinterHealth, t: Tran
   // Those titles end with a colon, for the names to follow.
   return { title: names.length > 0 ? `${t(title)} ${names.join(', ')}.` : t(title).replace(/\s*:$/, '.'), text };
 }
+
+/** What stands in the way of a print. A tray that is empty matters here, even if another one has paper. */
+export const describeObstacle = (cause: HealthCause, health: PrinterHealth, t: Translate): Wording =>
+  describeCause(cause.kind === 'paperEmpty' ? { ...cause, severity: 'blocking' } : cause, health, t);
 
 /** The big sentence of the home screen, and what to do. */
 export function describePrinter({ name, health }: PrinterCard, t: Translate): Wording {

@@ -1,0 +1,157 @@
+using PrinterApp.App.Documents;
+using PrinterApp.App.Printers;
+using PrinterApp.Bridge.Content;
+using PrinterApp.Bridge.Contract;
+using PrinterApp.Bridge.Messaging;
+using PrinterApp.Devices;
+using PrinterApp.Devices.Capabilities;
+using PrinterApp.Devices.Registry;
+using PrinterApp.Devices.Status;
+using PrinterApp.Ipp.Client;
+using PrinterApp.Printing.Jobs;
+using PrinterApp.Printing.Settings;
+
+namespace PrinterApp.App.Printing;
+
+/// <summary>Everything between an open document and the last page out of the printer.</summary>
+public sealed class PrintService : IDisposable
+{
+    private readonly PrintersService _printers;
+    private readonly DocumentShelf _shelf;
+    private readonly PreviewPublisher _previews;
+    private readonly PrintRunner _runner;
+    private readonly PrintTiming? _timing;
+
+    internal PrintService(PrintersService printers, DocumentShelf shelf, ContentStore content, Action<Exception> report, PrintTiming? timing = null)
+    {
+        _printers = printers;
+        _shelf = shelf;
+        _previews = new(content, shelf);
+        _runner = new(report);
+        _timing = timing;
+    }
+
+    internal event Action<PrintActivity>? Changed
+    {
+        add => _runner.Changed += value;
+        remove => _runner.Changed -= value;
+    }
+
+    internal PrintActivity Current => _runner.Current;
+
+    /// <summary>Asks the printer what it can do when nothing is known yet.</summary>
+    internal async Task<PrintOffer> OfferAsync(string printerId, CancellationToken cancellationToken)
+    {
+        if (_printers.Find(printerId).Capabilities[CapabilityIds.PrintFormats] is null) await _printers.ExamineAsync(printerId, cancellationToken);
+        return PrintOffers.Of(Known(_printers.Find(printerId)));
+    }
+
+    internal Task<PrintPreview> PreviewAsync(PrintRequest request, CancellationToken cancellationToken)
+    {
+        var turn = _previews.TakeTurn();
+        return Task.Run(() => Preview(request, turn, cancellationToken), cancellationToken);
+    }
+
+    private PrintPreview Preview(PrintRequest request, long turn, CancellationToken cancellationToken)
+    {
+        using var loan = _shelf.Borrow(request.DocumentId);
+        var print = PrintPlanner.Plan(loan.Document, request.Choices, Known(_printers.Find(request.PrinterId)), cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        var paper = print.Recipe.Settings.Paper;
+        return new PrintPreview(
+            paper.Width / 100.0, paper.Height / 100.0,
+            _previews.Publish(request.DocumentId, turn, print),
+            print.PageCount,
+            [.. print.Recipe.Adapted.Select(s => HealthReport.Same<PrintSettingKind>(s))],
+            HealthReport.Same<ProofLevel>(print.Recipe.Color.Evidence));
+    }
+
+    /// <summary>Only the preparation can be cancelled: once started, the print has its own command for that.</summary>
+    internal async Task<PrintAnswer> StartAsync(PrintOrder order, CancellationToken cancellationToken)
+    {
+        using var reservation = _runner.Reserve();
+        var request = order.Print;
+        var printer = await _printers.RecognizeAsync(request.PrinterId, cancellationToken);
+        var task = await Task.Run(() => Prepare(request, printer, cancellationToken), cancellationToken);
+        try
+        {
+            if (!order.IgnoresWarnings && await WarningsAsync(task, printer, cancellationToken) is { } warnings)
+            {
+                task.Dispose();
+                return warnings;
+            }
+            cancellationToken.ThrowIfCancellationRequested();
+            _runner.Start(task, request.PrinterId, printer.Name);
+            return new(true, null, []);
+        }
+        catch
+        {
+            task.Dispose();
+            throw;
+        }
+    }
+
+    internal void Cancel() => _runner.Cancel();
+
+    internal void Dismiss() => _runner.Dismiss();
+
+    public void Dispose()
+    {
+        _runner.Dispose();
+        _previews.Dispose();
+    }
+
+    private PrintTask Prepare(PrintRequest request, RegisteredPrinter printer, CancellationToken cancellationToken)
+    {
+        var address = printer.Hosts.FirstOrDefault() is { } host ? ServiceAddresses.Ipp(host, printer.Services) : null;
+        if (address is null) throw new BridgeException(BridgeErrorCodes.NoPrintFormat);
+        var loan = _shelf.Borrow(request.DocumentId);
+        try
+        {
+            return new(loan, new IppClient(address), PrintPlanner.Plan(loan.Document, request.Choices, Known(printer), cancellationToken), _timing);
+        }
+        catch
+        {
+            loan.Dispose();
+            throw;
+        }
+    }
+
+    /// <returns>Null when nothing stands in the way.</returns>
+    private static async Task<PrintAnswer?> WarningsAsync(PrintTask task, RegisteredPrinter printer, CancellationToken cancellationToken)
+    {
+        var status = await PrinterStatusReader.For(printer.Hosts.First(), printer.Services).ReadAsync(cancellationToken);
+        var readiness = PrintReadiness.Of(status, task.Recipe.Settings.Paper);
+        if (!readiness.IsReachable) throw new BridgeException(BridgeErrorCodes.NoAnswer);
+        try
+        {
+            var check = await task.CheckAsync(cancellationToken);
+            return readiness.IsReady && check.Ignored.Count == 0 ? null : Answer(check.Ignored);
+        }
+        catch (PrintException ex) when (!readiness.IsReady && ex.Error is not (PrintError.Unreachable or PrintError.ContactLost))
+        {
+            // The printer refuses because of what it already complains of, which says better what to do.
+            return Answer([]);
+        }
+        catch (PrintException ex)
+        {
+            throw new BridgeException(ex.Error switch
+            {
+                PrintError.Unreachable or PrintError.ContactLost => BridgeErrorCodes.NoAnswer,
+                PrintError.FormatRefused => BridgeErrorCodes.NoPrintFormat,
+                PrintError.Busy => BridgeErrorCodes.PrinterBusy,
+                PrintError.NotAccepting => BridgeErrorCodes.PrinterNotAccepting,
+                PrintError.NotAllowed => BridgeErrorCodes.PrintNotAllowed,
+                PrintError.SettingsRefused => BridgeErrorCodes.PrintSettingsRefused,
+                _ => BridgeErrorCodes.PrintRefused,
+            }, inner: ex);
+        }
+
+        PrintAnswer Answer(IEnumerable<PrintSetting> ignored) => new(
+            false,
+            readiness.IsReady ? null : HealthReport.Of(status with { Conditions = readiness.Obstacles }),
+            [.. ignored.Select(s => HealthReport.Same<PrintSettingKind>(s))]);
+    }
+
+    private static CapabilitySet Known(RegisteredPrinter printer) => ModelTrials.Complete(printer.Capabilities, printer.Identity.Model);
+}

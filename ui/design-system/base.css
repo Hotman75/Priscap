@@ -89,3 +89,8 @@ button {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* What React Aria would add by itself: a finger held on a button still scrolls the page. */
+[data-react-aria-pressable] {
+  touch-action: pan-x pan-y pinch-zoom;
+}

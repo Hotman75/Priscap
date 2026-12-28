@@ -30,6 +30,8 @@ export interface Bridge {
     request: Commands[N]['request'],
     signal?: AbortSignal,
   ): Promise<Commands[N]['response']>;
+  /** Hands over dropped files. @returns what to call `documents.openDropped` with. */
+  handOver(files: readonly File[]): string;
   /** @returns a function that stops listening. */
   on<N extends keyof Events>(name: N, listener: (data: Events[N]) => void): () => void;
 }
@@ -69,6 +71,16 @@ export function createBridge(transport: Transport, firstId = randomStart()): Bri
         signal?.addEventListener('abort', cancel, { once: true });
         transport.send({ kind: 'request', id, name, data: request });
       });
+    },
+    handOver(files) {
+      const token = crypto.randomUUID();
+      try {
+        transport.sendFiles(token, files);
+      } catch {
+        // The web view refuses a file that has no place on the disk.
+        throw new BridgeError('error.documentNotOnDisk');
+      }
+      return token;
     },
     on(name, listener) {
       const set = listeners.get(name) ?? new Set();

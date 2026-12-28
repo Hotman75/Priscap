@@ -30,8 +30,22 @@ test('every cause of trouble says what happens and what to do', () => {
   expect(Object.keys(en)).toEqual(expect.arrayContaining(kinds.flatMap((kind) => [`cause.${kind}`, `cause.${kind}.do`])));
 });
 
+test.each([
+  ['JobCauseKind', 'job.'],
+  ['PrintFailure', 'printFailure.'],
+  ['PrintStage', 'print.run.'],
+  ['ProofLevel', 'print.proof.'],
+  ['PrintSettingKind', 'print.setting.'],
+])('every %s has a text', (type, prefix) => {
+  const contract = readFileSync('bridge/contract.generated.ts', 'utf8');
+  const line = contract.split('\n').find((text) => text.startsWith(`export type ${type} `));
+  const values = [...(line ?? '').matchAll(/'([^']+)'/g)].map((match) => match[1]);
+  expect(values.length).toBeGreaterThan(3);
+  expect(Object.keys(en)).toEqual(expect.arrayContaining(values.map((value) => prefix + value)));
+});
+
 test('French punctuation never starts a line', () => {
-  for (const [key, text] of Object.entries(fr)) expect(text, key).not.toMatch(/ [:;?!»]|«(?! )|'/);
+  for (const [key, text] of Object.entries(fr)) expect(text, key).not.toMatch(/ [:;?!»]|«(?!\u00a0)|'/);
 });
 
 test('the language follows Windows unless one is chosen', () => {
