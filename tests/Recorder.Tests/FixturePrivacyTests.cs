@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Text.Json;
 using PrinterApp.Recorder.Privacy;
 using PrinterApp.Recorder.Usage;
@@ -28,12 +29,31 @@ public sealed class FixturePrivacyTests
                 ".json" => JsonFields(content),
                 _ => [],
             });
-            if (Path.GetExtension(file) != ".ipp") texts.Add(ByteText.FromBytes(content));
+            // The pictures are drawn by the tests, and their compressed bytes look like anything.
+            if (Path.GetExtension(file) is not (".ipp" or ".png")) texts.Add(ByteText.FromBytes(content));
             texts.Add(Path.GetFileName(file));
         }
         Assert.NotEmpty(texts);
         Assert.NotEmpty(fields);
         Assert.Empty(PrivacyCheck.Find(texts, fields, PrivateFinder.Models(fields), FictitiousShape.Is));
+    }
+
+    /// <summary>A picture may carry the name of a person or a place next to its pixels.</summary>
+    [Fact]
+    public void The_pictures_hold_only_pixels()
+    {
+        Assert.NotEmpty(Files("*.png"));
+        foreach (var file in Files("*.png"))
+            Assert.All(PngParts(File.ReadAllBytes(file)), part => Assert.Contains(part, new[] { "IHDR", "PLTE", "tRNS", "pHYs", "sRGB", "gAMA", "sBIT", "iCCP", "IDAT", "IEND" }));
+    }
+
+    private static IEnumerable<string> PngParts(byte[] content)
+    {
+        for (var at = 8; at < content.Length;)
+        {
+            yield return ByteText.FromBytes(content.AsSpan(at + 4, 4).ToArray());
+            at += 12 + BinaryPrimitives.ReadInt32BigEndian(content.AsSpan(at));
+        }
     }
 
     /// <summary>Otherwise a new recording of the same printer would be refused.</summary>

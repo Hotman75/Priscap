@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using PrinterApp.Editing.Inspection;
 using PrinterApp.Editing.Pages;
 
 namespace PrinterApp.Editing;
@@ -34,6 +35,16 @@ public static class PageTools
     /// <param name="slant">In degrees, clockwise. It replaces the former one: 0 leaves the page as it came.</param>
     public static void Straighten(this WorkingDocument document, IReadOnlySet<int> pages, double slant) =>
         document.Change(EditKind.Straighten, pages, g => g with { Slant = slant });
+
+    /// <summary>
+    /// Straightens the pages, and cuts the photos out, as <see cref="PageInspector"/> found. A page that was changed
+    /// since it was added is left alone: what its reader did comes first.
+    /// </summary>
+    /// <param name="findings">By the identifiers of the pages, each looked at as it was added.</param>
+    public static void Tidy(this WorkingDocument document, IReadOnlyDictionary<int, PageFindings> findings) => document.Edit(EditKind.Tidy, all =>
+        [.. all.Select(p => p.Geometry == PageGeometry.AsIs && findings.TryGetValue(p.Id, out var found) ? p with { Geometry = Follow(found) } : p)]);
+
+    private static PageGeometry Follow(PageFindings found) => new() { Slant = found.Slant, Crop = found.IsPicture ? found.Content : null };
 
     private static void Change(this WorkingDocument document, EditKind kind, IReadOnlySet<int> pages, Func<PageGeometry, PageGeometry> change) =>
         document.Edit(kind, all => [.. all.Select(p => pages.Contains(p.Id) ? p with { Geometry = change(p.Geometry) } : p)]);

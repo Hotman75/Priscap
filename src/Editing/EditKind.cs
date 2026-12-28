@@ -9,4 +9,7 @@ public enum EditKind
     Delete,
     Crop,
     Straighten,
+
+    /// <summary>Straightened and cropped as a look at the pages proposed.</summary>
+    Tidy,
 }
