@@ -7,15 +7,19 @@ namespace PrinterApp.Layout;
 /// <summary>Draws a side of a sheet, for the preview, the printer and the export alike: only the resolution differs.</summary>
 public static class SideRenderer
 {
+    /// <summary>In lines. A picture cut by the edge of a band is smoothed differently there: most often, this keeps the cut out of it.</summary>
+    private const int Overlap = 8;
+
     /// <summary>The whole side.</summary>
     public static PixelImage Draw(IOpenDocument document, SheetFormat format, SheetSide side, double dotsPerInch, PixelFormat pixels, CancellationToken cancellation = default)
     {
         ArgumentNullException.ThrowIfNull(format);
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(side);
         CheckResolution(dotsPerInch);
-        cancellation.ThrowIfCancellationRequested();
         var (width, height) = format.PixelsAt(dotsPerInch);
         var image = PixelImage.Create(width, height, pixels);
-        DrawBand(document, side, dotsPerInch, image, 0, cancellation);
+        DrawLines(document, side, dotsPerInch, image, 0, cancellation);
         return image;
     }
 
@@ -28,6 +32,13 @@ public static class SideRenderer
         ArgumentNullException.ThrowIfNull(target);
         CheckResolution(dotsPerInch);
         ArgumentOutOfRangeException.ThrowIfNegative(firstLine);
+        var wide = PixelImage.Create(target.Width, target.Height + 2 * Overlap, target.Format);
+        DrawLines(document, side, dotsPerInch, wide, firstLine - Overlap, cancellation);
+        wide.Pixels.Span.Slice(Overlap * target.BytesPerLine, target.Pixels.Length).CopyTo(target.Pixels.Span);
+    }
+
+    private static void DrawLines(IOpenDocument document, SheetSide side, double dotsPerInch, PixelImage target, int firstLine, CancellationToken cancellation)
+    {
         cancellation.ThrowIfCancellationRequested();
         target.Pixels.Span.Fill(255);
         var scale = dotsPerInch / SheetFormat.PointsPerInch;

@@ -50,7 +50,7 @@ internal sealed class PartWriter(PrintSource source, PrintRecipe recipe)
     private void WriteJpeg(PrintPart part, Stream output, CancellationToken cancellation)
     {
         var pixels = recipe.Color.IsGray ? PixelFormat.Gray8 : PixelFormat.Rgb24;
-        var image = SideRenderer.Draw(source.Document, _format, part.Sides[0]!, recipe.Resolution, pixels, cancellation);
+        var image = new SideDrawer(source.Document, _format, part.Sides[0]!, recipe.InkSaving).Draw(recipe.Resolution, pixels, cancellation);
         JpegEncoder.Encode(image, new(recipe.Resolution, Content: recipe.Settings.Paper.IsPhotographic ? JpegContent.Photo : JpegContent.Text), output);
     }
 

@@ -1,3 +1,4 @@
+using PrinterApp.Imaging.Ink;
 using PrinterApp.Printing.Settings;
 using PrinterApp.Raster;
 
@@ -19,6 +20,9 @@ public sealed record PrintRecipe(
 {
     /// <summary>What may be named in a request: a printer refuses attributes it does not know.</summary>
     public required AnnouncedAttributes Announced { get; init; }
+
+    /// <summary>A photo keeps all its ink, and so does whatever is printed on glossy paper.</summary>
+    public InkSaving InkSaving => Settings.Paper.IsForPictures ? InkSaving.None : Settings.InkSaving;
 
     /// <summary>The most copies the printer makes itself. 1 when it makes none.</summary>
     public int MostCopies { get; init; } = 1;

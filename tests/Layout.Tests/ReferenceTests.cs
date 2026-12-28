@@ -1,6 +1,7 @@
 using PrinterApp.Documents;
 using PrinterApp.Documents.Tests.Tools;
 using PrinterApp.Imaging;
+using PrinterApp.Imaging.Ink;
 using PrinterApp.Tests;
 
 namespace PrinterApp.Layout.Tests;
@@ -67,6 +68,40 @@ public class ReferenceTests
         // The smoothing of a curve cut by the edge of a band may round one level differently, which nobody can see.
         var worst = whole.Pixels.ToArray().Zip(joined.Pixels.ToArray(), (a, b) => Math.Abs(a - b)).Max();
         Assert.InRange(worst, 0, 1);
+    }
+
+    [Theory]
+    [InlineData("pictures.pdf")]
+    [InlineData("transparency.pdf")]
+    public void With_less_ink_too_bands_give_the_same_drawing(string file)
+    {
+        var cancellation = TestContext.Current.CancellationToken;
+        using var document = DocumentOpener.Open(Path.Combine(SourceTree.Root, "tests", "Fixtures", "documents", file), null, cancellation);
+        var side = LayoutPlanner.Plan([0], document.GetPageSize, new() { Sheet = A4 }, cancellation).Sides.First();
+        var usual = SideRenderer.Draw(document, A4, side, 100, PixelFormat.Rgb24, cancellation);
+        var whole = new SideDrawer(document, A4, side, InkSaving.Balanced).Draw(100, PixelFormat.Rgb24, cancellation);
+        Assert.InRange(InkMeter.Measure(whole), 0, InkMeter.Measure(usual) * 0.95);
+
+        var banded = new SideDrawer(document, A4, side, InkSaving.Balanced);
+        for (var line = 0; line < whole.Height; line += 97)
+        {
+            var band = PixelImage.Create(whole.Width, Math.Min(97, whole.Height - line), PixelFormat.Rgb24);
+            banded.DrawBand(100, band, line, cancellation);
+            var expected = whole.Pixels.Slice(line * whole.BytesPerLine, band.Pixels.Length).ToArray();
+            // A few pixels on the edge of a turned picture may fall on either side.
+            Assert.InRange(expected.Zip(band.Pixels.ToArray(), (a, b) => Math.Abs(a - b)).Count(gap => gap > 2), 0, expected.Length / 100);
+        }
+    }
+
+    [Fact]
+    public void Without_saving_nothing_changes()
+    {
+        var cancellation = TestContext.Current.CancellationToken;
+        var document = MarkedDocument.Same(1, MarkedDocument.A4);
+        var side = LayoutPlanner.Plan([0], document.GetPageSize, new() { Sheet = A4 }, cancellation).Sides.First();
+        Assert.Equal(
+            SideRenderer.Draw(document, A4, side, 50, PixelFormat.Rgb24, cancellation).Pixels.ToArray(),
+            new SideDrawer(document, A4, side, InkSaving.None).Draw(50, PixelFormat.Rgb24, cancellation).Pixels.ToArray());
     }
 
     private static PixelImage SideBySide(MarkedDocument document, LayoutSettings settings)

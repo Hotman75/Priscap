@@ -13,6 +13,7 @@ internal sealed class SideWriter(IOpenDocument document, SheetFormat format, Pri
 
     private readonly (int Width, int Height) _size = format.PixelsAt(recipe.Resolution);
     private PixelImage? _band;
+    private (SheetSide Side, SideDrawer Drawer)? _last;
     private byte[] _expanded = [];
 
     public void Write(RasterWriter output, SheetSide? side, PageTransform transform, CancellationToken cancellation)
@@ -38,8 +39,14 @@ internal sealed class SideWriter(IOpenDocument document, SheetFormat format, Pri
 
     private void Draw(SheetSide? side, PixelImage band, int firstLine, CancellationToken cancellation)
     {
-        if (side is null) band.Pixels.Span.Fill(255);
-        else SideRenderer.DrawBand(document, side, recipe.Resolution, band, firstLine, cancellation);
+        if (side is null)
+        {
+            band.Pixels.Span.Fill(255);
+            return;
+        }
+        // The bands of a side, and its copies in a row, share what was learned about it.
+        if (_last is not { } last || !ReferenceEquals(last.Side, side)) _last = last = (side, new(document, format, side, recipe.InkSaving));
+        last.Drawer.DrawBand(recipe.Resolution, band, firstLine, cancellation);
     }
 
     private static void Turn(PixelImage band, PageTransform transform)

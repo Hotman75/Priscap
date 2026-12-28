@@ -19,6 +19,9 @@ public sealed record PaperChoice(int Width, int Height, string Type)
 
     public bool IsPhotographic => Type.StartsWith("photographic", StringComparison.Ordinal);
 
+    /// <summary>Also true for the glossy papers that makers name their own way, such as "com.hp.brochure-glossy".</summary>
+    public bool IsForPictures => Type.Contains("photo", StringComparison.OrdinalIgnoreCase) || Type.Contains("gloss", StringComparison.OrdinalIgnoreCase);
+
     public SheetFormat Format => Margins is { } m
         ? SheetFormat.FromHundredthsOfMillimeter(Width, Height, m.Left, m.Top, m.Right, m.Bottom)
         : SheetFormat.FromHundredthsOfMillimeter(Width, Height);

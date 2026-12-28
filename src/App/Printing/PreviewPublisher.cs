@@ -3,6 +3,7 @@ using PrinterApp.Bridge.Content;
 using PrinterApp.Bridge.Contract;
 using PrinterApp.Bridge.Messaging;
 using PrinterApp.Imaging;
+using PrinterApp.Imaging.Ink;
 using PrinterApp.Layout;
 
 namespace PrinterApp.App.Printing;
@@ -52,7 +53,7 @@ internal sealed class PreviewPublisher : IDisposable
 
         string Address(SheetSide side)
         {
-            var address = _content.Publish(new("image/jpeg", () => Draw(documentId, turn, format, side, pixels)));
+            var address = _content.Publish(new("image/jpeg", () => Draw(documentId, turn, format, side, pixels, print.Recipe.InkSaving)));
             addresses.Add(address);
             return address;
         }
@@ -80,7 +81,7 @@ internal sealed class PreviewPublisher : IDisposable
         dropped?.Addresses.ForEach(address => _content.Withdraw(address));
     }
 
-    private MemoryStream Draw(string documentId, long turn, SheetFormat format, SheetSide side, PixelFormat pixels)
+    private MemoryStream Draw(string documentId, long turn, SheetFormat format, SheetSide side, PixelFormat pixels, InkSaving saving)
     {
         _drawing.Wait();
         try
@@ -89,7 +90,7 @@ internal sealed class PreviewPublisher : IDisposable
             if (!IsCurrent(documentId, turn)) throw new BridgeException(BridgeErrorCodes.Canceled);
             using var loan = _shelf.Borrow(documentId);
             var resolution = Math.Min(MostDotsPerInch, LongestSide * SheetFormat.PointsPerInch / Math.Max(format.Width, format.Height));
-            var image = SideRenderer.Draw(loan.Document, format, side, resolution, pixels);
+            var image = new SideDrawer(loan.Document, format, side, saving).Draw(resolution, pixels);
             var picture = new MemoryStream();
             JpegEncoder.Encode(image, new((int)Math.Round(resolution), JpegQuality), picture);
             picture.Position = 0;

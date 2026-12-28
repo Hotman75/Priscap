@@ -1,3 +1,4 @@
+using PrinterApp.Imaging.Ink;
 using PrinterApp.Raster;
 
 namespace PrinterApp.Printing.Settings;
@@ -12,6 +13,9 @@ public sealed record PrintSettings
     public Sides Sides { get; init; }
 
     public PrintQuality Quality { get; init; } = PrintQuality.Normal;
+
+    /// <summary>Never applied on photo paper: see the recipe.</summary>
+    public InkSaving InkSaving { get; init; }
 
     public int Copies { get; init; } = 1;
 

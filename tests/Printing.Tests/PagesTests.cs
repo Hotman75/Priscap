@@ -1,8 +1,10 @@
-using SkiaSharp;
+using PrinterApp.Imaging;
+using PrinterApp.Imaging.Ink;
 using PrinterApp.Printing.Jobs;
 using PrinterApp.Printing.Recipes;
 using PrinterApp.Printing.Settings;
 using PrinterApp.Raster;
+using SkiaSharp;
 
 namespace PrinterApp.Printing.Tests;
 
@@ -53,6 +55,31 @@ public sealed class PagesTests : PrintingTest
         Assert.True(pages[0].Pixels.Span.SequenceEqual(Drawn(document, recipe, 0)));
         Assert.True(pages[1].Pixels.Span.SequenceEqual(HalfTurn(Drawn(document, recipe, 1), color == PrintColor.Color ? 3 : 1)));
     }
+
+    [Theory]
+    [InlineData(PaperChoice.Plain, PrintColor.Color, true)]
+    [InlineData(PaperChoice.Plain, PrintColor.BlackAndWhite, true)]
+    [InlineData("photographic-glossy", PrintColor.Color, false)]
+    [InlineData("photographic-glossy", PrintColor.BlackAndWhite, false)]
+    public async Task Ink_is_saved_on_plain_paper_and_never_on_a_photo(string type, PrintColor color, bool isSaved)
+    {
+        using var document = new ColoredDocument(1);
+        var recipe = await RecipeAsync("printer", new() { Color = color, Paper = PaperChoice.A4 with { Type = type }, InkSaving = InkSaving.Balanced });
+        await PrintAsync("printer", document, recipe);
+        var received = Assert.Single(Received("printer"));
+        var format = color == PrintColor.Color ? PixelFormat.Rgb24 : PixelFormat.Gray8;
+        var printed = received.Format == "image/jpeg" ? InkMeter.Measure(Decoded(received.Data)) : Ink(Assert.Single(received.ReadPages()).Pixels.ToArray(), format);
+        var share = printed / Ink(Drawn(document, recipe, 0), format);
+        if (isSaved) Assert.InRange(share, 0.2, 0.9);
+        else Assert.Equal(1, share, 0.02);
+    }
+
+    [Theory]
+    [InlineData("com.hp.brochure-glossy", true)]
+    [InlineData("photographic-matte", true)]
+    [InlineData("stationery-recycled", false)]
+    public void Glossy_papers_of_a_maker_are_for_pictures(string type, bool expected) =>
+        Assert.Equal(expected, (PaperChoice.A4 with { Type = type }).IsForPictures);
 
     [Fact]
     public async Task Photo_paper_is_printed_on_one_side_and_says_so()
@@ -145,6 +172,17 @@ public sealed class PagesTests : PrintingTest
             wrong += Math.Abs(red - other[i * channels]);
         }
         Assert.True(own * 4 < wrong, $"{own} against {wrong}");
+    }
+
+    private static double Ink(byte[] pixels, PixelFormat format) =>
+        InkMeter.Measure(new(1, pixels.Length / (format == PixelFormat.Rgb24 ? 3 : 1), format, pixels));
+
+    private static PixelImage Decoded(ReadOnlyMemory<byte> jpeg)
+    {
+        using var bitmap = SKBitmap.Decode(jpeg.ToArray());
+        var image = PixelImage.Create(bitmap.Width, bitmap.Height, PixelFormat.Rgb24);
+        foreach (var (i, color) in bitmap.Pixels.Index()) (new[] { color.Red, color.Green, color.Blue }).CopyTo(image.Pixels.Span[(3 * i)..]);
+        return image;
     }
 
     private static byte[] HalfTurn(byte[] pixels, int bytesPerPixel) => [.. pixels.Chunk(bytesPerPixel).Reverse().SelectMany(p => p)];
