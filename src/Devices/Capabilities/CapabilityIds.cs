@@ -46,6 +46,9 @@ public static class CapabilityIds
     /// <summary>"display", "sound", "flash"...</summary>
     public const string IdentifyActions = "device.identify-actions";
 
+    /// <summary>The version of eSCL.</summary>
+    public const string ScanVersion = "scan.version";
+
     /// <summary>"glass", "feeder", "feeder-two-sided".</summary>
     public const string ScanSources = "scan.sources";
 

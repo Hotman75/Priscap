@@ -82,12 +82,18 @@ internal sealed class ScanQueue(TimeSpan pageTime, TimeSpan forgottenAfter)
     }
 
     /// <returns>False if the scan was already finished.</returns>
-    public bool Cancel(string id)
+    public bool Cancel(string id) => End(id, ScanJobState.Canceled);
+
+    /// <summary>The device itself cannot go on.</summary>
+    /// <returns>False if the scan was already finished.</returns>
+    public bool Abort(string id) => End(id, ScanJobState.Aborted);
+
+    private bool End(string id, ScanJobState state)
     {
         lock (_gate)
         {
             if (Current(id) is not { State: ScanJobState.Processing } job) return false;
-            Change(job with { State = ScanJobState.Canceled });
+            Change(job with { State = state });
             _changed.SetResult();
             _changed = NewSignal();
             return true;

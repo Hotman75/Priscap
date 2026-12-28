@@ -69,6 +69,11 @@ internal sealed class EsclEndpoint(ScannerModel model, ScanQueue queue, Func<Sce
     {
         var (job, isReady) = await queue.CheckAsync(id, model.WaitsUntilReady, cancel);
         if (job.State is ScanJobState.Canceled or ScanJobState.Aborted) return HttpResponse.Text(410, "The scan was cancelled.");
+        if (job.State == ScanJobState.Processing && job.Settings.Source == ScanSource.Feeder && model.State(scenario()).Feeder is not "ScannerAdfLoaded" and var feeder)
+        {
+            queue.Abort(id);
+            return HttpResponse.Text(409, $"Feeder: {feeder}.");
+        }
         if (job.State == ScanJobState.Processing && !isReady) return TryAgain("The page is not ready.", seconds: 1);
         if (queue.TakePage(id) is not { } number) return HttpResponse.Text(404, "No page left.");
         var (format, data) = ScannedPage.Render(job.Settings, number);

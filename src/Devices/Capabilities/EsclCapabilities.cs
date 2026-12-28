@@ -19,6 +19,7 @@ internal static class EsclCapabilities
         if (DeviceXml.Load(xml, "ScannerCapabilities") is not { } root) return null;
         var writer = new CapabilityWriter(CapabilitySource.Escl, seenAt, firmware: null);
         var present = Sources.Select(s => (s.Source, Caps: root.Named(s.Element).FirstOrDefault())).Where(s => s.Caps is not null).ToList();
+        writer.Add(CapabilityIds.ScanVersion, [Text(root, "Version")]);
         writer.Add(CapabilityIds.ScanSources, present.Select(s => s.Source));
         writer.Add(CapabilityIds.ScanFeederCapacity, Texts(root, "FeederCapacity"));
         foreach (var (source, caps) in present) Read(writer, source, caps!);

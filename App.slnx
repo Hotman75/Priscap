@@ -10,6 +10,7 @@
     <Project Path="src/Raster/Raster.csproj" />
     <Project Path="src/Documents/Documents.csproj" />
     <Project Path="src/Ipp/Ipp.csproj" />
+    <Project Path="src/Scanning/Scanning.csproj" />
     <Project Path="src/Snmp/Snmp.csproj" />
     <Project Path="src/Storage/Storage.csproj" />
     <Project Path="src/WindowsPlatform/WindowsPlatform.csproj" />
@@ -35,6 +36,7 @@
     <Project Path="tests/Printing.Tests/Printing.Tests.csproj" />
     <Project Path="tests/PrinterSim.Tests/PrinterSim.Tests.csproj" />
     <Project Path="tests/Recorder.Tests/Recorder.Tests.csproj" />
+    <Project Path="tests/Scanning.Tests/Scanning.Tests.csproj" />
     <Project Path="tests/Snmp.Tests/Snmp.Tests.csproj" />
     <Project Path="tests/Storage.Tests/Storage.Tests.csproj" />
     <Project Path="tests/Repository.Tests/Repository.Tests.csproj" />

@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../src/Scanning/Scanning.csproj" />
+    <ProjectReference Include="../../tools/PrinterSim/PrinterSim.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="../Fixtures/hp-officejet-5740/escl/ScanSettings.request.xml" Link="Fixtures/ScanSettings.request.xml" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
