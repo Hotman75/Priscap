@@ -4,4 +4,8 @@
     <ProjectReference Include="../../tools/PrinterSim/PrinterSim.csproj" />
     <PackageReference Include="SkiaSharp" />
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Jobs/registered-job-reasons.txt" LogicalName="registered-job-reasons" />
+  </ItemGroup>
+
 </Project>

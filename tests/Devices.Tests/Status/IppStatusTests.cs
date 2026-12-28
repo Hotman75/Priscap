@@ -55,7 +55,7 @@ public sealed class IppStatusTests
 
     [Fact]
     public void Different_words_of_the_printer_are_all_kept() =>
-        Assert.Equal(["fuser-over-temp", "timed-out"], Read(Printer(3, "fuser-over-temp", "timed-out", "timed-out")).Conditions.Select(c => c.Reason));
+        Assert.Equal(["acme-odd-noise", "acme-smell"], Read(Printer(3, "acme-odd-noise", "acme-smell", "acme-smell")).Conditions.Select(c => c.Reason));
 
     [Theory]
     [InlineData("192.168.1.20")]

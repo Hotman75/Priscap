@@ -5,46 +5,14 @@ internal static class ConditionReader
 {
     private const string Report = "-report", Warning = "-warning", Error = "-error";
 
-    private static readonly Dictionary<string, ConditionKind> Kinds = new(StringComparer.Ordinal)
-    {
-        ["media-empty"] = ConditionKind.PaperEmpty,
-        ["media-needed"] = ConditionKind.PaperEmpty,
-        ["media-low"] = ConditionKind.PaperLow,
-        ["media-jam"] = ConditionKind.PaperJam,
-        ["input-tray-missing"] = ConditionKind.TrayMissing,
-        ["output-tray-missing"] = ConditionKind.TrayMissing,
-        ["cover-open"] = ConditionKind.CoverOpen,
-        ["door-open"] = ConditionKind.CoverOpen,
-        ["interlock-open"] = ConditionKind.CoverOpen,
-        ["marker-supply-empty"] = ConditionKind.SupplyEmpty,
-        ["toner-empty"] = ConditionKind.SupplyEmpty,
-        ["marker-supply-low"] = ConditionKind.SupplyLow,
-        ["toner-low"] = ConditionKind.SupplyLow,
-        ["marker-supply-missing"] = ConditionKind.SupplyMissing,
-        ["marker-waste-full"] = ConditionKind.WasteFull,
-        ["marker-waste-almost-full"] = ConditionKind.WasteAlmostFull,
-        ["output-area-full"] = ConditionKind.OutputFull,
-        ["output-area-almost-full"] = ConditionKind.OutputAlmostFull,
-        ["opc-near-eol"] = ConditionKind.PartWorn,
-        ["opc-life-over"] = ConditionKind.PartWorn,
-        ["developer-low"] = ConditionKind.PartWorn,
-        ["developer-empty"] = ConditionKind.PartWorn,
-        ["paused"] = ConditionKind.Paused,
-        ["shutdown"] = ConditionKind.ShuttingDown,
-        ["offline"] = ConditionKind.Offline,
-    };
-
-    /// <summary>These speak of what comes: whatever the printer adds, they never stop it.</summary>
-    private static readonly HashSet<string> OnlyWarnings =
-        ["media-low", "marker-supply-low", "toner-low", "marker-waste-almost-full", "output-area-almost-full", "opc-near-eol", "developer-low"];
-
     /// <param name="reasons">In the words of IPP, for example "media-empty-error".</param>
     public static IReadOnlyList<Condition> Read(
         PrinterState state, IEnumerable<string> reasons, IReadOnlyList<TrayStatus> trays, IReadOnlyList<Supply> supplies)
     {
         var isStopped = state == PrinterState.Stopped;
         var found = reasons.Select(DeviceWords.Keyword).Where(r => r is not ("none" or "")).Take(64)
-            .Select(r => Locate(Parse(r, isStopped), trays, supplies)).ToList();
+            .Select(r => Parse(r, isStopped)).OfType<Condition>()
+            .Select(c => Locate(c, trays, supplies)).ToList();
         // Stopped for a reason it does not give: say that the cause is unknown rather than accuse something else.
         if (isStopped && !found.Any(c => c.Severity == ConditionSeverity.Blocking))
             found.Add(new(ConditionKind.Other, ConditionSeverity.Blocking, "stopped") { IsCertain = false });
@@ -61,7 +29,8 @@ internal static class ConditionReader
         _ => 1,
     };
 
-    private static Condition Parse(string reason, bool isStopped)
+    /// <returns>Null when the reason tells nothing to the user.</returns>
+    private static Condition? Parse(string reason, bool isStopped)
     {
         var (word, severity) = reason switch
         {
@@ -70,9 +39,8 @@ internal static class ConditionReader
             _ when reason.EndsWith(Error, StringComparison.Ordinal) => (reason[..^Error.Length], isStopped ? ConditionSeverity.Blocking : ConditionSeverity.Attention),
             _ => (reason, isStopped ? ConditionSeverity.Blocking : ConditionSeverity.Information),
         };
-        if (severity == ConditionSeverity.Blocking && OnlyWarnings.Contains(word)) severity = ConditionSeverity.Attention;
-        var kind = Kinds.GetValueOrDefault(word);
-        return new(kind, severity, reason) { IsCertain = kind != ConditionKind.Other };
+        if (severity == ConditionSeverity.Blocking && ReasonWords.IsForecast(word)) severity = ConditionSeverity.Attention;
+        return ReasonWords.Meaning(word) is { } kind ? new(kind, severity, reason) { IsCertain = kind != ConditionKind.Other } : null;
     }
 
     /// <summary>Finds the trays or the supplies a condition speaks of.</summary>

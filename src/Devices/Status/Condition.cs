@@ -8,6 +8,16 @@ public enum ConditionKind
     PaperEmpty,
     PaperLow,
     PaperJam,
+
+    /// <summary>The sheet did not come in.</summary>
+    FeedFailure,
+
+    /// <summary>The paper in the tray is not the one that was asked for.</summary>
+    PaperMismatch,
+
+    /// <summary>It waits for a sheet given by hand.</summary>
+    SheetRequested,
+
     TrayMissing,
     CoverOpen,
     SupplyEmpty,
@@ -15,12 +25,33 @@ public enum ConditionKind
     SupplyMissing,
     WasteFull,
     WasteAlmostFull,
+    WasteMissing,
     OutputFull,
     OutputAlmostFull,
     PartWorn,
+    PartFailure,
+    TooHot,
+
+    /// <summary>It warms up, cools down, cleans or tests itself.</summary>
+    Preparing,
+
+    Asleep,
+    MemoryFull,
+
+    /// <summary>Accessory: what staples, folds, punches or sorts the sheets.</summary>
+    AccessoryLow,
+    AccessoryEmpty,
+    AccessoryFull,
+    AccessoryUnavailable,
+
     Paused,
+
+    /// <summary>It keeps the new jobs without printing them.</summary>
+    HoldingJobs,
+
     ShuttingDown,
     Offline,
+    WifiMissing,
 }
 
 public enum ConditionSeverity

@@ -22,6 +22,14 @@ test('every error of the core has a text', () => {
   expect(Object.keys(en)).toEqual(expect.arrayContaining(codes));
 });
 
+test('every cause of trouble says what happens and what to do', () => {
+  const contract = readFileSync('bridge/contract.generated.ts', 'utf8');
+  const line = contract.split('\n').find((text) => text.startsWith('export type HealthCauseKind'));
+  const kinds = [...(line ?? '').matchAll(/'([^']+)'/g)].map((match) => match[1]);
+  expect(kinds).toContain('paperJam');
+  expect(Object.keys(en)).toEqual(expect.arrayContaining(kinds.flatMap((kind) => [`cause.${kind}`, `cause.${kind}.do`])));
+});
+
 test('French punctuation never starts a line', () => {
   for (const [key, text] of Object.entries(fr)) expect(text, key).not.toMatch(/ [:;?!»]|«(?! )|'/);
 });
