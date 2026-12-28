@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="PrinterApp.Cli.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Discovery/Discovery.csproj" />
+    <ProjectReference Include="../../src/Ipp/Ipp.csproj" />
+  </ItemGroup>
+</Project>

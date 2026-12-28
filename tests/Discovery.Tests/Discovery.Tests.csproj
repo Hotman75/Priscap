@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../src/Discovery/Discovery.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The announcer of the simulator, and the small web server of the IPP tests. -->
+    <Compile Include="../../tools/PrinterSim/Announcing/AnnouncedService.cs;../../tools/PrinterSim/Announcing/Mdns*.cs" LinkBase="Announcing" />
+    <Compile Include="../Ipp.Tests/FakePrinter.cs;../Ipp.Tests/HttpRequestReader.cs;../Ipp.Tests/TestCertificate.cs" LinkBase="Http" />
+  </ItemGroup>
+</Project>

@@ -32,3 +32,7 @@ dotnet_diagnostic.CA1305.severity = none
 # "Integer", "Enum" and "attribute" are the words of the IPP standard.
 dotnet_diagnostic.CA1711.severity = none
 dotnet_diagnostic.CA1720.severity = none
+
+[src/Discovery/Mdns/DnsMessage.cs]
+# "PTR" is the word of the DNS standard.
+dotnet_diagnostic.CA1720.severity = none
