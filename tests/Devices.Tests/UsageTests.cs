@@ -14,8 +14,14 @@ public sealed class UsageTests : SimulatorTest
         var address = Simulator.Devices.Single(d => d.Name == "hp").Address;
         IReadOnlyList<DiscoveredDevice> found = [];
         await foreach (var devices in new DiscoverySession([new AddressSource(new(address.Host, address.Port))], (_, _) => { }).RunAsync(Cancel)) found = devices;
-        var usage = await new PrinterUsageReader(address.Host, "HP Officejet 5740 series", Assert.Single(found).Services).ReadAsync(Cancel);
+        var reader = new PrinterUsageReader(address.Host, "HP Officejet 5740 series", Assert.Single(found).Services);
+        var usage = await reader.ReadAsync(Cancel);
         Assert.Equal(new PageCount(100, PageCounter.Hp), usage.Pages);
+        // The sample was made anonymous: each of its counters says 100.
+        Assert.Collection(usage.Drops,
+            color => Assert.Equal((700, 100, 100, 100), (color.Total, color.Upkeep, color.LowInk, color.Cartridges)),
+            black => Assert.Equal(["#000000"], black.Colors));
+        Assert.InRange((await reader.ReadUpTimeAsync(Cancel))!.Value, TimeSpan.FromSeconds(1), TimeSpan.FromMinutes(10));
     }
 
     [Fact]
@@ -27,6 +33,9 @@ public sealed class UsageTests : SimulatorTest
         Assert.Collection(usage.Upkeep,
             color => { Assert.Equal(["#00FFFF", "#FF00FF", "#FFFF00"], color.Colors); Assert.Equal(34, color.Percent); },
             black => { Assert.Equal(["#000000"], black.Colors); Assert.Equal(100, black.Percent); });
+        Assert.Collection(usage.Drops,
+            color => Assert.Equal((100, 34, 1000, null), (color.Total, color.Upkeep, color.LowInk, color.Cartridges)),
+            black => Assert.Equal((100, 102, null, null), (black.Total, black.Upkeep, black.LowInk, black.Cartridges)));
     }
 
     [Fact]

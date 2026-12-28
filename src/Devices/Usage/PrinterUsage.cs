@@ -8,6 +8,9 @@ public sealed record PrinterUsage(PageCount? Pages, IReadOnlyList<InkUpkeep> Upk
     /// <summary>False when the printer was asked and stayed silent: it may tell more another time.</summary>
     public bool HasAnswered { get; init; } = true;
 
+    /// <summary>What <see cref="Upkeep"/> is computed from.</summary>
+    public IReadOnlyList<CartridgeDrops> Drops { get; init; } = [];
+
     public static PrinterUsage Unknown { get; } = new(null, []);
 }
 

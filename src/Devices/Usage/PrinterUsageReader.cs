@@ -14,7 +14,7 @@ namespace PrinterApp.Devices.Usage;
 /// <param name="host">A name or an address; an IPv6 address is in brackets.</param>
 public sealed class PrinterUsageReader(string host, string? model, IReadOnlyList<DiscoveredService> services, ProbeOptions? options = null, SnmpOptions? snmp = null)
 {
-    private const string HpPage = "/DevMgmt/ProductUsageDyn.xml", PagesColumn = "1.3.6.1.2.1.43.10.2.1.4";
+    private const string HpPage = "/DevMgmt/ProductUsageDyn.xml", PagesColumn = "1.3.6.1.2.1.43.10.2.1.4", UpTime = "printer-up-time";
     private const int MaximumLength = 1024 * 1024, WebPort = 80;
 
     private readonly ProbeOptions _options = options ?? new();
@@ -59,6 +59,24 @@ public sealed class PrinterUsageReader(string host, string? model, IReadOnlyList
             }
         }
         return PrinterUsage.Unknown with { HasAnswered = hasAnswered && !isUnsure };
+    }
+
+    /// <summary>For how long the printer has been on, or null when it does not say.</summary>
+    public async Task<TimeSpan?> ReadUpTimeAsync(CancellationToken cancellationToken)
+    {
+        if (ServiceAddresses.Ipp(host, services) is not { } address) return null;
+        using var deadline = Deadline(cancellationToken);
+        try
+        {
+            using var client = new IppClient(address, ServiceAddresses.IppOptions(_options));
+            var response = await client.GetPrinterAttributesAsync([UpTime], cancellationToken: deadline.Token);
+            return response.IsSuccess && response.Printer.TryGetFirst(UpTime, out var value) && value.AsInteger() is > 0 and var seconds ? TimeSpan.FromSeconds(seconds) : null;
+        }
+        catch (Exception ex) when (ex is IppTransportException or OperationCanceledException)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return null;
+        }
     }
 
     private async Task<PageCount?> ReadCounterAsync(CancellationToken cancellationToken)

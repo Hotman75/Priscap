@@ -28,6 +28,7 @@ public sealed class PrintService : IDisposable
         _shelf = shelf;
         _previews = new(content, shelf);
         _runner = new(report);
+        _runner.Ended += printers.NoteInkAfterPrint;
         _timing = timing;
     }
 
@@ -72,15 +73,19 @@ public sealed class PrintService : IDisposable
         using var reservation = _runner.Reserve();
         var request = order.Print;
         var printer = await _printers.RecognizeAsync(request.PrinterId, cancellationToken);
+        await using var ink = _printers.ReadInkBeforePrint(printer, cancellationToken);
         var task = await Task.Run(() => Prepare(request, printer, cancellationToken), cancellationToken);
         try
         {
+            // From here on, the printer only hears of the print.
+            if (ink is not null) await ink.DisposeAsync();
             if (!order.IgnoresWarnings && await WarningsAsync(task, printer, cancellationToken) is { } warnings)
             {
                 task.Dispose();
                 return warnings;
             }
             cancellationToken.ThrowIfCancellationRequested();
+            _printers.NoteInkOfPrint(printer);
             _runner.Start(task, request.PrinterId, printer.Name);
             return new(true, null, []);
         }

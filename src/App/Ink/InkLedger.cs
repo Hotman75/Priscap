@@ -1,0 +1,120 @@
+using PrinterApp.Storage.Files;
+
+namespace PrinterApp.App.Ink;
+
+/// <summary>
+/// Keeps the ink counters of the printers through time, on this machine only: one total never tells
+/// what makes a printer clean itself, two readings around an event do.
+/// </summary>
+public sealed class InkLedger
+{
+    private const int FormatVersion = 1;
+
+    /// <summary>For each printer. Years of a home; the oldest leave first.</summary>
+    internal const int MostReadings = 4000;
+
+    /// <summary>Readings may cross: one that ends after a newer one is late, not a counter that was reset.</summary>
+    private static readonly TimeSpan Crossing = TimeSpan.FromMinutes(2);
+
+    /// <summary>Counters that stay the same are not written each time.</summary>
+    private static readonly TimeSpan SaveAfter = TimeSpan.FromMinutes(10);
+
+    private readonly Lock _gate = new();
+    private readonly VersionedJsonFile<Dictionary<Guid, List<InkReading>>> _file;
+    private readonly int _most;
+    private readonly Action<Exception> _report;
+    private readonly Dictionary<Guid, List<InkReading>> _readings;
+    private readonly Dictionary<Guid, DateTimeOffset> _saved = [];
+
+    public InkLedger(DataFolder folder, Action<Exception> report, int most = MostReadings)
+    {
+        (_report, _most) = (report, most);
+        _file = new(folder.PathOf("ink-ledger.json"), FormatVersion, report);
+        _readings = _file.Read() ?? [];
+    }
+
+    internal void Note(Guid printer, InkReading reading)
+    {
+        lock (_gate)
+        {
+            RetryReading();
+            if (!_readings.TryGetValue(printer, out var known)) _readings[printer] = known = [];
+            var last = known.LastOrDefault();
+            if (last is not null && (reading.Until - last.Until).Duration() < Crossing && reading.IsBehind(last)) return;
+            // Known from an earlier start of the application.
+            reading = reading with { PrintedAt = Latest(reading.PrintedAt, last?.LastPrintedAt) };
+            if (last?.HasSameCounters(reading) == true)
+            {
+                // Why these counters moved was told by the first reading: only what may explain the next move is updated.
+                known[^1] = last with { Until = Later(last.Until, reading.Until), PrintedLater = reading.PrintedAt == last.PrintedAt ? null : reading.PrintedAt };
+                if (reading.PrintedAt == last.LastPrintedAt && _saved.TryGetValue(printer, out var saved) && (reading.Until - saved).Duration() < SaveAfter) return;
+            }
+            else
+            {
+                known.Add(reading);
+            }
+            if (known.Count > _most) known.RemoveRange(0, known.Count - _most);
+            _saved[printer] = reading.Until;
+            Save();
+        }
+    }
+
+    /// <summary>Written at once: the application may be closed before the counters are read again.</summary>
+    internal void NotePrint(Guid printer, DateTimeOffset at)
+    {
+        lock (_gate)
+        {
+            RetryReading();
+            // Without a reading before it, nothing will be computed from this print.
+            if (!_readings.TryGetValue(printer, out var known) || known.LastOrDefault() is not { } last) return;
+            known[^1] = last with { PrintedLater = Latest(last.LastPrintedAt, at) };
+            Save();
+        }
+    }
+
+    internal IReadOnlyList<InkSpending> SpendingOf(Guid printer)
+    {
+        lock (_gate) return _readings.TryGetValue(printer, out var readings) ? [.. InkCauses.Of(readings)] : [];
+    }
+
+    public void Forget(Guid printer)
+    {
+        lock (_gate)
+        {
+            RetryReading();
+            if (_readings.Remove(printer)) Save();
+        }
+    }
+
+    /// <summary>Leaves out the printers that were removed.</summary>
+    public void KeepOnly(IEnumerable<Guid> printers)
+    {
+        lock (_gate)
+            foreach (var gone in _readings.Keys.Except(printers).ToList()) Forget(gone);
+    }
+
+    /// <summary>The file may have been locked at the start: writing without its content would lose it.</summary>
+    private void RetryReading()
+    {
+        if (!_file.IsUnread) return;
+        foreach (var (printer, stored) in _file.Read() ?? [])
+            _readings[printer] = _readings.TryGetValue(printer, out var seen) ? [.. stored.Where(s => s.Until < seen[0].Since), .. seen] : stored;
+    }
+
+    private static DateTimeOffset? Latest(DateTimeOffset? a, DateTimeOffset? b) => a is { } one && b is { } other ? Later(one, other) : a ?? b;
+
+    private static DateTimeOffset Later(DateTimeOffset a, DateTimeOffset b) => a > b ? a : b;
+
+    private void Save()
+    {
+        if (_file.IsUnread) return;
+        try
+        {
+            _file.Write(_readings);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _report(ex);
+        }
+    }
+}

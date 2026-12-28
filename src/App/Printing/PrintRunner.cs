@@ -23,6 +23,9 @@ internal sealed class PrintRunner(Action<Exception> report) : IDisposable
     /// <summary>Raised in order, from any thread.</summary>
     public event Action<PrintActivity>? Changed;
 
+    /// <summary>Raised with the printer once a print is over, however it ended.</summary>
+    public event Action<string>? Ended;
+
     public PrintActivity Current
     {
         get { lock (_gate) return new(_run); }
@@ -124,7 +127,11 @@ internal sealed class PrintRunner(Action<Exception> report) : IDisposable
         {
             _cancel = null;
             _handedOver.TrySetResult();
-            if (_run is { } last) Set(end(last));
+            if (_run is { } last)
+            {
+                Set(end(last));
+                if (!_isClosing) Ended?.Invoke(last.PrinterId);
+            }
         }
         cancel.Dispose();
     }

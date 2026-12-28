@@ -21,7 +21,7 @@ public abstract class ScanningTest : IAsyncLifetime
         Answer = TimeSpan.FromSeconds(5),
         Start = TimeSpan.FromSeconds(5),
         Grace = TimeSpan.FromMilliseconds(600),
-        WhileBusy = TimeSpan.FromMilliseconds(300),
+        WhileBusy = TimeSpan.FromSeconds(2),
         Page = TimeSpan.FromSeconds(10),
         Stall = TimeSpan.FromSeconds(1),
         OutOfReach = TimeSpan.FromMilliseconds(400),

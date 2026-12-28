@@ -56,6 +56,19 @@ public sealed class PrintServiceTests : PrintTest
     }
 
     [Fact]
+    public async Task The_ink_counters_are_kept_around_a_print()
+    {
+        var ledger = Path.Combine(DataPath, "ink-ledger.json");
+        var printer = await AddPrinterAsync("hp");
+        await UntilAsync(() => Printers.Find(printer) is { HasInk: true });
+        Assert.False(File.Exists(ledger));
+        Assert.True((await Printing.StartAsync(new(await RequestAsync((await OpenPagesAsync()).Id, printer), true), Cancel)).IsStarted);
+        await EndAsync();
+        await UntilAsync(() => File.Exists(ledger) && File.ReadAllText(ledger).Contains("rintedAt\": \"2", StringComparison.Ordinal));
+        Assert.Empty(Reported);
+    }
+
+    [Fact]
     public async Task An_obstacle_is_told_first_and_the_user_may_go_on()
     {
         var printer = await AddPrinterAsync("printer");

@@ -25,7 +25,7 @@ public abstract class PrintTest : SimulatorTest
 
     protected PrintTest()
     {
-        Printers = new(new DataFolder(Path.Combine(_folder.Root, "data")), Content, new DeviceNetwork(address => new AddressSource(address), () => [], () => []), _ => { });
+        Printers = new(new DataFolder(DataPath), Content, new DeviceNetwork(address => new AddressSource(address), () => [], () => []), _ => { });
         Documents = new(Picker);
         Printing = new(Printers, Documents.Shelf, Content, _reported.Enqueue, new PrintTiming
         {
@@ -36,6 +36,9 @@ public abstract class PrintTest : SimulatorTest
         });
         Printing.Changed += activity => _told.Enqueue(activity.Run);
     }
+
+    /// <summary>Where the services keep what they remember.</summary>
+    protected string DataPath => Path.Combine(_folder.Root, "data");
 
     protected ContentStore Content { get; } = new();
 
