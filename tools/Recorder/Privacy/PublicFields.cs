@@ -34,7 +34,7 @@ internal static class PublicFields
         "ImagesCompleted", "ImagesReceivedFromPC", "ImagesSentToPC", "ImagesToTransfer", "InputBin", "InputSource", "InputTray",
         "InputTrayLocation", "Intent", "IoMgmtResourceType", "IsConnected", "IsCurrentRequestInterface", "IsRefilled", "IsSETUP",
         "IsSubscription", "JamEvents", "JamRecovery", "JobCategory", "JobCount", "JobDuration", "JobSource", "JobState", "JobStateReason",
-        "JobType", "JobUri", "JobUrl", "JobUuid", "KeyPressVolume", "LLMNR", "Language", "Latitude", "Longitude", "MDNSSupport",
+        "JobType", "JobUri", "JobUrl", "JobUuid", "KeyPressVolume", "LLMNR", "Language", "MDNSSupport",
         "ManifestURI", "Manufacturer", "MarkerColor", "MarkingAgentCount", "MarkingAgentCountType", "MarkingAgentSubscriptionLevel",
         "Max", "MaxCapacity", "MaxColorPrintQuality", "MaxHeight", "MaxMonoPrintQuality", "MaxNetworkDestinations", "MaxOpticalXResolution", "MaxOpticalYResolution", "MaxScanRegions",
         "MaxWidth", "MeasuredQuantityState", "MediaHandlingDeviceFunctionType", "MediaOutActionType", "MediaSizeName",

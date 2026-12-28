@@ -6,7 +6,10 @@
     <InternalsVisibleTo Include="PrinterApp.Cli.Tests" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="../../src/Devices/Devices.csproj" />
+    <ProjectReference Include="../../src/WindowsPlatform/WindowsPlatform.csproj" />
     <ProjectReference Include="../../src/Discovery/Discovery.csproj" />
     <ProjectReference Include="../../src/Ipp/Ipp.csproj" />
+    <ProjectReference Include="../../src/Storage/Storage.csproj" />
   </ItemGroup>
 </Project>

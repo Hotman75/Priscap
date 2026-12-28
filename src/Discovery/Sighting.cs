@@ -19,6 +19,8 @@ public sealed record Sighting(DiscoveredService Service, IReadOnlyList<IPAddress
 
     public Guid? Uuid { get; init; }
 
-    /// <summary>Leaves out the addresses and the identifier, which are private.</summary>
+    public string? SerialNumber { get; init; }
+
+    /// <summary>Leaves out the addresses and the identifiers, which are private.</summary>
     public override string ToString() => $"{Service} {Model}";
 }

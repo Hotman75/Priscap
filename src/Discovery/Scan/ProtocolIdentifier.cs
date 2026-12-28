@@ -26,6 +26,7 @@ public sealed class ProtocolIdentifier(ProbeOptions? options = null) : IPortIden
             Name = result.Name,
             Model = result.Model,
             Uuid = result.Uuid,
+            SerialNumber = result.SerialNumber,
         };
     }
 

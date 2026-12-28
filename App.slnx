@@ -2,9 +2,11 @@
   <Folder Name="/src/">
     <Project Path="src/App/App.csproj" />
     <Project Path="src/Bridge/Bridge.csproj" />
+    <Project Path="src/Devices/Devices.csproj" />
     <Project Path="src/Discovery/Discovery.csproj" />
     <Project Path="src/Ipp/Ipp.csproj" />
     <Project Path="src/Storage/Storage.csproj" />
+    <Project Path="src/WindowsPlatform/WindowsPlatform.csproj" />
     <Project Path="src/WindowsShell/WindowsShell.csproj" />
   </Folder>
   <Folder Name="/tools/">
@@ -17,6 +19,7 @@
     <Project Path="tests/App.Tests/App.Tests.csproj" />
     <Project Path="tests/Bridge.Tests/Bridge.Tests.csproj" />
     <Project Path="tests/Cli.Tests/Cli.Tests.csproj" />
+    <Project Path="tests/Devices.Tests/Devices.Tests.csproj" />
     <Project Path="tests/Discovery.Tests/Discovery.Tests.csproj" />
     <Project Path="tests/Ipp.Tests/Ipp.Tests.csproj" />
     <Project Path="tests/PrinterSim.Tests/PrinterSim.Tests.csproj" />

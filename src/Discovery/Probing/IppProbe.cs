@@ -6,7 +6,10 @@ namespace PrinterApp.Discovery.Probing;
 internal sealed class IppProbe(ProbeOptions options)
 {
     private static readonly string[] Identity =
-        ["printer-uuid", "printer-dns-sd-name", "printer-info", "printer-name", "printer-make-and-model"];
+    [
+        "printer-uuid", "printer-dns-sd-name", "printer-info", "printer-name", "printer-make-and-model",
+        "printer-serial-number", "printer-device-id",
+    ];
 
     /// <param name="path">Tried alone when given; otherwise the usual ones are, until one answers.</param>
     /// <param name="waitTurn">Awaited before each connection.</param>
@@ -42,6 +45,7 @@ internal sealed class IppProbe(ProbeOptions options)
                 Name = Text("printer-dns-sd-name") ?? Text("printer-info") ?? Text("printer-name"),
                 Model = Text("printer-make-and-model"),
                 Uuid = DeviceUuid.Parse(Text("printer-uuid")),
+                SerialNumber = SerialNumbers.Read(Text("printer-serial-number"), Text("printer-device-id")),
             };
         }
         catch (IppTransportException ex)

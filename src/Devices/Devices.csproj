@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Discovery/Discovery.csproj" />
+    <ProjectReference Include="../Ipp/Ipp.csproj" />
+    <ProjectReference Include="../Storage/Storage.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="PrinterApp.Devices.Tests" />
+  </ItemGroup>
+</Project>

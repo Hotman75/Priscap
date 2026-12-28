@@ -11,7 +11,12 @@ internal sealed record ProbeResult(DiscoveredService? Service, DiscoveryError Er
 
     public Guid? Uuid { get; init; }
 
+    public string? SerialNumber { get; init; }
+
     public DeviceCertificate? Certificate { get; init; }
+
+    /// <summary>Leaves out what identifies the device.</summary>
+    public override string ToString() => $"{Service} {Error}";
 
     public static ProbeResult From(IppTransportException exception) => new(null, exception.Error switch
     {

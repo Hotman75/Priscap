@@ -85,6 +85,7 @@ public sealed class FixturePrivacyTests
     [InlineData("HPD7E8F9.local")]
     [InlineData("\"printer-wifi-ssid\": [\"Livebox\"]")]
     [InlineData("someone@example.net")]
+    [InlineData("<Latitude>48.8584</Latitude>")]
     [InlineData("<ConsumableID>8F3A77B1C0D94E52</ConsumableID>")]
     public void The_check_sees_a_real_value(string text) => Assert.NotEmpty(Check(text));
 
@@ -94,6 +95,7 @@ public sealed class FixturePrivacyTests
     [InlineData("http://www.hp.com/schemas and http://www.w3.org/2001/XMLSchema")]
     [InlineData("02:00:00:00:00:05, 020000000005, HP000005")]
     [InlineData("<dd:SerialNumber>XX000000000000</dd:SerialNumber>")]
+    [InlineData("<Latitude>NaN</Latitude>")]
     [InlineData("2026-12-26T12:06:23")]
     [InlineData("1.3.6.1.4.1.11.2.3")]
     public void The_check_accepts_a_fictitious_value(string text) => Assert.Empty(Check(text));

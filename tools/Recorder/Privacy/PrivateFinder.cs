@@ -15,7 +15,7 @@ internal static partial class PrivateFinder
         var found = new List<(PrivateKind Kind, string Value)>();
         // Before the shapes, which would only see a part of some of these values.
         foreach (var field in fields)
-            if (KindOf(field) is { } kind) found.Add((kind, kind == PrivateKind.NetworkName && IsXml(field) ? FromHexadecimal(field.Value) : field.Value));
+            if (KindOf(field) is { } kind && !IsUnknownPosition(field)) found.Add((kind, kind == PrivateKind.NetworkName && IsXml(field) ? FromHexadecimal(field.Value) : field.Value));
         string[] all = [.. texts, .. fields.Select(f => f.Value)];
         found.AddRange(all.SelectMany(HostNames.Find));
         foreach (var (kind, shape) in PrivateShapes.All)
@@ -32,6 +32,10 @@ internal static partial class PrivateFinder
         (IsXml(field) ? PrivateFields.Xml : PrivateFields.Ipp).TryGetValue(field.Name, out var kind) ? kind : null;
 
     private static bool IsXml(Field field) => field.Origin is FieldOrigin.XmlElement or FieldOrigin.XmlAttribute;
+
+    /// <summary>What a printer writes when nobody has told it where it is.</summary>
+    private static bool IsUnknownPosition(Field field) =>
+        field.Value == "NaN" && (field.Name.Equals("Latitude", StringComparison.OrdinalIgnoreCase) || field.Name.Equals("Longitude", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Zeros only say that there is no value. What a person types is private whatever it is.</summary>
     private static bool IsMeaningful(PrivateKind kind, string value) => kind is PrivateKind.Text or PrivateKind.NetworkName or PrivateKind.Host

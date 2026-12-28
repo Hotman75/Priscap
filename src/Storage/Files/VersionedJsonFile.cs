@@ -4,7 +4,7 @@ namespace PrinterApp.Storage.Files;
 
 /// <summary>
 /// A readable JSON file that carries its format version. Written in one step, so a power cut leaves
-/// either the old content or the new one. A damaged file is set aside, never overwritten.
+/// either the old content or the new one. A file that could not be read is set aside, never overwritten.
 /// </summary>
 /// <param name="version">To raise only when an older file can no longer be read as it is.</param>
 /// <param name="report">Told why a file that exists could not be read.</param>
@@ -14,11 +14,15 @@ public sealed class VersionedJsonFile<T>(string path, int version, Action<Except
 
     private readonly Lock _gate = new();
 
+    /// <summary>True when there is a content that the last reading could not get: reading again may work.</summary>
+    public bool IsUnread { get; private set; }
+
     /// <returns>The content, or null when there is none that can be read.</returns>
     public T? Read()
     {
         lock (_gate)
         {
+            IsUnread = false;
             if (!File.Exists(path)) return null;
             try
             {
@@ -27,11 +31,12 @@ public sealed class VersionedJsonFile<T>(string path, int version, Action<Except
             catch (JsonException ex)
             {
                 report(ex);
-                SetAside();
+                TrySetAside();
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 // Locked by another program, or not allowed: the file itself may be fine, so it stays in place.
+                IsUnread = true;
                 report(ex);
             }
             return null;
@@ -42,6 +47,7 @@ public sealed class VersionedJsonFile<T>(string path, int version, Action<Except
     {
         lock (_gate)
         {
+            if (IsUnread) SetAside();
             var temporary = path + ".tmp";
             using (var stream = new FileStream(temporary, FileMode.Create, FileAccess.Write))
             {
@@ -59,17 +65,24 @@ public sealed class VersionedJsonFile<T>(string path, int version, Action<Except
         return envelope.Data ?? throw new JsonException("The file holds no data.");
     }
 
+    private void TrySetAside()
+    {
+        try
+        {
+            SetAside();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            IsUnread = true;
+            report(ex);
+        }
+    }
+
     private void SetAside()
     {
         var target = $"{path}.unreadable";
         for (var n = 2; File.Exists(target); n++) target = $"{path}.unreadable-{n}";
-        try
-        {
-            File.Move(path, target);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            report(ex);
-        }
+        if (File.Exists(path)) File.Move(path, target);
+        IsUnread = false;
     }
 }

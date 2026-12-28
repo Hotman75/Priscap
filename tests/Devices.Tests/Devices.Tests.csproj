@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../src/Devices/Devices.csproj" />
+    <ProjectReference Include="../../tools/PrinterSim/PrinterSim.csproj" />
+    <Compile Include="../PrinterSim.Tests/Tools/SimulatorTest.cs" LinkBase="Tools" />
+    <Compile Include="../PrinterSim.Tests/Tools/IppTestClient.cs" LinkBase="Tools" />
+    <Compile Include="../PrinterSim.Tests/Tools/IppAnswers.cs" LinkBase="Tools" />
+  </ItemGroup>
+</Project>

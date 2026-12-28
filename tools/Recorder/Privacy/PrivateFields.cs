@@ -19,6 +19,8 @@ internal static class PrivateFields
         ["ProductDerivativeNumber"] = PrivateKind.Identifier,
         ["DeviceLocation"] = PrivateKind.Text,
         ["Location"] = PrivateKind.Text,
+        ["Latitude"] = PrivateKind.Text,
+        ["Longitude"] = PrivateKind.Text,
         ["DeviceContact"] = PrivateKind.Text,
         ["Contact"] = PrivateKind.Text,
         ["ContactName"] = PrivateKind.Text,

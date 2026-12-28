@@ -47,5 +47,21 @@ public sealed class VersionedJsonFileTests : IDisposable
         Assert.Equal(new Note("kept"), Open().Read());
     }
 
+    [Fact]
+    public void A_file_that_was_locked_is_set_aside_rather_than_overwritten()
+    {
+        Open().Write(new Note("kept"));
+        var file = Open();
+        using (File.Open(_folder["note.json"], FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            Assert.Null(file.Read());
+            Assert.True(file.IsUnread);
+            Assert.Throws<IOException>(() => file.Write(new Note("new")));
+        }
+        file.Write(new Note("new"));
+        Assert.Equal(new Note("new"), Open().Read());
+        Assert.Contains("kept", File.ReadAllText(_folder["note.json.unreadable"]), StringComparison.Ordinal);
+    }
+
     private VersionedJsonFile<Note> Open() => new(_folder["note.json"], 1, _reported.Add);
 }

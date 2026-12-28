@@ -1,5 +1,6 @@
 using System.Text;
 using PrinterApp.Cli;
+using PrinterApp.Discovery.Probing;
 
 // Tries the core from a terminal. What it shows may be private: it writes to the screen only.
 Console.OutputEncoding = Encoding.UTF8;
@@ -15,6 +16,13 @@ try
     {
         ["discover", .. var options] when DiscoverOptions.TryParse(options) is { } parsed => await DiscoverCommand.RunAsync(parsed, stop.Token),
         ["attributes", var uri] when Uri.TryCreate(uri, UriKind.Absolute, out var printer) => await AttributesCommand.RunAsync(printer, stop.Token),
+        ["caps", var text, .. var json] when json is [] or ["--json"] && DeviceAddress.TryParse(text) is { } address =>
+            await CapabilitiesCommand.RunAsync(address, json.Length > 0, stop.Token),
+        ["printers", var folder, "list"] => PrintersCommand.In(folder, isLoopback: false).List(),
+        ["printers", var folder, "add", var text] when DeviceAddress.TryParse(text) is { } address =>
+            await PrintersCommand.In(folder, isLoopback: false).AddAsync(address, stop.Token),
+        ["printers", var folder, "check", .. var loopback] when loopback is [] or ["--loopback"] =>
+            await PrintersCommand.In(folder, isLoopback: loopback.Length > 0).CheckAsync(stop.Token),
         _ => Usage(),
     };
 }
@@ -32,6 +40,10 @@ static int Usage()
               trying the printing ports of this range, for example 192.168.1.0/24.
           attributes <ipp or ipps address>
               Shows what a printer says about itself.
+          caps <address> [--json]
+              Shows what a printer or a scanner can do, who says it and how sure it is.
+          printers <folder> list | add <address> | check [--loopback]
+              Keeps printers in this folder, and finds them again even at another address.
         """);
     return 2;
 }

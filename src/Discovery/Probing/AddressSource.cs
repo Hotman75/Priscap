@@ -59,5 +59,6 @@ public sealed class AddressSource(DeviceAddress address, ProbeOptions? options =
         Name = result.Name,
         Model = result.Model,
         Uuid = result.Uuid,
+        SerialNumber = result.SerialNumber,
     };
 }

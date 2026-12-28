@@ -12,6 +12,9 @@ public sealed record DiscoveredDevice(
     IReadOnlyList<IPAddress> Addresses,
     IReadOnlyList<DiscoveredService> Services)
 {
+    /// <summary>Private too. Few devices tell it, and only when they are asked over IPP.</summary>
+    public string? SerialNumber { get; init; }
+
     /// <summary>Leaves out the private data, so that it cannot end in a log by accident.</summary>
     public override string ToString() => $"{Model} [{string.Join(", ", Services)}]";
 }

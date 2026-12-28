@@ -47,7 +47,10 @@ internal sealed class DeviceDraft
             ordered.Select(s => s.Uuid).FirstOrDefault(u => u is not null),
             ordered.Select(s => s.HostName).FirstOrDefault(h => h is not null),
             [.. _addresses.OrderBy(a => a.AddressFamily).ThenBy(a => a.ToString(), StringComparer.Ordinal)],
-            [.. ordered.Select(s => s.Service).GroupBy(s => (s.Type, s.Port)).SelectMany(Distinct)]);
+            [.. ordered.Select(s => s.Service).GroupBy(s => (s.Type, s.Port)).SelectMany(Distinct)])
+        {
+            SerialNumber = ordered.Select(s => s.SerialNumber).FirstOrDefault(s => s is not null),
+        };
     }
 
     /// <summary>One entry per path, with the best description; an unknown path adds nothing to a known one.</summary>
