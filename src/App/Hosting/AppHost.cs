@@ -1,3 +1,4 @@
+using PrinterApp.App.Printers;
 using PrinterApp.App.Settings;
 using PrinterApp.Bridge.Content;
 using PrinterApp.Bridge.Contract;
@@ -20,13 +21,16 @@ public sealed class AppHost : IDisposable
 
     public SettingsService Settings { get; }
 
+    public PrintersService Printers { get; }
+
     public ContentStore Content { get; } = new();
 
-    public AppHost(DataFolder folder, LocalJournal journal, ContentItem icon)
+    public AppHost(DataFolder folder, LocalJournal journal, ContentItem icon, DeviceNetwork network)
     {
         _icon = icon;
         Journal = journal;
         Settings = new SettingsService(folder, journal.Failure);
+        Printers = new PrintersService(folder, Content, network, journal.Failure);
     }
 
     /// <summary>Starts answering the interface behind this transport.</summary>
@@ -46,6 +50,7 @@ public sealed class AppHost : IDisposable
             return Task.FromResult(new Nothing());
         });
         Settings.Changed += settings => bridge.Publish(BridgeContract.SettingsChanged, settings);
+        PrinterCommands.Attach(bridge, Printers);
         bridge.Start();
         _bridge = bridge;
         Journal.Information($"Started, version {product.Version}");
@@ -54,5 +59,9 @@ public sealed class AppHost : IDisposable
     /// <summary>To call when the interface loads again: its previous commands are abandoned.</summary>
     public void InterfaceRestarted() => _bridge?.CancelAll();
 
-    public void Dispose() => _bridge?.Dispose();
+    public void Dispose()
+    {
+        _bridge?.Dispose();
+        Printers.Dispose();
+    }
 }

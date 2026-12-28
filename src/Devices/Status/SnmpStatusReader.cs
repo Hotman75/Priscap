@@ -124,14 +124,14 @@ internal sealed class SnmpStatusReader(SnmpReader reader, TimeProvider clock)
     private async Task<IReadOnlyList<Column>> ReadColumnsAsync(IReadOnlyList<string> columns, CancellationToken cancellationToken) =>
         [.. (await reader.ReadColumnsAsync(columns, cancellationToken)).Select(c => c.ToDictionary())];
 
-    /// <returns>Null when the device stopped answering.</returns>
+    /// <returns>Null when the device stopped answering, or takes too long: what it said before is not lost.</returns>
     private static async Task<T?> TryAsync<T>(Func<Task<T>> read) where T : class
     {
         try
         {
             return await read();
         }
-        catch (SnmpException)
+        catch (Exception ex) when (ex is SnmpException or OperationCanceledException)
         {
             return null;
         }

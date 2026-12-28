@@ -40,6 +40,7 @@ public sealed class LocalJournalTests : IDisposable
     [Theory]
     [InlineData("No answer from 192.0.2.77.", "No answer from <ip-1>.")]
     [InlineData("192.0.2.1, then 192.0.2.15", "<ip-1>, then <ip-2>")]
+    [InlineData("No such host: Printer-Upstairs.local.", "No such host: <host-1>.")]
     public void An_address_is_hidden_whole(string text, string expected)
     {
         var filter = new PrivacyFilter();
@@ -56,6 +57,7 @@ public sealed class LocalJournalTests : IDisposable
     [Theory]
     [InlineData(@"Access to the path 'D:\Papers\Divorce letter.pdf' is denied.", "Access to the path '<file-1>.pdf' is denied.")]
     [InlineData(@"Could not find file ""\\nas\home\l'avis 2026.docx"".", @"Could not find file ""<file-1>.docx"".")]
+    [InlineData(@"Access to the path 'D:\Papers\Lettre d'amour.pdf' is denied, not 'D:\Other.pdf'.", "Access to the path '<file-1>.pdf' is denied, not '<file-2>.pdf'.")]
     public void Names_of_documents_are_hidden(string text, string expected) =>
         Assert.Equal(expected, new PrivacyFilter().Clean(text));
 

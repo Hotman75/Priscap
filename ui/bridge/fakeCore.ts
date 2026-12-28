@@ -1,8 +1,12 @@
 import iconUrl from '../../assets/app.svg?url';
-import type { AppSettings, Commands } from './contract.generated';
+import { BridgeError } from './client';
+import type { AppSettings, Commands, Events } from './contract.generated';
+import { fakePrinters } from './fakePrinters';
 import type { Transport } from './transport';
 
-type Handlers = { [N in keyof Commands]: (request: Commands[N]['request']) => Commands[N]['response'] };
+export type Handlers = { [N in keyof Commands]: (request: Commands[N]['request']) => Commands[N]['response'] };
+
+export type Send = <N extends keyof Events>(name: N, data: Events[N]) => void;
 
 /** Stands in for the core when the interface is opened in an ordinary browser. Never shipped. */
 export function fakeCore(initial: AppSettings = { theme: 'system', language: 'system' }): Transport {
@@ -10,7 +14,10 @@ export function fakeCore(initial: AppSettings = { theme: 'system', language: 'sy
   let receive: (message: unknown) => void = () => {};
   const answer = (message: unknown) => queueMicrotask(() => receive(message));
 
+  const send: Send = (name, data) => answer({ kind: 'event', name, data });
+
   const handlers: Handlers = {
+    ...fakePrinters(new URLSearchParams(location.search).get('printers'), send),
     'app.info': () => ({ name: 'Printer app', version: '0.0.0', repositoryUrl: 'https://repository.example', iconUrl }),
     'app.reportFailure': ({ details }) => {
       console.warn(details);
@@ -19,7 +26,7 @@ export function fakeCore(initial: AppSettings = { theme: 'system', language: 'sy
     'settings.read': () => settings,
     'settings.save': (next) => {
       settings = next;
-      answer({ kind: 'event', name: 'settings.changed', data: settings });
+      send('settings.changed', settings);
       return settings;
     },
   };
@@ -27,7 +34,13 @@ export function fakeCore(initial: AppSettings = { theme: 'system', language: 'sy
   return {
     send(message) {
       const { kind, id, name, data } = message as { kind: string; id: number; name: keyof Commands; data: never };
-      if (kind === 'request') answer({ kind: 'response', id, ok: true, data: handlers[name](data) });
+      if (kind !== 'request') return;
+      try {
+        answer({ kind: 'response', id, ok: true, data: handlers[name](data) });
+      } catch (error) {
+        if (!(error instanceof BridgeError)) throw error;
+        answer({ kind: 'response', id, ok: false, error: { code: error.code, parameters: error.parameters } });
+      }
     },
     listen: (next) => void (receive = next),
   };

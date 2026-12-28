@@ -6,6 +6,7 @@
     <ProjectReference Include="../Storage/Storage.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="PrinterApp.App" />
     <InternalsVisibleTo Include="PrinterApp.Devices.Tests" />
   </ItemGroup>
 </Project>

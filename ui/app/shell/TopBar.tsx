@@ -2,17 +2,21 @@ import { Plus, Settings } from 'lucide-react';
 import '../../design-system/components/icon-button.css';
 import { type Section, sections } from '../navigation/sections';
 import { usePreferences } from '../preferences/preferences';
+import { usePrinters } from '../printers/printers';
+import { PrinterMenu } from './PrinterMenu';
 import './top-bar.css';
 
 interface Props {
   iconUrl: string;
   current: Section;
   onNavigate(section: Section): void;
+  onAddPrinter(): void;
   onOpenPreferences(): void;
 }
 
-export function TopBar({ iconUrl, current, onNavigate, onOpenPreferences }: Props) {
+export function TopBar({ iconUrl, current, onNavigate, onAddPrinter, onOpenPreferences }: Props) {
   const { t } = usePreferences();
+  const { selected } = usePrinters();
   return (
     <header className="top-bar">
       <img className="top-bar-brand" src={iconUrl} alt="" />
@@ -30,13 +34,17 @@ export function TopBar({ iconUrl, current, onNavigate, onOpenPreferences }: Prop
           </button>
         ))}
       </nav>
-      <button type="button" className="top-bar-device" onClick={() => onNavigate('printer')}>
-        <Plus size={20} strokeWidth={1.75} aria-hidden />
-        <span>
-          <b>{t('device.none')}</b>
-          <small>{t('device.toAdd')}</small>
-        </span>
-      </button>
+      {selected ? (
+        <PrinterMenu selected={selected} onChoose={() => onNavigate('printer')} onAdd={onAddPrinter} />
+      ) : (
+        <button type="button" className="top-bar-device" onClick={() => onNavigate('printer')}>
+          <Plus size={20} strokeWidth={1.75} aria-hidden />
+          <span>
+            <b>{t('device.none')}</b>
+            <small>{t('device.toAdd')}</small>
+          </span>
+        </button>
+      )}
       <button
         type="button"
         className="icon-button"

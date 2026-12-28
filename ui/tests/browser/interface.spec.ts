@@ -1,21 +1,7 @@
-import AxeBuilder from '@axe-core/playwright';
-import { expect, type Page, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { expectAccessible, expectNothingCut } from './checks';
 
 const tabs = { en: ['Print', 'Scan', 'Copy', 'Documents', 'Printer'], fr: ['Imprimer', 'Numériser', 'Photocopier', 'Documents', 'Imprimante'] };
-
-async function expectNothingCut(page: Page) {
-  const cut = await page.evaluate(() => {
-    const wide = [document.documentElement, ...document.querySelectorAll('main, .top-bar, .top-bar-tab, .preferences, .segment-option')];
-    return wide.filter((element) => element.scrollWidth > element.clientWidth + 1).map((element) => element.className || element.tagName);
-  });
-  expect(cut).toEqual([]);
-}
-
-/** Measured once the colours have settled: halfway through a transition, none is the right one. */
-async function expectAccessible(page: Page): Promise<void> {
-  await page.evaluate(() => Promise.allSettled(document.getAnimations().map((animation) => animation.finished)));
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-}
 
 for (const colorScheme of ['light', 'dark'] as const) {
   for (const language of ['en', 'fr'] as const) {
@@ -34,7 +20,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
           const tab = page.getByRole('navigation').getByRole('button', { name, exact: true });
           await tab.click();
           await expect(tab).toHaveAttribute('aria-current', 'page');
-          await expect(page.getByRole('heading', { level: 1 })).toContainText(name);
+          await expect(page.getByRole('heading', { level: 1 })).toContainText(name === 'Printer' || name === 'Imprimante' ? 'HP Officejet 5740' : name);
           await expectNothingCut(page);
           await expectAccessible(page);
         }

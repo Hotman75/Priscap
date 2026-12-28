@@ -1,0 +1,61 @@
+.printer-menu {
+  inset: 54px var(--space-2) auto auto;
+  width: 340px;
+  max-height: calc(100vh - 70px);
+  margin: 0;
+  padding: 6px;
+  overflow: auto;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-large);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  color: var(--text);
+}
+
+.printer-menu > button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 10px;
+  border-radius: var(--radius);
+  text-align: left;
+}
+
+.printer-menu > button:hover {
+  background: var(--hover);
+}
+
+.printer-menu > button[aria-current] {
+  font-weight: 600;
+}
+
+.printer-menu > button > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.printer-menu small {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--size-note);
+  font-weight: 400;
+}
+
+.printer-menu > button:last-child {
+  margin-top: 6px;
+}
+
+.printer-menu .status-ok {
+  color: var(--ok);
+}
+
+.printer-menu .status-warning {
+  color: var(--warning);
+}
+
+.printer-menu .status-blocked {
+  color: var(--blocked);
+}

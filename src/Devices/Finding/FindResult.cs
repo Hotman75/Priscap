@@ -8,4 +8,7 @@ namespace PrinterApp.Devices.Finding;
 public sealed record FindResult(FindStatus Status, DiscoveredDevice? Device = null, DeviceIdentity? Identity = null)
 {
     public DeviceCertificate? Certificate { get; init; }
+
+    /// <summary>It answered at the address where the printer is looked for first.</summary>
+    public bool IsAtFirstHost { get; init; }
 }

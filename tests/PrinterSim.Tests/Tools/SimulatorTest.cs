@@ -22,10 +22,15 @@ public abstract class SimulatorTest : IAsyncLifetime
 
     public ValueTask DisposeAsync()
     {
-        Http.Dispose();
-        Simulator.Dispose();
+        Dispose(true);
         GC.SuppressFinalize(this);
         return ValueTask.CompletedTask;
+    }
+
+    protected virtual void Dispose(bool isDisposing)
+    {
+        Http.Dispose();
+        Simulator.Dispose();
     }
 
     protected IppTestClient Client(string device) => new(Http, Simulator.Devices.Single(d => d.Name == device).Address);

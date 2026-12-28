@@ -1,0 +1,54 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: var(--height);
+  padding: 6px var(--space-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--panel);
+  font-weight: 600;
+  text-align: center;
+}
+
+.button:hover:not([aria-disabled="true"]) {
+  background: var(--hover);
+}
+
+.button:active:not([aria-disabled="true"]) {
+  background: var(--sunken);
+}
+
+.button-main {
+  border-color: transparent;
+  background: var(--cyan);
+  color: var(--on-cyan);
+}
+
+.button-main:hover:not([aria-disabled="true"]) {
+  background: var(--cyan-hover);
+}
+
+.button-main:active:not([aria-disabled="true"]) {
+  background: var(--cyan-active);
+}
+
+.button-quiet {
+  padding-inline: var(--space-3);
+  border-color: transparent;
+  background: none;
+}
+
+.button[aria-disabled="true"] {
+  border-color: transparent;
+  background: var(--sunken);
+  color: var(--text-muted);
+  cursor: default;
+}
+
+@media (forced-colors: active) {
+  .button {
+    border-color: ButtonBorder;
+  }
+}

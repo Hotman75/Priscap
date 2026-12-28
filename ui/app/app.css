@@ -9,3 +9,8 @@
   min-height: 0;
   overflow: auto;
 }
+
+/* Only receives the focus when a screen is replaced: nothing to show around it. */
+.app > main:focus {
+  outline: none;
+}

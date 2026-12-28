@@ -19,8 +19,24 @@ public sealed class BridgeDispatcherTests : IDisposable
         _bridge.Handle(BridgeContract.AppInfo, (request, cancel) => _info(request, cancel));
         _bridge.Handle(BridgeContract.ReadSettings, (_, _) => Task.FromResult(AppSettings.Default));
         _bridge.Handle(BridgeContract.SaveSettings, (settings, _) => Task.FromResult(settings));
+        Ignore(BridgeContract.ReadPrinters);
+        Ignore(BridgeContract.SelectPrinter);
+        Ignore(BridgeContract.RefreshPrinter);
+        Ignore(BridgeContract.ExaminePrinter);
+        Ignore(BridgeContract.IdentifyPrinter);
+        Ignore(BridgeContract.RenamePrinter);
+        Ignore(BridgeContract.RemovePrinter);
+        Ignore(BridgeContract.AddFoundPrinter);
+        Ignore(BridgeContract.AddPrinterAt);
+        Ignore(BridgeContract.StartSearch);
+        Ignore(BridgeContract.StopSearch);
+        Ignore(BridgeContract.ReadSearch);
         _bridge.Start();
     }
+
+    /// <summary>Not used by these tests, but the bridge wants every command.</summary>
+    private void Ignore<TRequest, TResponse>(Command<TRequest, TResponse> command) where TRequest : notnull where TResponse : notnull =>
+        _bridge.Handle(command, (_, _) => throw new NotSupportedException());
 
     public void Dispose() => _bridge.Dispose();
 

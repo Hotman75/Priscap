@@ -1,0 +1,41 @@
+using PrinterApp.App.Printers;
+using PrinterApp.Bridge.Contract;
+using PrinterApp.Bridge.Messaging;
+
+namespace PrinterApp.App.Hosting;
+
+/// <summary>Links what the interface asks about printers to the service that does it.</summary>
+internal static class PrinterCommands
+{
+    public static void Attach(BridgeDispatcher bridge, PrintersService printers)
+    {
+        bridge.Handle(BridgeContract.ReadPrinters, (_, _) => Task.FromResult(printers.Current));
+        bridge.Handle(BridgeContract.SelectPrinter, (printer, _) => Done(() => printers.Select(printer.Id)));
+        bridge.Handle(BridgeContract.RefreshPrinter, (printer, cancel) => Done(printers.RefreshAsync(printer.Id, cancel)));
+        bridge.Handle(BridgeContract.ExaminePrinter, (printer, cancel) => Done(printers.ExamineAsync(printer.Id, cancel)));
+        bridge.Handle(BridgeContract.IdentifyPrinter, (printer, cancel) => Done(printers.IdentifyAsync(printer.Id, cancel)));
+        bridge.Handle(BridgeContract.RenamePrinter, (change, _) => Done(() => printers.Rename(change.Id, change.Name)));
+        bridge.Handle(BridgeContract.RemovePrinter, (printer, _) => Done(() => printers.Remove(printer.Id)));
+        bridge.Handle(BridgeContract.AddFoundPrinter, async (found, cancel) => new PrinterReference(await printers.AddFoundAsync(found.Id, cancel)));
+        bridge.Handle(BridgeContract.AddPrinterAt, async (typed, cancel) => new PrinterReference(await printers.AddAtAsync(typed.Address, cancel)));
+        bridge.Handle(BridgeContract.StartSearch, (request, _) => Done(() => printers.Search.Start(request.IsWide)));
+        bridge.Handle(BridgeContract.StopSearch, (_, _) => Done(printers.Search.Stop));
+        bridge.Handle(BridgeContract.ReadSearch, (_, _) => Task.FromResult(printers.Search.Progress));
+
+        printers.Changed += list => bridge.Publish(BridgeContract.PrintersChanged, list);
+        printers.FoundAgain += id => bridge.Publish(BridgeContract.PrinterFoundAgain, new(id.ToString()));
+        printers.Search.Changed += progress => bridge.Publish(BridgeContract.SearchChanged, progress);
+    }
+
+    private static Task<Nothing> Done(Action work)
+    {
+        work();
+        return Task.FromResult(new Nothing());
+    }
+
+    private static async Task<Nothing> Done(Task work)
+    {
+        await work;
+        return new();
+    }
+}

@@ -89,6 +89,18 @@
   font-size: var(--size-note);
 }
 
+.top-bar-device .status-ok {
+  color: var(--ok-on-shell);
+}
+
+.top-bar-device .status-warning {
+  color: var(--warning-on-shell);
+}
+
+.top-bar-device .status-blocked {
+  color: var(--blocked-on-shell);
+}
+
 .top-bar .icon-button {
   align-self: center;
   margin-left: var(--space-1);

@@ -11,7 +11,8 @@ public sealed class ScenarioChangeTests
     [Fact]
     public async Task A_change_that_fails_leaves_the_device_as_it_was()
     {
-        using var device = SimulatedDevice.GenericPrinter(0, Impatient);
+        // Long enough for the system to release a port that was just closed.
+        using var device = SimulatedDevice.GenericPrinter(0, new() { ReopenedPort = TimeSpan.FromSeconds(1) });
         await device.StartAsync();
         await device.ChangeAsync(Scenario.Offline);
         var changes = 0;

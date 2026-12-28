@@ -1,0 +1,176 @@
+import { expect, type Page, test } from '@playwright/test';
+import { expectAccessible, expectNothingCut } from './checks';
+
+test.use({ locale: 'en-US', viewport: { width: 960, height: 640 } });
+
+const title = (page: Page) => page.getByRole('heading', { level: 1 });
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+
+/** The screen as it is, for a person to look at. */
+async function capture(page: Page, name: string) {
+  const folder = process.env.APP_SCREENSHOTS;
+  if (folder) await page.screenshot({ path: `${folder}/${name}.png` });
+}
+
+const states = {
+  ready: 'Your HP Officejet 5740 is ready.',
+  inkLow: 'Your HP Officejet 5740 is ready.',
+  refusing: 'Your HP Officejet 5740 is refusing documents.',
+  photoTrayEmpty: 'Your HP Officejet 5740 is ready.',
+  paperEmpty: 'It is out of paper.',
+  unreachable: 'Your HP Officejet 5740 is not responding.',
+  fourInks: 'Your Brother HL-L2350DW is ready.',
+  moved: 'Your HP Officejet 5740 is ready.',
+};
+
+for (const [scenario, expected] of Object.entries(states)) {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`home, ${scenario}, ${colorScheme}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme });
+      await page.goto(`/?printers=${scenario}`);
+      await expect(title(page)).toHaveText(expected);
+      if (scenario === 'moved') await expect(page.getByText('We found it again.')).toBeVisible();
+      if (scenario === 'inkLow') await expect(page.locator('.home-printer')).toContainText('A cartridge is almost empty: color.');
+      await expectNothingCut(page);
+      await expectAccessible(page);
+      await capture(page, `home-${scenario}-${colorScheme}`);
+    });
+  }
+}
+
+test('a note can be put away', async ({ page }) => {
+  await page.goto('/?printers=photoTrayEmpty');
+  await expect(page.getByText('The photo tray is empty.')).toBeVisible();
+  await button(page, 'Got it').click();
+  await expect(page.getByText('The photo tray is empty.')).toBeHidden();
+  await expect(page.locator('main')).toBeFocused();
+  // It was read: coming back to this screen does not bring it back.
+  await button(page, 'Printer settings').click();
+  await button(page, 'Back').click();
+  await expect(title(page)).toHaveText('Your HP Officejet 5740 is ready.');
+  await expect(page.getByText('The photo tray is empty.')).toBeHidden();
+});
+
+test('removing one of several printers leads back to the one that is left', async ({ page }) => {
+  await page.goto('/?printers=several');
+  await button(page, 'Printer settings').click();
+  await button(page, 'Remove from the app').click();
+  await button(page, 'Keep it').click();
+  await expect(button(page, 'Remove from the app')).toBeFocused();
+  await button(page, 'Remove from the app').click();
+  await button(page, 'Remove').click();
+  await expect(title(page)).toHaveText('Your Brother HL-L2350DW is working.');
+});
+
+test('the keyboard goes on after a new search', async ({ page }) => {
+  await page.goto('/?printers=nothingFound');
+  await expect(page.getByText('Search finished. Found: 0.')).toBeAttached();
+  await button(page, 'Search again').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('progressbar')).toBeVisible();
+  await expect(page.locator('main')).toBeFocused();
+});
+
+test('the first printer is found and added', async ({ page }) => {
+  await page.goto('/?printers=none');
+  await expect(title(page)).toHaveText('Which printer is yours?');
+  await expect(page.getByRole('progressbar')).toBeVisible();
+  await expectAccessible(page);
+  await capture(page, 'add-searching');
+  await expect(page.getByRole('list', { name: 'Printers found' })).toBeVisible();
+  await expectNothingCut(page);
+  await expectAccessible(page);
+  await capture(page, 'add-found');
+  await page.getByRole('button', { name: /HP Officejet 5740/ }).click();
+  await expect(title(page)).toHaveText('Your HP Officejet 5740 is ready.');
+});
+
+test('when nothing is found, the address still works', async ({ page }) => {
+  await page.goto('/?printers=nothingFound');
+  await expect(title(page)).toHaveText('We found nothing');
+  await page.getByText('Enter its address').click();
+  await expectNothingCut(page);
+  await expectAccessible(page);
+  await capture(page, 'add-nothing');
+  const field = page.getByRole('textbox');
+  await field.fill('printer!');
+  await field.press('Enter');
+  await expect(page.getByRole('alert')).toContainText('This is not an address.');
+  await field.fill('192.0.2.10');
+  await button(page, 'Add').click();
+  await expect(title(page)).toHaveText('Your HP Officejet 5740 is ready.');
+});
+
+test('the menu changes the printer with the keyboard alone', async ({ page }) => {
+  await page.goto('/?printers=several');
+  const menu = page.getByRole('group', { name: 'Choose a printer' });
+  await page.locator('.top-bar-device').focus();
+  await page.keyboard.press('Enter');
+  await expect(menu).toBeVisible();
+  await expectNothingCut(page);
+  await expectAccessible(page);
+  await capture(page, 'menu');
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await expect(menu).toBeHidden();
+  await expect(title(page)).toHaveText('Your Brother HL-L2350DW is working.');
+  await expect(page.locator('.task')).toHaveCount(1);
+});
+
+test('another printer can be added, and those kept are not offered again', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('.top-bar-device').click();
+  await button(page, 'Add a printer').click();
+  await expect(page.getByText('Already added')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^HP Officejet/ })).toHaveCount(1);
+  await page.getByRole('button', { name: /^Brother/ }).click();
+  await expect(title(page)).toHaveText('Your Brother HL-L2350DW is working.');
+});
+
+test('a printer is renamed, then removed', async ({ page }) => {
+  await page.goto('/');
+  await button(page, 'Printer settings').click();
+  await expect(title(page)).toHaveText('HP Officejet 5740');
+  await expect(page.locator('main')).toBeFocused();
+  await expect(button(page, 'Save')).toBeDisabled();
+  await expectNothingCut(page);
+  await expectAccessible(page);
+  await capture(page, 'settings');
+  await page.getByLabel('Name').fill('Office');
+  await button(page, 'Save').click();
+  await expect(title(page)).toHaveText('Office');
+  await button(page, 'Remove from the app').click();
+  await expect(button(page, 'Keep it')).toBeFocused();
+  await expectAccessible(page);
+  await capture(page, 'settings-remove');
+  await button(page, 'Remove').click();
+  await expect(title(page)).toHaveText('Which printer is yours?');
+});
+
+test('the printer tab always leads back to the printer', async ({ page }) => {
+  await page.goto('/');
+  await button(page, 'It won’t print').click();
+  await expect(title(page)).toContainText('coming soon');
+  await page.getByRole('navigation').getByRole('button', { name: 'Printer' }).click();
+  await expect(title(page)).toHaveText('Your HP Officejet 5740 is ready.');
+});
+
+test('texts 40 % longer still fit on every printer screen', async ({ page }) => {
+  await page.route('**/locales/en.json*', async (route) => {
+    const response = await route.fetch();
+    const longer = (await response.text()).replace(/: ?"((?:[^"\\]|\\.)*)"/g, (_, text: string) => `: "${text}${'x'.repeat(Math.ceil(text.length * 0.4))}"`);
+    await route.fulfill({ response, body: longer });
+  });
+  await page.goto('/?printers=paperEmpty');
+  await expect(title(page)).toContainText('xx');
+  await expectNothingCut(page);
+  await page.getByRole('button', { name: /^Printer settingsx/ }).click();
+  await expectNothingCut(page);
+  await page.goto('/?printers=nothingFound');
+  await expect(title(page)).toContainText('We found nothingx');
+  await expectNothingCut(page);
+});

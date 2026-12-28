@@ -129,6 +129,32 @@ public class PrinterFinderTests
         Assert.Equal(FindStatus.CertificateRefused, (await FindAsync(WithBoth(Who(Uuid)))).Status);
     }
 
+    [Fact]
+    public async Task A_refused_certificate_never_hides_that_another_device_took_the_address()
+    {
+        var wanted = Kept(Who(Uuid)) with
+        {
+            Services = [new(ServiceType.Ipp, 631, "ipp/print", DiscoveredService.NoText), new(ServiceType.EsclSecure, 443, "eSCL", DiscoveredService.NoText)],
+        };
+        _hosts[Last] = new(Device(Last, OtherUuid));
+        _hosts[Last + ":443"] = new() { Failure = new DiscoveryException(DiscoveryError.CertificateRefused) };
+        Assert.Equal(FindStatus.AnotherDevice, (await FindAsync(wanted)).Status);
+    }
+
+    [Fact]
+    public async Task It_is_said_whether_a_certificate_was_refused_where_the_printer_is_expected()
+    {
+        var refusal = new FakeSource { Failure = new DiscoveryException(DiscoveryError.CertificateRefused) };
+        _hosts[Last] = refusal;
+        Assert.True((await FindAsync(Who(Uuid))).IsAtFirstHost);
+        _hosts[Last] = new(Device(Last, OtherUuid));
+        _hosts[Elsewhere] = refusal;
+        var elsewhere = await FindAsync(Who(Uuid), Device(Elsewhere, Uuid));
+        Assert.Equal((FindStatus.CertificateRefused, false), (elsewhere.Status, elsewhere.IsAtFirstHost));
+        _hosts[Last] = new(Device(Last));
+        Assert.Equal(FindStatus.Unconfirmed, (await FindAsync(Who(Uuid), Device(Elsewhere, Uuid))).Status);
+    }
+
     private static RegisteredPrinter WithBoth(DeviceIdentity wanted) => Kept(wanted) with
     {
         Services = [new(ServiceType.Ipp, 631, "ipp/print", DiscoveredService.NoText), new(ServiceType.Ipps, 443, "ipp/print", DiscoveredService.NoText)],

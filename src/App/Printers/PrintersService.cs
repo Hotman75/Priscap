@@ -1,0 +1,221 @@
+using System.Collections.Concurrent;
+using PrinterApp.Bridge.Content;
+using PrinterApp.Bridge.Contract;
+using PrinterApp.Bridge.Messaging;
+using PrinterApp.Devices.Registry;
+using PrinterApp.Storage.Files;
+
+namespace PrinterApp.App.Printers;
+
+/// <summary>The printers of the user: which ones, how they are, and what can be done with them here.</summary>
+public sealed class PrintersService : IDisposable
+{
+    /// <summary>Longer than any name a printer is given.</summary>
+    private const int LongestName = 80;
+
+    /// <summary>What was interrupted ends quickly; a file being written is given the time to be.</summary>
+    private static readonly TimeSpan ClosingPatience = TimeSpan.FromSeconds(2);
+
+    private readonly CancellationTokenSource _lifetime = new();
+    private readonly ConcurrentDictionary<Task, bool> _background = new();
+    private readonly Lock _gate = new();
+    private readonly Action<Exception> _report;
+    private readonly PrinterRegistry _registry;
+    private readonly PrinterPictures _pictures;
+    private readonly SelectedPrinter _selected;
+    private readonly PrinterMonitor _monitor;
+    private readonly PrinterExaminer _examiner;
+    private readonly PrinterAdder _adder;
+    private readonly ExaminationPlan _plan = new(TimeProvider.System);
+
+    public PrinterSearch Search { get; }
+
+    /// <summary>Raised in order, one at a time.</summary>
+    public event Action<PrinterList>? Changed;
+
+    /// <summary>The printer had moved to another address.</summary>
+    public event Action<Guid>? FoundAgain;
+
+    public PrintersService(DataFolder folder, ContentStore content, DeviceNetwork network, Action<Exception> report)
+    {
+        _report = report;
+        _registry = new(folder, report);
+        _pictures = new(folder, content, report);
+        _selected = new(folder, report);
+        var finder = network.Finder(report);
+        _monitor = new(_registry, finder, report, _lifetime.Token);
+        _examiner = new(_registry, _pictures);
+        _adder = new(_registry, finder, network.Probe);
+        Search = new(network, _registry, report);
+
+        _registry.Changed += _ => Publish();
+        _monitor.Changed += Publish;
+        _monitor.Moved += id => FoundAgain?.Invoke(id);
+    }
+
+    public PrinterList Current
+    {
+        get
+        {
+            var printers = _registry.Printers;
+            var selected = printers.FirstOrDefault(p => p.Id == _selected.Id) ?? (printers is [var first, ..] ? first : null);
+            return new([.. printers.Select(CardOf)], selected?.Id.ToString());
+        }
+    }
+
+    public void Select(string id)
+    {
+        var printer = Get(id);
+        _selected.Choose(printer.Id);
+        Publish();
+        InBackground(() => _monitor.RefreshAsync(printer.Id));
+    }
+
+    public async Task RefreshAsync(string id, CancellationToken cancellationToken)
+    {
+        var printer = Get(id);
+        await _monitor.RefreshAsync(printer.Id).WaitAsync(cancellationToken);
+        if (_monitor.HealthOf(printer.Id).State == HealthState.Unreachable) _plan.Forget(printer.Id);
+        // It was off when it was added.
+        else if (_registry.Find(printer.Id) is { Capabilities.All.Count: 0 } && _plan.TryBegin(printer.Id))
+            InBackground(() => ExamineAsync(printer.Id, _lifetime.Token));
+    }
+
+    public async Task ExamineAsync(string id, CancellationToken cancellationToken)
+    {
+        var printer = Get(id);
+        var hasAnswered = false;
+        await SavingAsync(async () => hasAnswered = await ExamineAsync(printer.Id, cancellationToken));
+        if (!hasAnswered) throw new BridgeException(BridgeErrorCodes.NoAnswer);
+    }
+
+    public async Task IdentifyAsync(string id, CancellationToken cancellationToken)
+    {
+        var printer = Get(id);
+        if (!PrinterIdentifier.CanRun(printer)) throw new BridgeException(BridgeErrorCodes.CannotIdentify);
+        // Another device may have taken its address: it must not be the one that rings.
+        var there = await _monitor.RecognizeAsync(printer.Id, cancellationToken) ?? throw new BridgeException(BridgeErrorCodes.NoAnswer);
+        if (!await PrinterIdentifier.RunAsync(there, cancellationToken)) throw new BridgeException(BridgeErrorCodes.CannotIdentify);
+    }
+
+    public void Rename(string id, string name)
+    {
+        var printer = Get(id);
+        name = name.Trim();
+        if (name.Length is 0 or > LongestName) throw new BridgeException(BridgeErrorCodes.InvalidRequest);
+        Saving(() => _registry.Rename(printer.Id, name));
+    }
+
+    public void Remove(string id)
+    {
+        var printer = Get(id);
+        Saving(() => _registry.Remove(printer.Id));
+        _monitor.Forget(printer.Id);
+        _plan.Forget(printer.Id);
+        _pictures.Forget(printer.Id);
+        Search.Announce();
+    }
+
+    /// <param name="foundId">From the last search.</param>
+    public Task<string> AddFoundAsync(string foundId, CancellationToken cancellationToken) =>
+        Search.Find(foundId) is { } device ? AddAsync(() => _adder.AddAsync(device, cancellationToken)) : throw new BridgeException(BridgeErrorCodes.PrinterGone);
+
+    public Task<string> AddAtAsync(string typed, CancellationToken cancellationToken) => AddAsync(() => _adder.AddAtAsync(typed, cancellationToken));
+
+    public void Dispose()
+    {
+        Search.Dispose();
+        _lifetime.Cancel();
+        Task.WhenAll(_background.Keys).Wait(ClosingPatience);
+    }
+
+    private async Task<string> AddAsync(Func<Task<Guid>> add)
+    {
+        var id = Guid.Empty;
+        await SavingAsync(async () => id = await add());
+        _plan.TryBegin(id);
+        _selected.Choose(id);
+        Publish();
+        Search.Announce();
+        InBackground(async () =>
+        {
+            await _monitor.RefreshAsync(id);
+            await ExamineAsync(id, _lifetime.Token);
+        });
+        return id.ToString();
+    }
+
+    private async Task<bool> ExamineAsync(Guid id, CancellationToken cancellationToken)
+    {
+        try
+        {
+            // Recognized first: the answers of another device would be kept as those of this one.
+            return await _monitor.RecognizeAsync(id, cancellationToken) is { } printer && await _examiner.ExamineAsync(printer, cancellationToken);
+        }
+        finally
+        {
+            // The picture is not in the registry.
+            Publish();
+        }
+    }
+
+    private PrinterCard CardOf(RegisteredPrinter printer) => new(
+        printer.Id.ToString(), printer.Name, printer.Identity.Model, printer.Hosts.FirstOrDefault(),
+        PrinterAbilities.Of(printer.Services, printer.Capabilities), _pictures.AddressOf(printer.Id), _monitor.HealthOf(printer.Id));
+
+    private RegisteredPrinter Get(string id) =>
+        Guid.TryParse(id, out var known) && _registry.Find(known) is { } printer ? printer : throw new BridgeException(BridgeErrorCodes.PrinterGone);
+
+    private static void Saving(Action change)
+    {
+        try
+        {
+            change();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            throw new BridgeException(BridgeErrorCodes.StorageFailed, inner: ex);
+        }
+    }
+
+    private static async Task SavingAsync(Func<Task> change)
+    {
+        try
+        {
+            await change();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            throw new BridgeException(BridgeErrorCodes.StorageFailed, inner: ex);
+        }
+    }
+
+    private void Publish()
+    {
+        lock (_gate) Changed?.Invoke(Current);
+    }
+
+    private void InBackground(Func<Task> work)
+    {
+        var task = Task.Run(() => RunAsync(work));
+        _background[task] = true;
+        _ = task.ContinueWith(done => _background.TryRemove(done, out _), TaskScheduler.Default);
+    }
+
+    /// <summary>Never fails.</summary>
+    private async Task RunAsync(Func<Task> work)
+    {
+        try
+        {
+            await work();
+        }
+        catch (OperationCanceledException)
+        {
+            // The application is closing.
+        }
+        catch (Exception ex)
+        {
+            _report(ex);
+        }
+    }
+}

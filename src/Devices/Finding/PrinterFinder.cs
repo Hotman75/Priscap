@@ -18,15 +18,25 @@ public sealed class PrinterFinder(
     Func<DeviceAddress, IDiscoverySource> probe, IReadOnlyList<IDiscoverySource> network, IMacAddressReader? macAddresses = null,
     Action<IDiscoverySource, Exception>? report = null)
 {
+    /// <summary>Asks only at its last address: quick, for a printer that was there a moment ago.</summary>
+    public async Task<FindResult> CheckAsync(RegisteredPrinter printer, CancellationToken cancellationToken = default) =>
+        printer.Hosts.FirstOrDefault() is { } host
+            ? await AskAsync(printer, host, printer.Services, cancellationToken) with { IsAtFirstHost = true }
+            : new(FindStatus.NotFound);
+
+    /// <summary>Asks everywhere it was seen, then listens for it.</summary>
     public async Task<FindResult> FindAsync(RegisteredPrinter printer, CancellationToken cancellationToken = default)
     {
         var best = new FindResult(FindStatus.NotFound);
+        var first = printer.Hosts.FirstOrDefault();
         foreach (var host in printer.Hosts)
         {
-            best = Better(best, await AskAsync(printer, host, printer.Services, cancellationToken));
+            best = Better(best, await AskAsync(printer, host, printer.Services, cancellationToken) with { IsAtFirstHost = host == first });
             if (best.Status == FindStatus.Found) return best;
         }
-        return Better(best, await ListenAsync(printer, cancellationToken));
+        var heard = await ListenAsync(printer, cancellationToken);
+        // What may be this printer, where it is expected, matters more than what may be it elsewhere.
+        return heard.Status != FindStatus.Found && best.Status >= FindStatus.Unconfirmed ? best : Better(best, heard);
     }
 
     /// <summary>Reads who answers at an address. To use also before keeping a new printer.</summary>
@@ -73,10 +83,13 @@ public sealed class PrinterFinder(
         IReadOnlyList<DiscoveredDevice> devices = [];
         await foreach (var list in session.RunAsync(cancellationToken)) devices = list;
 
-        // A device that answers in clear needs nobody to accept its certificate.
-        var best = isRefused || (isSpareRefused && devices.Count == 0) ? new FindResult(FindStatus.CertificateRefused) { Certificate = refused } : new FindResult(FindStatus.NotFound);
+        var best = new FindResult(FindStatus.NotFound);
         foreach (var device in devices) best = Better(best, await RecognizeAsync(wanted, device, cancellationToken));
-        return best;
+        // A device that answers in clear needs nobody to accept its certificate, and one that is known to be another stays another.
+        var isCertificateInTheWay = isRefused || (isSpareRefused && devices.Count == 0);
+        return isCertificateInTheWay && best.Status != FindStatus.AnotherDevice
+            ? Better(best, new(FindStatus.CertificateRefused) { Certificate = refused })
+            : best;
     }
 
     private async Task<FindResult> RecognizeAsync(RegisteredPrinter wanted, DiscoveredDevice device, CancellationToken cancellationToken)

@@ -1,0 +1,118 @@
+import { BridgeError } from './client';
+import type { FoundPrinter, HealthCause, PrinterCard, PrinterHealth } from './contract.generated';
+import type { Handlers, Send } from './fakeCore';
+
+type PrinterHandlers = Pick<Handlers, Extract<keyof Handlers, `printers.${string}` | `search.${string}`>>;
+
+const trays: PrinterHealth['trays'] = [
+  { name: 'Main', state: 'available', isForPhotos: false },
+  { name: 'Photo', state: 'available', isForPhotos: true },
+];
+
+const ink = (color: number, black: number): PrinterHealth['supplies'] => [
+  { name: 'Black', kind: 'ink', colors: ['#000000'], percent: black, state: black > 20 ? 'good' : 'low' },
+  { name: 'Color', kind: 'ink', colors: ['#00FFFF', '#FF00FF', '#FFFF00'], percent: color, state: color > 20 ? 'good' : 'low' },
+];
+
+const health = (state: PrinterHealth['state'], causes: HealthCause[] = [], supplies = ink(70, 90)): PrinterHealth => ({ state, causes, trays, supplies, acceptsJobs: true });
+
+const officeJet: PrinterCard = {
+  id: 'one',
+  name: 'HP Officejet 5740',
+  model: 'HP Officejet 5740 series',
+  address: '192.0.2.10',
+  abilities: ['print', 'color', 'twoSided', 'borderless', 'scan', 'feeder', 'identify'],
+  pictureUrl: null,
+  health: health('ready'),
+};
+
+const laser: PrinterCard = {
+  id: 'two',
+  name: 'Brother HL-L2350DW',
+  model: 'Brother HL-L2350DW series',
+  address: '192.0.2.20',
+  abilities: ['print', 'twoSided'],
+  pictureUrl: null,
+  health: { state: 'busy', causes: [], trays: [], supplies: [{ name: 'Toner', kind: 'toner', colors: ['#000000'], percent: null, state: 'good' }], acceptsJobs: true },
+};
+
+const one = (value: PrinterHealth): PrinterCard[] => [{ ...officeJet, health: value }];
+
+/** Chosen in the address of the page: `?printers=inkLow`. */
+const scenarios: Readonly<Record<string, () => PrinterCard[]>> = {
+  none: () => [],
+  nothingFound: () => [],
+  ready: () => one(health('ready')),
+  several: () => [officeJet, laser],
+  moved: () => one(health('ready')),
+  unreachable: () => one(health('unreachable')),
+  inkLow: () => one(health('ready', [{ kind: 'supplyLow', severity: 'attention', isCertain: true, subjects: [1] }], ink(10, 90))),
+  refusing: () => one({ ...health('ready'), acceptsJobs: false }),
+  photoTrayEmpty: () => one(health('ready', [{ kind: 'paperEmpty', severity: 'information', isCertain: true, subjects: [1] }])),
+  paperEmpty: () => one(health('stopped', [{ kind: 'paperEmpty', severity: 'blocking', isCertain: true, subjects: [0] }])),
+  fourInks: () => [
+    {
+      ...laser,
+      health: {
+        ...health('ready'),
+        supplies: (['#000000', '#00FFFF', '#FF00FF', '#FFFF00'] as const).map((color, i) => ({ name: '', kind: 'toner', colors: [color], percent: 80 - i * 20, state: 'good' })),
+      },
+    },
+  ],
+};
+
+/** The printers of the stand-in core. */
+export function fakePrinters(scenario: string | null, send: Send): PrinterHandlers {
+  let printers = (scenarios[scenario ?? 'ready'] ?? scenarios.ready!)();
+  let selectedId = printers[0]?.id ?? null;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let found: FoundPrinter[] = [];
+  const network = scenario === 'nothingFound' ? [] : [officeJet, laser];
+
+  const read = () => ({ printers, selectedId });
+  const change = (next: PrinterCard[], selected = selectedId) => {
+    printers = next;
+    selectedId = next.some(({ id }) => id === selected) ? selected : (next[0]?.id ?? null);
+    send('printers.changed', read());
+    return {};
+  };
+  const update = (id: string, part: Partial<PrinterCard>) => change(printers.map((printer) => (printer.id === id ? { ...printer, ...part } : printer)));
+  const add = (printer: PrinterCard) => {
+    change([...printers.filter(({ id }) => id !== printer.id), printer], printer.id);
+    return { id: printer.id };
+  };
+  const seen = () => network.map(({ id, name, abilities }) => ({ id, name, canPrint: true, canScan: abilities.includes('scan'), isKept: printers.some((kept) => kept.id === id) }));
+
+  if (scenario === 'moved') setTimeout(() => send('printers.foundAgain', { id: officeJet.id }), 300);
+
+  return {
+    'printers.read': read,
+    'printers.select': ({ id }) => change(printers, id),
+    'printers.refresh': () => change(printers),
+    'printers.examine': () => ({}),
+    'printers.identify': () => ({}),
+    'printers.rename': ({ id, name }) => update(id, { name }),
+    'printers.remove': ({ id }) => change(printers.filter((printer) => printer.id !== id)),
+    'printers.addFound': ({ id }) => add(network.find((printer) => printer.id === id)!),
+    'printers.addAt': ({ address }) => {
+      if (!/^[\d.]+$/.test(address)) throw new BridgeError('error.addressInvalid');
+      if (address !== officeJet.address) throw new BridgeError('error.noAnswer');
+      return add(officeJet);
+    },
+    'search.start': ({ isWide }) => {
+      clearTimeout(timer);
+      found = [];
+      send('search.changed', { isRunning: true, isWide, found });
+      timer = setTimeout(() => {
+        found = seen();
+        send('search.changed', { isRunning: false, isWide, found });
+      }, 600);
+      return {};
+    },
+    'search.stop': () => {
+      clearTimeout(timer);
+      return {};
+    },
+    'search.read': () => ({ isRunning: false, isWide: false, found }),
+  };
+}

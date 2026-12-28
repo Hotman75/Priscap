@@ -1,0 +1,260 @@
+using System.Net;
+using System.Runtime.CompilerServices;
+using PrinterApp.App.Printers;
+using PrinterApp.Bridge.Content;
+using PrinterApp.Bridge.Contract;
+using PrinterApp.Bridge.Messaging;
+using PrinterApp.Devices.Tests.Tools;
+using PrinterApp.Discovery;
+using PrinterApp.Discovery.Probing;
+using PrinterApp.PrinterSim.Scenarios;
+using PrinterApp.PrinterSim.Tests;
+using PrinterApp.Storage.Files;
+using PrinterApp.Tests;
+
+namespace PrinterApp.App.Tests;
+
+/// <summary>The printers of the user, with simulated ones that answer over the network of this machine.</summary>
+public sealed class PrintersServiceTests : SimulatorTest
+{
+    private readonly TemporaryFolder _folder = new();
+    private readonly List<PrintersService> _open = [];
+    private readonly ContentStore _content = new();
+    private IReadOnlyList<IDiscoverySource> _announced = [];
+    private Func<DeviceAddress, IDiscoverySource> _probe = address => new AddressSource(address);
+
+    protected override void Dispose(bool isDisposing)
+    {
+        foreach (var service in _open) service.Dispose();
+        _folder.Dispose();
+        base.Dispose(isDisposing);
+    }
+
+    [Fact]
+    public async Task A_printer_added_by_its_address_shows_what_it_can_do_its_state_and_its_picture()
+    {
+        var service = Open();
+        var id = await service.AddAtAsync(AddressOf("hp"), Cancel);
+        var card = await UntilAsync(service, c => c.Health.State == HealthState.Ready && c.PictureUrl is not null && c.Abilities.Contains(PrinterAbility.TwoSided));
+
+        Assert.Equal((id, id), (card.Id, service.Current.SelectedId));
+        Assert.Contains("5740", card.Model, StringComparison.Ordinal);
+        PrinterAbility[] expected = [PrinterAbility.Print, PrinterAbility.Color, PrinterAbility.Scan, PrinterAbility.Feeder, PrinterAbility.Identify];
+        Assert.All(expected, ability => Assert.Contains(ability, card.Abilities));
+        Assert.NotEmpty(card.Health.Supplies);
+        Assert.NotEmpty(card.Health.Trays);
+    }
+
+    [Fact]
+    public async Task Everything_is_still_there_after_a_restart()
+    {
+        var first = Open();
+        var hp = await first.AddAtAsync(AddressOf("hp"), Cancel);
+        await UntilAsync(first, c => c.PictureUrl is not null && c.Abilities.Contains(PrinterAbility.TwoSided));
+        await first.AddAtAsync(AddressOf("printer"), Cancel);
+        first.Select(hp);
+        first.Rename(hp, "  Upstairs ");
+        first.Dispose();
+
+        var list = Open().Current;
+        Assert.Equal((2, hp), (list.Printers.Count, list.SelectedId));
+        var card = list.Printers.Single(p => p.Id == hp);
+        Assert.Equal(("Upstairs", HealthState.Checking), (card.Name, card.Health.State));
+        Assert.NotNull(card.PictureUrl);
+        Assert.Contains(PrinterAbility.TwoSided, card.Abilities);
+    }
+
+    [Theory]
+    [InlineData("not an address!", BridgeErrorCodes.AddressInvalid)]
+    [InlineData("127.0.0.1:1", BridgeErrorCodes.NoAnswer)]
+    public async Task An_address_that_leads_nowhere_is_explained(string typed, string code)
+    {
+        var service = Open();
+        Assert.Equal(code, (await Assert.ThrowsAsync<BridgeException>(() => service.AddAtAsync(typed, Cancel))).Code);
+        Assert.Empty(service.Current.Printers);
+    }
+
+    [Fact]
+    public async Task A_printer_that_goes_away_and_comes_back_is_followed()
+    {
+        var service = Open();
+        var id = await service.AddAtAsync(AddressOf("hp"), Cancel);
+        await UntilAsync(service, c => c.Health.State == HealthState.Ready);
+        var device = Simulator.Devices.Single(d => d.Name == "hp");
+
+        await device.ChangeAsync(Scenario.Offline);
+        await service.RefreshAsync(id, Cancel);
+        Assert.Equal(HealthState.Unreachable, service.Current.Printers.Single().Health.State);
+
+        await device.ChangeAsync(Scenario.TrayEmpty);
+        await service.RefreshAsync(id, Cancel);
+        var health = service.Current.Printers.Single().Health;
+        Assert.Equal(HealthState.Stopped, health.State);
+        Assert.NotEmpty(health.Causes);
+    }
+
+    [Fact]
+    public async Task A_printer_that_moved_is_found_again_and_it_is_said()
+    {
+        var here = await AskAsync("hp");
+        // Nobody answers at this address of the machine.
+        _announced = [new FakeSource(here with { Addresses = [IPAddress.Parse("127.0.0.9")] })];
+        var before = Open();
+        before.Search.Start(isWide: false);
+        var found = await FoundAsync(before);
+        var id = await before.AddFoundAsync(found.Id, Cancel);
+        before.Dispose();
+
+        _announced = [new FakeSource(here)];
+        var after = Open();
+        var moved = new List<Guid>();
+        after.FoundAgain += moved.Add;
+        await after.RefreshAsync(id, Cancel);
+
+        var card = Assert.Single(after.Current.Printers);
+        Assert.Equal(("127.0.0.1", HealthState.Ready), (card.Address, card.Health.State));
+        Assert.Equal([Guid.Parse(id)], moved);
+    }
+
+    [Fact]
+    public async Task A_neighbour_at_the_known_address_is_not_taken_for_the_printer()
+    {
+        var hp = await AskAsync("hp");
+        var neighbour = await AskAsync("printer");
+        _announced = [new FakeSource(hp with { Services = neighbour.Services })];
+        var service = Open();
+        service.Search.Start(isWide: false);
+        // What it announces and what it answers disagree: only its answers count once it is kept.
+        var id = await service.AddFoundAsync((await FoundAsync(service)).Id, Cancel);
+        _announced = [];
+        await service.RefreshAsync(id, Cancel);
+        var card = service.Current.Printers.Single();
+        Assert.Equal((HealthState.Unreachable, null), (card.Health.State, card.PictureUrl));
+        Assert.DoesNotContain(PrinterAbility.TwoSided, card.Abilities);
+        Assert.Equal(BridgeErrorCodes.NoAnswer, (await Assert.ThrowsAsync<BridgeException>(() => service.ExamineAsync(id, Cancel))).Code);
+    }
+
+    [Fact]
+    public async Task Another_device_that_takes_the_address_while_the_app_runs_is_left_alone()
+    {
+        var hp = await AskAsync("hp");
+        var neighbour = await AskAsync("printer");
+        var service = Open();
+        var id = await service.AddAtAsync(AddressOf("hp"), Cancel);
+        await UntilAsync(service, c => c.Health.State == HealthState.Ready && c.Abilities.Contains(PrinterAbility.Identify));
+
+        _probe = _ => new FakeSource(neighbour with { Addresses = hp.Addresses, Services = hp.Services });
+        await service.RefreshAsync(id, Cancel);
+        Assert.Equal(HealthState.Unreachable, service.Current.Printers.Single().Health.State);
+        Assert.Equal(BridgeErrorCodes.NoAnswer, (await Assert.ThrowsAsync<BridgeException>(() => service.IdentifyAsync(id, Cancel))).Code);
+        Assert.Empty(Simulator.Devices.Single(d => d.Name == "hp").Identifications);
+    }
+
+    [Fact]
+    public async Task A_device_that_says_late_who_it_is_keeps_its_place_in_the_search()
+    {
+        var hp = await AskAsync("hp");
+        var late = new LateSource(hp with { Uuid = null, SerialNumber = null }, hp);
+        _announced = [late];
+        var service = Open();
+        service.Search.Start(isWide: false);
+        await UntilAsync(() => service.Search.Progress.Found.Count == 1);
+        var first = service.Search.Progress.Found[0].Id;
+        late.Continue.SetResult();
+        await UntilAsync(() => !service.Search.Progress.IsRunning);
+        Assert.Equal(first, Assert.Single(service.Search.Progress.Found).Id);
+        Assert.Equal(hp.Uuid, service.Search.Find(first)?.Uuid);
+    }
+
+    [Fact]
+    public async Task A_search_tells_what_is_already_kept()
+    {
+        _announced = [new FakeSource(await AskAsync("hp"), await AskAsync("scanner"))];
+        var service = Open();
+        service.Search.Start(isWide: false);
+        await UntilAsync(() => !service.Search.Progress.IsRunning);
+        Assert.Equal(2, service.Search.Progress.Found.Count);
+        Assert.All(service.Search.Progress.Found, f => Assert.False(f.IsKept));
+
+        var printer = service.Search.Progress.Found.Single(f => f.CanPrint);
+        var id = await service.AddFoundAsync(printer.Id, Cancel);
+        Assert.Equal([printer.Id], service.Search.Progress.Found.Where(f => f.IsKept).Select(f => f.Id));
+        service.Remove(id);
+        Assert.All(service.Search.Progress.Found, f => Assert.False(f.IsKept));
+    }
+
+    [Fact]
+    public async Task A_removed_printer_is_gone_with_its_picture()
+    {
+        var service = Open();
+        var id = await service.AddAtAsync(AddressOf("hp"), Cancel);
+        await UntilAsync(service, c => c.PictureUrl is not null);
+        service.Remove(id);
+        Assert.Equal((0, null), (service.Current.Printers.Count, service.Current.SelectedId));
+        Assert.Empty(Directory.EnumerateFiles(_folder["pictures"]));
+        Assert.Equal(BridgeErrorCodes.PrinterGone, Assert.Throws<BridgeException>(() => service.Select(id)).Code);
+    }
+
+    [Fact]
+    public async Task A_printer_rings_only_when_it_knows_how()
+    {
+        var service = Open();
+        var hp = await service.AddAtAsync(AddressOf("hp"), Cancel);
+        await UntilAsync(service, c => c.Abilities.Contains(PrinterAbility.Identify));
+        await service.IdentifyAsync(hp, Cancel);
+        Assert.Single(Simulator.Devices.Single(d => d.Name == "hp").Identifications);
+
+        var scanner = await service.AddAtAsync(AddressOf("scanner"), Cancel);
+        Assert.Equal(BridgeErrorCodes.CannotIdentify, (await Assert.ThrowsAsync<BridgeException>(() => service.IdentifyAsync(scanner, Cancel))).Code);
+    }
+
+    private string AddressOf(string name) => $"127.0.0.1:{Simulator.Devices.Single(d => d.Name == name).Port}";
+
+    private PrintersService Open()
+    {
+        var network = new DeviceNetwork(address => _probe(address), () => _announced, () => []);
+        var service = new PrintersService(new DataFolder(_folder.Root), _content, network, _ => { });
+        _open.Add(service);
+        return service;
+    }
+
+    private async Task<DiscoveredDevice> AskAsync(string name)
+    {
+        var address = Simulator.Devices.Single(d => d.Name == name).Address;
+        IReadOnlyList<DiscoveredDevice> found = [];
+        await foreach (var devices in new DiscoverySession([new AddressSource(new(address.Host, address.Port))], (_, _) => { }).RunAsync(Cancel)) found = devices;
+        return Assert.Single(found);
+    }
+
+    private static async Task<FoundPrinter> FoundAsync(PrintersService service)
+    {
+        await UntilAsync(() => !service.Search.Progress.IsRunning);
+        return Assert.Single(service.Search.Progress.Found);
+    }
+
+    private static async Task<PrinterCard> UntilAsync(PrintersService service, Func<PrinterCard, bool> isReady)
+    {
+        await UntilAsync(() => service.Current.Printers.Any(isReady));
+        return service.Current.Printers.First(isReady);
+    }
+
+    private static async Task UntilAsync(Func<bool> isTrue)
+    {
+        using var patience = CancellationTokenSource.CreateLinkedTokenSource(Cancel);
+        patience.CancelAfter(TimeSpan.FromSeconds(20));
+        while (!isTrue()) await Task.Delay(20, patience.Token);
+    }
+
+    /// <summary>Tells a second thing once it is allowed to.</summary>
+    private sealed class LateSource(DiscoveredDevice first, DiscoveredDevice then) : IDiscoverySource
+    {
+        public TaskCompletionSource Continue { get; } = new();
+
+        public async IAsyncEnumerable<Sighting> FindAsync([EnumeratorCancellation] CancellationToken cancellationToken)
+        {
+            await foreach (var sighting in new FakeSource(first).FindAsync(cancellationToken)) yield return sighting;
+            await Continue.Task.WaitAsync(cancellationToken);
+            await foreach (var sighting in new FakeSource(then).FindAsync(cancellationToken)) yield return sighting;
+        }
+    }
+}

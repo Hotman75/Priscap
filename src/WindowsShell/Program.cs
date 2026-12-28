@@ -1,9 +1,11 @@
 using PrinterApp.App;
 using PrinterApp.App.Hosting;
+using PrinterApp.App.Printers;
 using PrinterApp.Bridge.Content;
 using PrinterApp.Bridge.Contract;
 using PrinterApp.Storage.Files;
 using PrinterApp.Storage.Journal;
+using PrinterApp.WindowsPlatform.Network;
 using PrinterApp.WindowsShell.Window;
 
 namespace PrinterApp.WindowsShell;
@@ -49,7 +51,8 @@ internal static class Program
         journal.Privacy.Hide(Environment.MachineName, "computer");
         Application.ThreadException += (_, e) => journal.Failure(e.Exception);
 
-        using var host = new AppHost(folder, journal, new ContentItem("image/svg+xml", () => Resources.Open("app.svg")!));
+        using var host = new AppHost(folder, journal, new ContentItem("image/svg+xml", () => Resources.Open("app.svg")!),
+            DeviceNetwork.Local(new ArpMacAddressReader()));
         using var window = new MainWindow(host, folder);
         instance.WhenAsked(window.ComeForward);
         Application.Run(window);

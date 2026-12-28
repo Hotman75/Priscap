@@ -1,0 +1,63 @@
+.page {
+  display: grid;
+  gap: 18px;
+  max-width: calc(680px + 2 * var(--space-5));
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-5) var(--space-6);
+}
+
+.page > * {
+  min-width: 0;
+}
+
+.page > h1 {
+  font-size: var(--size-headline);
+  overflow-wrap: anywhere;
+}
+
+.page-back {
+  justify-self: start;
+  margin: -8px 0 -12px -12px;
+}
+
+.page-intro {
+  margin-top: -10px;
+  color: var(--text-muted);
+}
+
+.page-group {
+  display: grid;
+  gap: 6px;
+}
+
+.page-group > h2 {
+  font-size: var(--size-body);
+}
+
+.page-note {
+  color: var(--text-muted);
+  font-size: var(--size-note);
+}
+
+.disclosure > summary {
+  padding: var(--space-2) 0;
+  color: var(--accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.disclosure > summary:hover {
+  text-decoration: underline;
+}
+
+.page-start {
+  justify-self: start;
+}
+
+.page-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}

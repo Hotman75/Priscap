@@ -20,6 +20,10 @@ public sealed class PrinterStatusReader(Uri? ipp, IPAddress? address, IppClientO
         ServiceAddresses.IppOptions(options ?? new()),
         snmp);
 
+    /// <inheritdoc cref="For(string, DiscoveredDevice, ProbeOptions?, SnmpOptions?)"/>
+    public static PrinterStatusReader For(string host, IReadOnlyList<DiscoveredService> services) => new(
+        ServiceAddresses.Ipp(host, services), IPAddress.TryParse(host.Trim('[', ']'), out var address) ? address : null, ServiceAddresses.IppOptions(new()));
+
     /// <summary>For everything: a printer that answers badly must not hold the screen.</summary>
     private static readonly TimeSpan TotalTimeout = TimeSpan.FromSeconds(12);
 
@@ -70,7 +74,12 @@ public sealed class PrinterStatusReader(Uri? ipp, IPAddress? address, IppClientO
         {
             reader = new SnmpReader(address, snmp);
             var status = new SnmpStatusReader(reader, _clock);
-            if (known is null or { State: PrinterState.Unknown }) return await status.ReadAsync(limit);
+            if (known is null or { State: PrinterState.Unknown })
+            {
+                var read = await status.ReadAsync(limit);
+                caller.ThrowIfCancellationRequested();
+                return read;
+            }
             var supplies = await status.ReadSuppliesAsync(limit);
             return supplies.Count > 0 && (known.Supplies.Count == 0 || supplies.Any(s => s.Percent is not null)) ? known.WithSupplies(supplies) : null;
         }

@@ -1,7 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <ProjectReference Include="../Bridge/Bridge.csproj" />
+    <ProjectReference Include="../Devices/Devices.csproj" />
     <ProjectReference Include="../Storage/Storage.csproj" />
+    <InternalsVisibleTo Include="PrinterApp.App.Tests" />
     <!-- Read back at run time by ProductInfo. -->
     <AssemblyMetadata Include="ProductFileName" Value="$(ProductFileName)" />
     <AssemblyMetadata Include="ProductRepository" Value="$(ProductRepository)" />

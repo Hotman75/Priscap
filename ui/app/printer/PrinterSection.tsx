@@ -1,0 +1,28 @@
+import type { Section } from '../navigation/sections';
+import { usePrinters } from '../printers/printers';
+import { PlaceholderScreen } from '../screens/PlaceholderScreen';
+import { AddScreen } from './AddScreen';
+import { HomeScreen } from './HomeScreen';
+import { comingPages, type PrinterPage } from './pages';
+import { SettingsScreen } from './SettingsScreen';
+
+interface Props {
+  page: PrinterPage;
+  onOpen(page: PrinterPage): void;
+  onNavigate(section: Section): void;
+}
+
+export function PrinterSection({ page, onOpen, onNavigate }: Props) {
+  const { selected } = usePrinters();
+  const goHome = () => onOpen('home');
+  // The same element in both cases: a search under way goes on.
+  if (!selected || page === 'add') return <AddScreen onAdded={goHome} onBack={selected ? goHome : undefined} />;
+  switch (page) {
+    case 'home':
+      return <HomeScreen key={selected.id} printer={selected} onNavigate={onNavigate} onOpen={onOpen} />;
+    case 'settings':
+      return <SettingsScreen key={selected.id} printer={selected} onBack={goHome} />;
+    default:
+      return <PlaceholderScreen {...comingPages[page]} onBack={goHome} />;
+  }
+}

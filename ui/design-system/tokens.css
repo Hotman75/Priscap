@@ -48,7 +48,23 @@
   --ok-on-shell: #5ccb95;
   --warning-on-shell: #ffc46b;
   --blocked-on-shell: #ff9c91;
+
+  /* Inks, as they look in a cartridge. */
   --black-ink: light-dark(#1c1d20, #e3e4e7);
+  --cyan-ink: #0b9fd0;
+  --magenta-ink: #d9327f;
+  --yellow-ink: #f0b90b;
+
+  /* The drawing of a printer without a picture. Always on the plinth. */
+  --drawing-body: #39444c;
+  --drawing-top: #46525b;
+  --drawing-dark: #2b343b;
+  --drawing-slot: #10161a;
+  --drawing-screen: #dff0f5;
+  --drawing-light: #4cc38a;
+  --drawing-paper: #fff;
+  --drawing-text: #bcc6cc;
+  --drawing-shadow: rgb(0 0 0/.13);
 
   /* Text */
   --font: 'IBM Plex Sans','Segoe UI',sans-serif;

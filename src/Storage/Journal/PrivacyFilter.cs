@@ -34,6 +34,7 @@ public sealed partial class PrivacyFilter
         text = Ipv4Address().Replace(text, m => AliasOf(m.Value, "ip"));
         text = Ipv6Candidate().Replace(text, m => HideIpv6(m.Value));
         text = MailAddress().Replace(text, m => AliasOf(m.Value, "mail"));
+        text = LocalHost().Replace(text, m => AliasOf(m.Value, "host"));
         return UserFolder().Replace(text, "$1<user>");
     }
 
@@ -54,8 +55,8 @@ public sealed partial class PrivacyFilter
 
     private string NewAlias(string kind) => $"<{kind}-{_counters.AddOrUpdate(kind, 1, (_, n) => n + 1)}>";
 
-    /// <summary>Windows errors quote the file they are about: its name can say what a document is.</summary>
-    [GeneratedRegex(@"(['""])((?:[a-z]:[\\/]|\\\\)(?:(?!\1)[^\r\n])+)\1", RegexOptions.IgnoreCase)]
+    /// <summary>Windows errors quote the file they are about: its name can say what a document is, and hold an apostrophe.</summary>
+    [GeneratedRegex(@"(['""])((?:[a-z]:[\\/]|\\\\)(?:(?!\1(?![\p{L}\p{N}]))[^\r\n])+)\1(?![\p{L}\p{N}])", RegexOptions.IgnoreCase)]
     private static partial Regex QuotedFile();
 
     [GeneratedRegex(@"\b[0-9a-f]{2}(?:[:-][0-9a-f]{2}){5}\b", RegexOptions.IgnoreCase)]
@@ -70,6 +71,10 @@ public sealed partial class PrivacyFilter
 
     [GeneratedRegex(@"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")]
     private static partial Regex MailAddress();
+
+    /// <summary>The name of a device on the network: often its model and its hardware address.</summary>
+    [GeneratedRegex(@"\b[a-z0-9](?:[\w-]*[a-z0-9])?\.local\b", RegexOptions.IgnoreCase)]
+    private static partial Regex LocalHost();
 
     [GeneratedRegex(@"([a-z]:[\\/]+Users[\\/]+)[^\\/\r\n""']+", RegexOptions.IgnoreCase)]
     private static partial Regex UserFolder();

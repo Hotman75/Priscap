@@ -1,15 +1,62 @@
 .message {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius);
+}
+
+.message > .lucide {
+  margin-top: 1px;
+}
+
+.message-info {
+  background: var(--tint);
+  color: var(--on-tint);
+}
+
+.message-ok {
+  background: var(--ok-background);
+  color: var(--ok);
+}
+
+.message-warning {
   background: var(--warning-background);
   color: var(--warning);
 }
 
-.message .lucide {
-  margin-top: 1px;
+.message-blocked {
+  background: var(--blocked-background);
+  color: var(--blocked);
+}
+
+.message-body {
+  display: grid;
+  flex: 1;
+  gap: var(--space-1);
+  min-width: 200px;
+}
+
+.message-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.message .button {
+  border-color: currentColor;
+  background: transparent;
+}
+
+.message .button:hover {
+  text-decoration: underline;
+}
+
+.message-banner {
+  align-items: center;
+  padding-inline: 20px;
+  border-radius: 0;
 }
 
 @media (forced-colors: active) {

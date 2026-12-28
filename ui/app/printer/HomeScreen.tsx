@@ -1,0 +1,107 @@
+import { Copy, Droplet, Printer, ScanLine, Settings2, Smartphone, Wrench } from 'lucide-react';
+import type { PrinterCard } from '../../bridge';
+import { Button } from '../../design-system/components/Button';
+import { List, Row } from '../../design-system/components/List';
+import { Message } from '../../design-system/components/Message';
+import type { Section } from '../navigation/sections';
+import { usePreferences } from '../preferences/preferences';
+import { usePrinters } from '../printers/printers';
+import { useAction } from '../printers/useAction';
+import { describePrinter, needsHelp, otherNotes } from '../printers/wording';
+import '../../design-system/components/page.css';
+import './home-screen.css';
+import type { PrinterPage } from './pages';
+import { PrinterPicture } from './PrinterPicture';
+import { SupplyLevels } from './SupplyLevels';
+
+const tones = { blocking: 'blocked', attention: 'warning', information: 'info' } as const;
+
+interface Props {
+  printer: PrinterCard;
+  onNavigate(section: Section): void;
+  onOpen(page: PrinterPage): void;
+}
+
+export function HomeScreen({ printer, onNavigate, onOpen }: Props) {
+  const { t } = usePreferences();
+  const { bridge, hasMoved, dismissMoved, isRead, markRead } = usePrinters();
+  const checking = useAction();
+  const { health, abilities } = printer;
+  const { title, text } = describePrinter(printer, t);
+  const notes = otherNotes(health, t).filter(({ cause }) => cause.severity === 'blocking' || !isRead(cause));
+  // As long as the printer has not said what it can do, nothing is hidden.
+  const can = (ability: PrinterCard['abilities'][number]) => abilities.length === 0 || abilities.includes(ability);
+
+  return (
+    <>
+      {hasMoved && (
+        <Message tone="ok" isBanner title={t('printer.movedTitle', { name: printer.name })}>
+          <Button onClick={dismissMoved}>{t('common.gotIt')}</Button>
+        </Message>
+      )}
+      {checking.failure && <Message isBanner text={t(checking.failure.code, checking.failure.parameters)} />}
+      {notes.map(({ cause, title, text }) => (
+        <Message key={title} tone={tones[cause.severity]} isBanner title={title} text={text}>
+          {cause.severity !== 'blocking' && <Button onClick={() => markRead(cause)}>{t('common.gotIt')}</Button>}
+        </Message>
+      ))}
+      <div className="home">
+        <section className="home-printer">
+          <PrinterPicture url={printer.pictureUrl} />
+          <div role="status">
+            <h1>{title}</h1>
+            <p>{text}</p>
+          </div>
+          {needsHelp(health) && (
+            <Button
+              kind="main"
+              disabled={checking.isRunning}
+              onClick={() => checking.run(() => bridge.call('printers.refresh', { id: printer.id }))}
+            >
+              {t(checking.isRunning ? 'printer.checking' : 'printer.checkAgain')}
+            </Button>
+          )}
+          {health.state !== 'unreachable' && <SupplyLevels supplies={health.supplies} />}
+        </section>
+        <div className="home-actions">
+          <section className="home-tasks" aria-label={t('printer.do')}>
+            <button type="button" className="task task-main" onClick={() => onNavigate('print')}>
+              <Printer size={30} strokeWidth={1.5} aria-hidden />
+              <span>
+                <b>{t('nav.print')}</b>
+                <small>{t('printer.print.note')}</small>
+              </span>
+            </button>
+            {can('scan') && (
+              <button type="button" className="task" onClick={() => onNavigate('scan')}>
+                <ScanLine size={24} strokeWidth={1.5} aria-hidden />
+                <span>
+                  <b>{t('nav.scan')}</b>
+                  <small>{t('printer.scan.note')}</small>
+                </span>
+              </button>
+            )}
+            {can('scan') && can('print') && (
+              <button type="button" className="task" onClick={() => onNavigate('copy')}>
+                <Copy size={24} strokeWidth={1.5} aria-hidden />
+                <span>
+                  <b>{t('nav.copy')}</b>
+                  <small>{t(can('feeder') ? 'printer.copy.note' : 'printer.copyGlass.note')}</small>
+                </span>
+              </button>
+            )}
+          </section>
+          <section className="page-group">
+            <h2>{t('printer.this')}</h2>
+            <List label={t('printer.this')}>
+              <Row icon={Settings2} title={t('printer.settings')} onPress={() => onOpen('settings')} />
+              <Row icon={Droplet} title={t('printer.maintenance')} onPress={() => onOpen('maintenance')} />
+              <Row icon={Wrench} title={t('printer.troubleshooting')} onPress={() => onOpen('troubleshooting')} />
+              <Row icon={Smartphone} title={t('printer.phone')} onPress={() => onOpen('phone')} />
+            </List>
+          </section>
+        </div>
+      </div>
+    </>
+  );
+}

@@ -1,0 +1,37 @@
+import { ChevronLeft } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { Button } from './Button';
+import './page.css';
+
+interface Props {
+  title: string;
+  intro?: string;
+  back?: { text: string; onPress(): void };
+  children: ReactNode;
+}
+
+/** A single column to read from top to bottom. */
+export function Page({ title, intro, back, children }: Props) {
+  return (
+    <div className="page">
+      {back && (
+        <Button kind="quiet" className="page-back" onClick={back.onPress}>
+          <ChevronLeft size={18} aria-hidden />
+          {back.text}
+        </Button>
+      )}
+      <h1>{title}</h1>
+      {intro && <p className="page-intro">{intro}</p>}
+      {children}
+    </div>
+  );
+}
+
+export function PageGroup({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="page-group">
+      <h2>{title}</h2>
+      {children}
+    </section>
+  );
+}

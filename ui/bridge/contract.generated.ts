@@ -12,23 +12,127 @@ export interface AppSettings {
   readonly language: LanguageChoice;
 }
 
+export interface FoundPrinter {
+  readonly id: string;
+  readonly name: string;
+  readonly canPrint: boolean;
+  readonly canScan: boolean;
+  readonly isKept: boolean;
+}
+
+export interface HealthCause {
+  readonly kind: HealthCauseKind;
+  readonly severity: HealthSeverity;
+  readonly isCertain: boolean;
+  readonly subjects: readonly (number)[];
+}
+
+export type HealthCauseKind = 'other' | 'paperEmpty' | 'paperLow' | 'paperJam' | 'trayMissing' | 'coverOpen' | 'supplyEmpty' | 'supplyLow' | 'supplyMissing' | 'wasteFull' | 'wasteAlmostFull' | 'outputFull' | 'outputAlmostFull' | 'partWorn' | 'paused' | 'shuttingDown' | 'offline';
+
+export type HealthSeverity = 'information' | 'attention' | 'blocking';
+
+export type HealthState = 'checking' | 'ready' | 'busy' | 'stopped' | 'unreachable' | 'unknown';
+
 export interface InterfaceFailure {
   readonly details: string;
 }
 
 export type LanguageChoice = 'system' | 'english' | 'french';
 
+export interface PaperTray {
+  readonly name: string;
+  readonly state: PaperTrayState;
+  readonly isForPhotos: boolean;
+}
+
+export type PaperTrayState = 'unknown' | 'available' | 'empty' | 'unavailable';
+
+export type PrinterAbility = 'print' | 'color' | 'twoSided' | 'borderless' | 'scan' | 'feeder' | 'feederTwoSided' | 'identify';
+
+export interface PrinterCard {
+  readonly id: string;
+  readonly name: string;
+  readonly model: string | null;
+  readonly address: string | null;
+  readonly abilities: readonly (PrinterAbility)[];
+  readonly pictureUrl: string | null;
+  readonly health: PrinterHealth;
+}
+
+export interface PrinterHealth {
+  readonly state: HealthState;
+  readonly causes: readonly (HealthCause)[];
+  readonly trays: readonly (PaperTray)[];
+  readonly supplies: readonly (PrinterSupply)[];
+  readonly acceptsJobs: boolean;
+}
+
+export interface PrinterList {
+  readonly printers: readonly (PrinterCard)[];
+  readonly selectedId: string | null;
+}
+
+export interface PrinterReference {
+  readonly id: string;
+}
+
+export interface PrinterRenaming {
+  readonly id: string;
+  readonly name: string;
+}
+
+export interface PrinterSupply {
+  readonly name: string;
+  readonly kind: PrinterSupplyKind;
+  readonly colors: readonly (string)[];
+  readonly percent: number | null;
+  readonly state: PrinterSupplyState;
+}
+
+export type PrinterSupplyKind = 'other' | 'ink' | 'toner' | 'waste' | 'part';
+
+export type PrinterSupplyState = 'unknown' | 'good' | 'low' | 'empty';
+
+export interface SearchProgress {
+  readonly isRunning: boolean;
+  readonly isWide: boolean;
+  readonly found: readonly (FoundPrinter)[];
+}
+
+export interface SearchRequest {
+  readonly isWide: boolean;
+}
+
 export type ThemeChoice = 'system' | 'light' | 'dark';
+
+export interface TypedAddress {
+  readonly address: string;
+}
 
 export interface Commands {
   'app.info': { request: Record<string, never>; response: AppInfo };
   'app.reportFailure': { request: InterfaceFailure; response: Record<string, never> };
   'settings.read': { request: Record<string, never>; response: AppSettings };
   'settings.save': { request: AppSettings; response: AppSettings };
+  'printers.read': { request: Record<string, never>; response: PrinterList };
+  'printers.select': { request: PrinterReference; response: Record<string, never> };
+  'printers.refresh': { request: PrinterReference; response: Record<string, never> };
+  'printers.examine': { request: PrinterReference; response: Record<string, never> };
+  'printers.identify': { request: PrinterReference; response: Record<string, never> };
+  'printers.rename': { request: PrinterRenaming; response: Record<string, never> };
+  'printers.remove': { request: PrinterReference; response: Record<string, never> };
+  'printers.addFound': { request: PrinterReference; response: PrinterReference };
+  'printers.addAt': { request: TypedAddress; response: PrinterReference };
+  'search.start': { request: SearchRequest; response: Record<string, never> };
+  'search.stop': { request: Record<string, never>; response: Record<string, never> };
+  'search.read': { request: Record<string, never>; response: SearchProgress };
 }
 
 export interface Events {
   'settings.changed': AppSettings;
+  'printers.changed': PrinterList;
+  'printers.foundAgain': PrinterReference;
+  'search.changed': SearchProgress;
 }
 
-export type ErrorCode = 'error.unexpected' | 'error.unknownCommand' | 'error.invalidRequest' | 'error.canceled' | 'error.storageFailed';
+export type ErrorCode = 'error.unexpected' | 'error.unknownCommand' | 'error.invalidRequest' | 'error.canceled' | 'error.storageFailed' | 'error.addressInvalid' | 'error.noAnswer' | 'error.nameNotFound' | 'error.notAPrinter' | 'error.certificateRefused' | 'error.printerGone' | 'error.cannotIdentify';

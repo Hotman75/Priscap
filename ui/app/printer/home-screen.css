@@ -1,0 +1,151 @@
+.home {
+  display: grid;
+  grid-template-columns: minmax(290px, 36%) 1fr;
+  min-height: 100%;
+}
+
+.home-printer {
+  display: grid;
+  align-content: start;
+  gap: 20px;
+  min-width: 0;
+  padding: var(--space-5) 28px;
+  border-right: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.home-printer h1 {
+  font-size: var(--size-headline);
+  overflow-wrap: anywhere;
+}
+
+.home-printer p {
+  margin-top: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--size-strong);
+}
+
+.plinth {
+  display: grid;
+  place-items: center;
+  height: 200px;
+  border-radius: var(--radius-large);
+  background: var(--plinth);
+}
+
+.plinth > img {
+  width: min(92%, 280px);
+  height: 184px;
+  object-fit: contain;
+}
+
+.plinth > svg {
+  width: min(82%, 260px);
+}
+
+.home-actions {
+  display: grid;
+  align-content: start;
+  gap: 22px;
+  min-width: 0;
+  padding: var(--space-5) 28px;
+}
+
+.home-actions h2 {
+  font-size: var(--size-body);
+}
+
+.home-tasks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.task {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  min-height: 74px;
+  padding: var(--space-3) 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-large);
+  background: var(--panel);
+  text-align: left;
+}
+
+.task:hover {
+  border-color: var(--line-strong);
+  background: var(--hover);
+}
+
+.task > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.task b {
+  display: block;
+  font-size: 17px;
+  font-weight: 650;
+  line-height: 1.25;
+}
+
+.task small {
+  color: var(--text-muted);
+  font-size: var(--size-body);
+}
+
+.task-main {
+  grid-column: 1 / -1;
+  min-height: 84px;
+  border-color: transparent;
+  background: var(--cyan);
+  color: var(--on-cyan);
+}
+
+.task-main:hover {
+  border-color: transparent;
+  background: var(--cyan-hover);
+}
+
+.task-main:active {
+  background: var(--cyan-active);
+}
+
+.task-main b {
+  font-size: 22px;
+}
+
+.task-main small {
+  color: inherit;
+}
+
+@media (max-width: 1100px) {
+  .home-printer,
+  .home-actions {
+    padding: 18px 20px;
+  }
+
+  .plinth {
+    height: 132px;
+  }
+
+  .plinth > img {
+    height: 124px;
+  }
+
+  .plinth > svg {
+    width: 170px;
+  }
+
+  .task {
+    padding: 10px 14px;
+  }
+}
+
+@media (forced-colors: active) {
+  .task {
+    border-color: ButtonBorder;
+  }
+}

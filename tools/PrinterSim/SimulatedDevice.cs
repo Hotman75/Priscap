@@ -78,6 +78,7 @@ public sealed class SimulatedDevice : IDisposable
         device.AddScanner(ScannerModel.HpOfficejet5740(), timing,
             () => model.Attributes(Scenario.Normal, device.Port)["printer-dns-sd-name"][0].ToString());
         device._routes.Add((request, _) => Task.FromResult(HpLedmPages.Answer(request, device.Scenario, device.Port)));
+        device._routes.Add((request, _) => Task.FromResult(HpPictures.Answer(request)));
         return device;
     }
 
