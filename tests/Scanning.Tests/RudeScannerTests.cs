@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net;
 using PrinterApp.Scanning.Escl;
 using static PrinterApp.Scanning.Tests.ScriptedScanner;
@@ -386,6 +387,66 @@ public class RudeScannerTests
 
         Assert.Equal(ScanError.NotStarted, (await ScanAsync(device, Feeder)).Error?.Error);
         Assert.Equal(stops, device.Count(Delete));
+    }
+
+    /// <summary>An HP OfficeJet 5740 counts so.</summary>
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(40, 0)]
+    public async Task Understands_an_age_in_sixtieths_of_a_second(int older, int stops)
+    {
+        var asked = 0L;
+        using var device = new ScriptedScanner(async (request, times, response) =>
+        {
+            if (request == Post) { asked = Stopwatch.GetTimestamp(); response.Abort(); }
+            else if (request == Status) await WriteStatusAsync(response, job: times == 1 ? null : "Pending", age: (int)((older + Stopwatch.GetElapsedTime(asked).TotalSeconds) * 60));
+        });
+
+        Assert.Equal(ScanError.NotStarted, (await ScanAsync(device, Feeder)).Error?.Error);
+        Assert.Equal(stops, device.Count(Delete));
+    }
+
+    [Fact]
+    public async Task Leaves_alone_a_scan_that_starts_while_its_age_is_read()
+    {
+        using var device = new ScriptedScanner(async (request, times, response) =>
+        {
+            if (request == Post) response.Abort();
+            else if (request == Status) await WriteStatusAsync(response, job: times switch { 1 => null, <= 3 => "Pending", _ => "Processing" });
+        });
+
+        await ScanAsync(device, Feeder);
+        Assert.Equal(0, device.Count(Delete));
+    }
+
+    [Fact]
+    public async Task Stops_no_scan_when_a_second_one_appears_while_the_age_is_read()
+    {
+        using var device = new ScriptedScanner(async (request, times, response) =>
+        {
+            if (request == Post) response.Abort();
+            else if (request == Status) await WriteStatusAsync(response, job: times == 1 ? null : "Pending", others: times <= 3 ? 0 : 1);
+        });
+
+        await ScanAsync(device, Feeder);
+        Assert.True(device.Count(Status) >= 4);
+        Assert.Equal(0, device.Count(Delete));
+    }
+
+    [Theory]
+    [InlineData(3)]
+    [InlineData(4)]
+    public async Task Reads_the_age_again_after_a_reading_that_failed(int failed)
+    {
+        using var device = new ScriptedScanner(async (request, times, response) =>
+        {
+            if (request == Post) response.Abort();
+            else if (request == Status && times == failed) response.StatusCode = 503;
+            else if (request == Status) await WriteStatusAsync(response, job: times == 1 ? null : "Pending");
+        });
+
+        await ScanAsync(device, Feeder);
+        Assert.Equal(1, device.Count(Delete));
     }
 
     [Fact]

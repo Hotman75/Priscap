@@ -33,6 +33,9 @@ public sealed record ScanTiming
     /// <summary>The longest wait before asking again, whatever the scanner says.</summary>
     public TimeSpan LongestRetry { get; init; } = TimeSpan.FromSeconds(5);
 
+    /// <summary>How long to wait between two readings of the age of a scan, to learn its unit.</summary>
+    public TimeSpan BetweenAges { get; init; } = TimeSpan.FromSeconds(1);
+
     /// <summary>How long to try to stop the scanner.</summary>
     public TimeSpan Stop { get; init; } = TimeSpan.FromSeconds(8);
 }

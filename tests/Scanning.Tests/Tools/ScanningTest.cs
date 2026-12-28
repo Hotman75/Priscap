@@ -16,6 +16,7 @@ public abstract class ScanningTest : IAsyncLifetime
 
     internal static ScanTiming Fast { get; } = new()
     {
+        BetweenAges = TimeSpan.FromMilliseconds(200),
         Connect = TimeSpan.FromSeconds(2),
         Answer = TimeSpan.FromSeconds(5),
         Start = TimeSpan.FromSeconds(5),
