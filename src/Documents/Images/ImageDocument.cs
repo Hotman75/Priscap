@@ -31,11 +31,12 @@ internal sealed class ImageDocument : IOpenDocument
         content.Position = 0;
         var source = new ImageSource(content);
         using var codec = ImageDecoder.Open(source);
+        var stored = ImagePageSize.Of(codec.Info.Width, codec.Info.Height, resolution);
+        if (Math.Max(stored.Width, stored.Height) > DocumentLimits.PageSide) throw new DocumentException(DocumentError.TooLarge);
         cancellation.ThrowIfCancellationRequested();
         var image = ImageDecoder.Decode(codec, source);
         cancellation.ThrowIfCancellationRequested();
         RecentImages.Use(image);
-        var stored = ImagePageSize.Of(codec.Info.Width, codec.Info.Height, resolution);
         var seen = ImageOrientation.SwapsSides(codec.EncodedOrigin) ? new PageSize(stored.Height, stored.Width) : stored;
         return new(content, codec.EncodedOrigin, seen, image);
     }

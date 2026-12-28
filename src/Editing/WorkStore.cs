@@ -10,7 +10,10 @@ namespace PrinterApp.Editing;
 /// <param name="report">Told what could not be read or deleted.</param>
 public sealed class WorkStore(string root, TimeProvider time, Action<Exception> report)
 {
-    /// <summary>Without an answer, an unfinished document does not lie around longer than that.</summary>
+    /// <summary>
+    /// Without an answer, an unfinished document does not lie around longer than that. It counts from the first
+    /// time it is offered: nothing is erased that the user had no chance to see.
+    /// </summary>
     public static readonly TimeSpan Kept = TimeSpan.FromDays(7);
 
     private readonly Lock _gate = new();
@@ -29,26 +32,48 @@ public sealed class WorkStore(string root, TimeProvider time, Action<Exception> 
         lock (_gate)
         {
             if (!Directory.Exists(root)) return [];
-            return [.. Directory.GetDirectories(root).Select(Examine).OfType<UnfinishedDocument>().OrderByDescending(d => d.Changed)];
+            return [.. Directory.GetDirectories(root).Where(p => IsIdentifier(Path.GetFileName(p))).Select(Examine).OfType<UnfinishedDocument>().OrderByDescending(d => d.Changed)];
         }
     }
 
     /// <param name="passwords">Tried in turn on each protected file.</param>
-    /// <returns>Null when it is no longer there.</returns>
+    /// <param name="withoutLocked">Leaves out the pages of the protected files that cannot be opened: a lost password must not cost the others.</param>
+    /// <returns>Null when it is no longer there, or cannot be used.</returns>
     /// <exception cref="DocumentException">A password is missing or wrong: the document stays where it is.</exception>
-    public WorkingDocument? Resume(string id, IReadOnlyList<string>? passwords = null)
+    /// <exception cref="IOException">It is in use or cannot be read for now: it stays where it is.</exception>
+    public WorkingDocument? Resume(string id, IReadOnlyList<string>? passwords = null, bool withoutLocked = false)
     {
         lock (_gate)
         {
-            if (Hold(id) is not { } folder) return null;
+            if (!IsIdentifier(id) || !WorkFolder.IsThere(PathOf(id))) return null;
+            var folder = WorkFolder.TryHold(PathOf(id), report) ?? throw new IOException("The document is in use.");
             List<WorkSource> sources = [];
             try
             {
                 if (folder.Load() is { } manifest)
                 {
-                    foreach (var file in manifest.Files) sources.Add(Open(folder.PathOf(file.Name), file, passwords ?? []));
-                    return new(manifest.Name, new(folder, [.. sources]), Present(folder, manifest), time);
+                    var pages = Present(folder, manifest);
+                    HashSet<int> locked = [];
+                    for (var i = 0; i < manifest.Files.Count; i++)
+                    {
+                        var file = manifest.Files[i];
+                        var path = folder.PathOf(file.Name);
+                        IOpenDocument? opened = null;
+                        try
+                        {
+                            // A file whose pages were all removed has nothing to ask.
+                            if (file.IsProtected && pages.Any(p => p.Source == i)) opened = Unlock(path, file, passwords ?? []);
+                        }
+                        catch (DocumentException) when (withoutLocked)
+                        {
+                            locked.Add(i);
+                        }
+                        sources.Add(new(path, file.IsProtected, [.. file.Sizes.Select(s => new PageSize(s.Width, s.Height))], opened));
+                    }
+                    folder.ForgetOffer();
+                    return new(manifest.Name, new(folder, [.. sources]), [.. pages.Where(p => !locked.Contains(p.Source))], time);
                 }
+                if (folder.IsUnread) throw new IOException("The list of pages cannot be read for now.");
             }
             catch
             {
@@ -63,7 +88,8 @@ public sealed class WorkStore(string root, TimeProvider time, Action<Exception> 
 
     public void Discard(string id)
     {
-        lock (_gate) Hold(id)?.Erase();
+        lock (_gate)
+            if (IsIdentifier(id)) WorkFolder.TryHold(PathOf(id), report)?.Erase();
     }
 
     private UnfinishedDocument? Examine(string path)
@@ -75,11 +101,11 @@ public sealed class WorkStore(string root, TimeProvider time, Action<Exception> 
             if (folder.Load() is { } manifest)
             {
                 var pages = Present(folder, manifest);
-                isOfUse = pages.Length > 0 && !IsTooOld(manifest.Changed);
-                return isOfUse ? new(Path.GetFileName(path), manifest.Name, pages.Length, manifest.Changed, manifest.Files.Any(f => f.IsProtected)) : null;
+                isOfUse = pages.Length > 0 && !WasOfferedTooLongAgo(folder);
+                return isOfUse ? new(Path.GetFileName(path), manifest.Name, pages.Length, manifest.Changed, pages.Any(p => manifest.Files[p.Source].IsProtected)) : null;
             }
             // Pages whose list is damaged cannot be offered. They are not thrown away at once, though.
-            isOfUse = folder.HasPages && folder.HasManifest && !IsTooOld(folder.LastWriteUtc);
+            isOfUse = folder.IsUnread || (folder.HasPages && folder.HasManifest && !WasOfferedTooLongAgo(folder));
             return null;
         }
         finally
@@ -96,21 +122,18 @@ public sealed class WorkStore(string root, TimeProvider time, Action<Exception> 
         return [.. manifest.ReadPages().Where(p => isThere[p.Source])];
     }
 
-    private static WorkSource Open(string path, WorkManifest.File file, IReadOnlyList<string> passwords)
-    {
-        IReadOnlyList<PageSize> sizes = [.. file.Sizes.Select(s => new PageSize(s.Width, s.Height))];
-        return new(path, file.IsProtected, sizes, file.IsProtected && File.Exists(path) ? Unlock(path, passwords) : null);
-    }
-
-    private static IOpenDocument Unlock(string path, IReadOnlyList<string> passwords)
+    private static IOpenDocument Unlock(string path, WorkManifest.File file, IReadOnlyList<string> passwords)
     {
         foreach (var password in passwords)
         {
             try
             {
-                return DocumentOpener.Open(path, password);
+                var document = DocumentOpener.Open(path, password);
+                if (document.PageCount == file.Sizes.Count) return document;
+                document.Dispose();
+                throw new DocumentException(DocumentError.Damaged);
             }
-            catch (DocumentException e) when (e.Error == DocumentError.WrongPassword)
+            catch (DocumentException e) when (e.Error is DocumentError.WrongPassword or DocumentError.PasswordRequired)
             {
                 // Perhaps the next one.
             }
@@ -118,9 +141,14 @@ public sealed class WorkStore(string root, TimeProvider time, Action<Exception> 
         throw new DocumentException(passwords.Count == 0 ? DocumentError.PasswordRequired : DocumentError.WrongPassword);
     }
 
-    private bool IsTooOld(DateTimeOffset changed) => time.GetUtcNow() - changed > Kept;
+    private bool WasOfferedTooLongAgo(WorkFolder folder)
+    {
+        var now = time.GetUtcNow();
+        return now - folder.FirstOffer(now) > Kept;
+    }
 
-    private WorkFolder? Hold(string id) => Guid.TryParseExact(id, "N", out _) ? WorkFolder.TryHold(PathOf(id), report) : null;
+    /// <summary>Anything else in there is not ours, and is left alone.</summary>
+    private static bool IsIdentifier(string id) => Guid.TryParseExact(id, "N", out _);
 
     private string PathOf(string id) => Path.Combine(root, id);
 }

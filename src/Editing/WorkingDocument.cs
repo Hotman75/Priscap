@@ -131,6 +131,8 @@ public sealed class WorkingDocument : IDisposable
         {
             if (_isClosed) return;
             _isClosed = true;
+            // What still draws it keeps the pages. Should the app stop meanwhile, a closed document must not come back.
+            _session.Folder.Forget();
         }
         _session.Release();
     }

@@ -128,9 +128,94 @@ public sealed class WorkFileTests : EditingTest
     public void Without_an_answer_it_is_erased_after_seven_days(double days, int offered)
     {
         Stop(_ => { });
+        // Away for a month before the app starts again: it is offered all the same.
+        Time.Now += TimeSpan.FromDays(30);
+        Assert.Single(Store().FindUnfinished());
         Time.Now += TimeSpan.FromDays(days);
         Assert.Equal(offered, Store().FindUnfinished().Count);
         Assert.Equal(offered == 0, FilesLeft().Length == 0);
+    }
+
+    [Fact]
+    public void The_seven_days_start_afresh_once_it_is_resumed()
+    {
+        var id = Stop(_ => { });
+        Assert.Single(Store().FindUnfinished());
+        Time.Now += TimeSpan.FromDays(6);
+        string[] kept;
+        using (Store().Resume(id)) kept = FilesLeft();
+        Assert.DoesNotContain(kept, f => f.EndsWith("offered", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_closed_document_is_not_offered_when_the_app_stops_while_it_prints()
+    {
+        var document = Scan(1);
+        using var open = document.Open();
+        document.Dispose();
+        Assert.DoesNotContain(FilesLeft(), f => Path.GetFileName(f).StartsWith("document.json", StringComparison.Ordinal));
+        Assert.Contains(FilesLeft(), f => f.EndsWith(".page", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void What_is_not_ours_is_left_alone()
+    {
+        var elsewhere = Directory.CreateDirectory(Folder["elsewhere"]).FullName;
+        File.WriteAllText(Path.Combine(elsewhere, "letter.txt"), "mine");
+        Directory.CreateDirectory(Folder["work/holidays"]);
+        File.WriteAllText(Folder["work/holidays/photo.txt"], "mine");
+        var link = Path.Combine(Folder["work"], Guid.NewGuid().ToString("N"));
+        using (var make = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe", ["/c", "mklink", "/J", link, elsewhere]) { RedirectStandardOutput = true })!) make.WaitForExit();
+        Assert.True(Directory.Exists(link));
+
+        Assert.Empty(Store().FindUnfinished());
+        Store().Discard(Path.GetFileName(link));
+        Assert.Null(Store().Resume(Path.GetFileName(link)));
+
+        Assert.Equal(["letter.txt"], Directory.GetFileSystemEntries(elsewhere).Select(Path.GetFileName));
+        Assert.True(File.Exists(Folder["work/holidays/photo.txt"]));
+        Directory.Delete(link);
+    }
+
+    [Fact]
+    public void A_lost_password_does_not_cost_the_other_pages()
+    {
+        var id = Stop(AddProtected);
+        Assert.True(Assert.Single(Store().FindUnfinished()).NeedsPassword);
+        Assert.Throws<DocumentException>(() => Store().Resume(id, [""]));
+        using var found = Store().Resume(id, ["no"], withoutLocked: true)!;
+        Assert.Equal([1, 2, 3], Ids(found));
+        using var open = found.Open();
+        Assert.Equal("RGBk", Corners(open, 2));
+    }
+
+    [Fact]
+    public void An_empty_password_does_not_stop_the_others_from_being_tried()
+    {
+        var id = Stop(AddProtected);
+        using var found = Store().Resume(id, ["", "open sesame"])!;
+        Assert.True(found.Pages.Length > 3);
+    }
+
+    [Fact]
+    public void A_protected_file_that_was_removed_asks_nothing()
+    {
+        var id = Stop(document =>
+        {
+            AddProtected(document);
+            document.Undo();
+        });
+        Assert.False(Assert.Single(Store().FindUnfinished()).NeedsPassword);
+        using var found = Store().Resume(id)!;
+        Assert.Equal([1, 2, 3], Ids(found));
+    }
+
+    [Fact]
+    public void A_document_in_use_is_not_told_as_gone()
+    {
+        using var document = Scan(1);
+        var id = Path.GetFileName(Directory.GetDirectories(Folder["work"]).Single());
+        Assert.ThrowsAny<IOException>(() => Store().Resume(id));
     }
 
     [Fact]
@@ -181,6 +266,12 @@ public sealed class WorkFileTests : EditingTest
         Store().Discard(id);
         Assert.Null(Store().Resume(id));
         Assert.Equal(before, FilesLeft());
+    }
+
+    private static void AddProtected(WorkingDocument document)
+    {
+        using var file = File.OpenRead(Samples.Document("password.pdf"));
+        document.Add(file, password: "open sesame", cancellation: Token);
     }
 
     /// <summary>The folder as it is when the app is stopped at that moment.</summary>

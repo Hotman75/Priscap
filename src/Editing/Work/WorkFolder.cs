@@ -11,6 +11,7 @@ internal sealed class WorkFolder : IDisposable
 {
     private const string LockName = "in-use";
     private const string ManifestName = "document.json";
+    private const string OfferName = "offered";
     private const string PageExtension = ".page";
 
     private readonly FileStream _lock;
@@ -34,9 +35,11 @@ internal sealed class WorkFolder : IDisposable
     /// <summary>A list of pages is there, readable or not, or was set aside. Erasing begins with it.</summary>
     public bool HasManifest => Directory.EnumerateFiles(Path, ManifestName + "*").Any(f => !f.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>What was written last, whatever it is.</summary>
-    public DateTime LastWriteUtc => Directory.EnumerateFiles(Path).Where(f => System.IO.Path.GetFileName(f) != LockName)
-        .Select(File.GetLastWriteTimeUtc).DefaultIfEmpty(DateTime.MinValue).Max();
+    /// <summary>The list of pages is there and could not be read, but may be later.</summary>
+    public bool IsUnread => _manifest.IsUnread;
+
+    /// <summary>A link would lead out of here, to files that are not ours to erase.</summary>
+    public static bool IsThere(string path) => new DirectoryInfo(path) is { Exists: true, LinkTarget: null } folder && (folder.Attributes & FileAttributes.ReparsePoint) == 0;
 
     /// <exception cref="IOException"/>
     /// <exception cref="UnauthorizedAccessException"/>
@@ -50,7 +53,7 @@ internal sealed class WorkFolder : IDisposable
     /// <returns>Null when the folder is in use, or gone.</returns>
     public static WorkFolder? TryHold(string path, Action<Exception> report)
     {
-        if (!Directory.Exists(path)) return null;
+        if (!IsThere(path)) return null;
         FileStream? held = null;
         try
         {
@@ -93,7 +96,40 @@ internal sealed class WorkFolder : IDisposable
     public void Save(WorkManifest manifest) => _manifest.Write(manifest);
 
     /// <returns>Null when there is none, or none that can be used.</returns>
-    public WorkManifest? Load() => _manifest.Read() is { } manifest && manifest.IsSound() ? manifest : null;
+    public WorkManifest? Load()
+    {
+        if (_manifest.Read() is not { } manifest) return null;
+        if (manifest.IsSound()) return manifest;
+        _report(new InvalidDataException("The list of pages makes no sense."));
+        return null;
+    }
+
+    /// <summary>When the document was first offered after a stop. Written down now when it never was.</summary>
+    public DateTimeOffset FirstOffer(DateTimeOffset now)
+    {
+        try
+        {
+            // A date to come is that of a clock since corrected.
+            if (File.Exists(PathOf(OfferName))
+                && DateTimeOffset.TryParse(File.ReadAllText(PathOf(OfferName)), CultureInfo.InvariantCulture, DateTimeStyles.None, out var first)
+                && first <= now) return first;
+            File.WriteAllText(PathOf(OfferName), now.ToString("O", CultureInfo.InvariantCulture));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            _report(e);
+        }
+        return now;
+    }
+
+    /// <summary>The user took it back: the count starts afresh after the next stop.</summary>
+    public void ForgetOffer() => Delete(PathOf(OfferName));
+
+    /// <summary>Without its list, whatever is left of the document is never offered again, only deleted at the next start.</summary>
+    public void Forget()
+    {
+        foreach (var file in Directory.GetFiles(Path, ManifestName + "*")) Delete(file);
+    }
 
     /// <summary>The next start tries again when a file cannot be deleted.</summary>
     public void Delete(string path)
@@ -109,12 +145,11 @@ internal sealed class WorkFolder : IDisposable
     }
 
     /// <summary>
-    /// Lets go of the folder and deletes it. The list of pages goes first: without it, whatever could not be
-    /// deleted is never offered again, only deleted at the next start.
+    /// Lets go of the folder and deletes it, the list of pages first.
     /// </summary>
     public void Erase()
     {
-        Delete(PathOf(ManifestName));
+        Forget();
         foreach (var file in Directory.GetFiles(Path)) if (System.IO.Path.GetFileName(file) != LockName) Delete(file);
         _lock.Dispose();
         try
