@@ -1,0 +1,197 @@
+using System.Collections.Immutable;
+using PrinterApp.Documents;
+using PrinterApp.Editing.Pages;
+using PrinterApp.Editing.Work;
+
+namespace PrinterApp.Editing;
+
+/// <summary>
+/// A document being put together or edited. Its files are copies, which are erased when it is closed; the
+/// originals are never written to. Each change is on the disk before it is shown. Safe to call from several threads.
+/// </summary>
+/// <remarks>A change that cannot be written throws <see cref="IOException"/> or <see cref="UnauthorizedAccessException"/>, and changes nothing.</remarks>
+public sealed class WorkingDocument : IDisposable
+{
+    private readonly Lock _gate = new();
+    private readonly WorkSession _session;
+    private readonly TimeProvider _time;
+    private readonly EditHistory _history;
+    private int _lastId;
+    private bool _isClosed;
+
+    internal WorkingDocument(string name, WorkSession session, ImmutableArray<EditedPage> pages, TimeProvider time)
+    {
+        (Name, _session, _history, _time) = (name, session, new(pages), time);
+        _lastId = pages.Select(p => p.Id).DefaultIfEmpty().Max();
+    }
+
+    public string Name { get; }
+
+    public ImmutableArray<EditedPage> Pages
+    {
+        get { lock (_gate) return _history.Pages; }
+    }
+
+    /// <summary>Null when there is nothing to undo.</summary>
+    public EditKind? NextUndo
+    {
+        get { lock (_gate) return _history.NextUndo; }
+    }
+
+    /// <summary>Null when there is nothing to redo.</summary>
+    public EditKind? NextRedo
+    {
+        get { lock (_gate) return _history.NextRedo; }
+    }
+
+    /// <summary>Copies a file, and adds all of its pages.</summary>
+    /// <param name="content">Read from where it stands to its end. Left open.</param>
+    /// <param name="at">Where the first page goes. At the end when null, or when there are fewer pages by then.</param>
+    /// <param name="password">For a protected PDF. Neither kept nor written anywhere.</param>
+    /// <returns>The new pages.</returns>
+    /// <exception cref="DocumentException">The file cannot be used. The document is unchanged.</exception>
+    public IReadOnlyList<EditedPage> Add(Stream content, int? at = null, string? password = null, CancellationToken cancellation = default)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        if (at is { } wanted) ArgumentOutOfRangeException.ThrowIfNegative(wanted, nameof(at));
+        lock (_gate)
+        {
+            ObjectDisposedException.ThrowIf(_isClosed, this);
+            _session.Hold();
+        }
+        try
+        {
+            var path = _session.Folder.Write(content, cancellation);
+            WorkSource? source = null;
+            try
+            {
+                source = Open(path, password, cancellation);
+                return Add(source, at);
+            }
+            catch
+            {
+                source?.Dispose();
+                _session.Folder.Delete(path);
+                throw;
+            }
+        }
+        finally
+        {
+            _session.Release();
+        }
+    }
+
+    public void Undo()
+    {
+        lock (_gate)
+        {
+            ObjectDisposedException.ThrowIf(_isClosed, this);
+            if (_history.Previous is not { } pages) return;
+            Save(_session.Sources, pages);
+            _history.Undo();
+        }
+    }
+
+    public void Redo()
+    {
+        lock (_gate)
+        {
+            ObjectDisposedException.ThrowIf(_isClosed, this);
+            if (_history.Following is not { } pages) return;
+            Save(_session.Sources, pages);
+            _history.Redo();
+        }
+    }
+
+    /// <summary>To draw, print or export the pages as they are now. It stays usable when this document is closed.</summary>
+    public IOpenDocument Open()
+    {
+        lock (_gate)
+        {
+            ObjectDisposedException.ThrowIf(_isClosed, this);
+            return new EditedDocument(_session, _history.Pages);
+        }
+    }
+
+    /// <summary>The same with some of the pages only, in the order of the document: to save them apart. Those which are gone are left out.</summary>
+    /// <param name="pages">By their identifiers.</param>
+    public IOpenDocument Open(IReadOnlySet<int> pages)
+    {
+        lock (_gate)
+        {
+            ObjectDisposedException.ThrowIf(_isClosed, this);
+            return new EditedDocument(_session, _history.Pages.Where(p => pages.Contains(p.Id)));
+        }
+    }
+
+    /// <summary>Closes the document and erases its files, as soon as nothing draws it any more.</summary>
+    public void Dispose()
+    {
+        lock (_gate)
+        {
+            if (_isClosed) return;
+            _isClosed = true;
+        }
+        _session.Release();
+    }
+
+    /// <summary>One step to undo. Nothing happens when the pages come back as they were.</summary>
+    internal void Edit(EditKind kind, Func<ImmutableArray<EditedPage>, ImmutableArray<EditedPage>> change)
+    {
+        lock (_gate)
+        {
+            ObjectDisposedException.ThrowIf(_isClosed, this);
+            var pages = change(_history.Pages);
+            if (pages.SequenceEqual(_history.Pages)) return;
+            Save(_session.Sources, pages);
+            _history.Do(kind, pages);
+        }
+    }
+
+    private static WorkSource Open(string path, string? password, CancellationToken cancellation)
+    {
+        var (document, isProtected) = OpenFile(path, password, cancellation);
+        try
+        {
+            if (document.PageCount == 0) throw new DocumentException(DocumentError.Empty);
+            return new(path, isProtected, [.. Enumerable.Range(0, document.PageCount).Select(document.GetPageSize)], document);
+        }
+        catch
+        {
+            document.Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>Without the password first: a file that does without it can be found again without asking.</summary>
+    private static (IOpenDocument Document, bool IsProtected) OpenFile(string path, string? password, CancellationToken cancellation)
+    {
+        try
+        {
+            return (DocumentOpener.Open(path, null, cancellation), false);
+        }
+        catch (DocumentException e) when (e.Error == DocumentError.PasswordRequired && password is not null)
+        {
+            return (DocumentOpener.Open(path, password, cancellation), true);
+        }
+    }
+
+    private List<EditedPage> Add(WorkSource source, int? at)
+    {
+        lock (_gate)
+        {
+            ObjectDisposedException.ThrowIf(_isClosed, this);
+            var sources = _session.Sources;
+            List<EditedPage> added = [.. source.Sizes.Select((_, i) => new EditedPage(_lastId + 1 + i, sources.Length, i, PageGeometry.AsIs))];
+            var pages = _history.Pages.InsertRange(Math.Min(at ?? int.MaxValue, _history.Pages.Length), added);
+            Save(sources.Add(source), pages);
+            _session.Add(source);
+            _history.Do(EditKind.Add, pages);
+            _lastId += added.Count;
+            return added;
+        }
+    }
+
+    private void Save(ImmutableArray<WorkSource> sources, ImmutableArray<EditedPage> pages) => _session.Folder.Save(new(
+        Name, _time.GetUtcNow(), [.. sources.Select(WorkManifest.Describe)], [.. pages.Select(WorkManifest.Describe)]));
+}

@@ -83,7 +83,7 @@ internal static class PdfRenderer
             if (!PdfSteps.Draw(page, pixels, width, height, at, Flags, cancellation)) throw new DocumentException(DocumentError.Damaged);
     }
 
-    /// <summary>For slanted pages only, which nothing prints: it cannot be interrupted.</summary>
+    /// <summary>For slanted pages only, those that were straightened by hand: it cannot be interrupted.</summary>
     private static unsafe void RenderAtOnce(PdfiumPageHandle page, byte[] buffer, int width, int height, Affine matrix)
     {
         using (PdfiumLibrary.Enter())

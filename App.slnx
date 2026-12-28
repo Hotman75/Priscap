@@ -9,6 +9,7 @@
     <Project Path="src/Printing/Printing.csproj" />
     <Project Path="src/Raster/Raster.csproj" />
     <Project Path="src/Documents/Documents.csproj" />
+    <Project Path="src/Editing/Editing.csproj" />
     <Project Path="src/Ipp/Ipp.csproj" />
     <Project Path="src/Scanning/Scanning.csproj" />
     <Project Path="src/Snmp/Snmp.csproj" />
@@ -31,6 +32,7 @@
     <Project Path="tests/Imaging.Tests/Imaging.Tests.csproj" />
     <Project Path="tests/Raster.Tests/Raster.Tests.csproj" />
     <Project Path="tests/Documents.Tests/Documents.Tests.csproj" />
+    <Project Path="tests/Editing.Tests/Editing.Tests.csproj" />
     <Project Path="tests/Ipp.Tests/Ipp.Tests.csproj" />
     <Project Path="tests/Layout.Tests/Layout.Tests.csproj" />
     <Project Path="tests/Printing.Tests/Printing.Tests.csproj" />
