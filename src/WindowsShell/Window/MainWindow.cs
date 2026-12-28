@@ -33,7 +33,7 @@ internal sealed class MainWindow : Form
         ClientSize = FirstContent;
         _view = new WebView2 { Dock = DockStyle.Fill, BackColor = background, DefaultBackgroundColor = background };
         Controls.Add(_view);
-        _title = new TitleBar(this);
+        _title = new TitleBar(this, new CaptionButtons(key => ShellText.Get(key, _host.Settings.Current.Language)));
         _view.ZoomFactorChanged += (_, _) => _title.Follow(_view.ZoomFactor);
     }
 

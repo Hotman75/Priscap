@@ -16,11 +16,6 @@ internal sealed partial class TitleBar
 
     private const int NcCalcSize = 0x83;
     private const int NcHitTest = 0x84;
-    private const int NcMouseMove = 0xA0;
-    private const int NcLeftDown = 0xA1;
-    private const int NcLeftUp = 0xA2;
-    private const int NcLeftDoubleClick = 0xA3;
-    private const int NcMouseLeave = 0x2A2;
 
     private const int HitClient = 1;
     private const int HitCaption = 2;
@@ -29,19 +24,20 @@ internal sealed partial class TitleBar
     private const int HitTopRight = 14;
 
     private readonly Form _window;
+    private readonly CaptionButtons _buttons;
     private double _zoom = 1;
 
-    public TitleBar(Form window)
+    public TitleBar(Form window, CaptionButtons buttons)
     {
         _window = window;
-        window.Controls.Add(Buttons);
+        _buttons = buttons;
+        _buttons.Used += Run;
+        window.Controls.Add(_buttons);
         window.Resize += (_, _) => Arrange();
         window.DpiChanged += (_, _) => Arrange();
-        window.Activated += (_, _) => Buttons.Invalidate();
-        window.Deactivate += (_, _) => Buttons.Invalidate();
+        window.Activated += (_, _) => _buttons.Redraw();
+        window.Deactivate += (_, _) => _buttons.Redraw();
     }
-
-    public CaptionButtons Buttons { get; } = new();
 
     private bool IsMaximized => _window.WindowState == FormWindowState.Maximized;
 
@@ -59,9 +55,9 @@ internal sealed partial class TitleBar
         _window.Padding = new Padding(0, strip, 0, 0);
         var width = _window.LogicalToDeviceUnits(CaptionButtons.LogicalWidth);
         var height = (int)Math.Round(_window.LogicalToDeviceUnits(BarHeight - StripHeight) * _zoom);
-        Buttons.Bounds = new Rectangle(_window.ClientSize.Width - width, strip, width, height);
-        Buttons.BringToFront();
-        Buttons.Invalidate();
+        _buttons.Bounds = new Rectangle(_window.ClientSize.Width - width, strip, width, height);
+        _buttons.BringToFront();
+        _buttons.Redraw();
     }
 
     /// <summary>Asks Windows to measure the window again, now without a title.</summary>
@@ -77,21 +73,7 @@ internal sealed partial class TitleBar
                 return true;
             case NcHitTest:
                 normal(ref message);
-                if (message.Result == HitClient) message.Result = Hit(PointOf(message.LParam));
-                return true;
-            case NcMouseMove:
-                Buttons.Hover((int)message.WParam);
-                TrackLeave();
-                return false;
-            case NcMouseLeave:
-                Buttons.Hover(0);
-                return false;
-            case NcLeftDown or NcLeftDoubleClick when CaptionButtons.Has((int)message.WParam):
-                // The usual answer would draw the buttons of an older Windows.
-                Buttons.Press((int)message.WParam);
-                return true;
-            case NcLeftUp when CaptionButtons.Has((int)message.WParam):
-                if (Buttons.Release((int)message.WParam)) Run((int)message.WParam);
+                if (message.Result == HitClient) message.Result = Hit(ScreenPoint.Of(message.LParam));
                 return true;
             default:
                 return false;
@@ -119,19 +101,18 @@ internal sealed partial class TitleBar
             var corner = _window.LogicalToDeviceUnits(12);
             return point.X < corner ? HitTopLeft : point.X >= _window.ClientSize.Width - corner ? HitTopRight : HitTop;
         }
-        if (Buttons.Bounds.Contains(point)) return Buttons.At(point.X - Buttons.Left);
         // Seen only while the interface does not cover the window yet.
         return point.Y < _window.LogicalToDeviceUnits(BarHeight) ? HitCaption : HitClient;
     }
 
-    private void Run(int button)
+    private void Run(CaptionPlace button)
     {
         switch (button)
         {
-            case CaptionButtons.Minimize:
+            case CaptionPlace.Minimize:
                 _window.WindowState = FormWindowState.Minimized;
                 break;
-            case CaptionButtons.Maximize:
+            case CaptionPlace.Maximize:
                 _window.WindowState = IsMaximized ? FormWindowState.Normal : FormWindowState.Maximized;
                 break;
             default:
@@ -139,28 +120,6 @@ internal sealed partial class TitleBar
                 break;
         }
     }
-
-    private void TrackLeave()
-    {
-        var request = new TrackRequest { Size = Marshal.SizeOf<TrackRequest>(), Flags = 0x2 | 0x10, Window = _window.Handle };
-        TrackMouseEvent(ref request);
-    }
-
-    /// <remarks>Signed: a screen on the left of the main one has negative positions.</remarks>
-    private static Point PointOf(nint value) => new((short)(value & 0xFFFF), (short)((value >> 16) & 0xFFFF));
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct TrackRequest
-    {
-        public int Size;
-        public int Flags;
-        public nint Window;
-        public int HoverTime;
-    }
-
-    [LibraryImport("user32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static partial bool TrackMouseEvent(ref TrackRequest request);
 
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]

@@ -9,7 +9,9 @@ export default defineConfig({
   use: { channel: 'msedge' },
   projects: [
     { name: 'browser', testDir: 'tests/browser', use: { baseURL: `http://127.0.0.1:${port}` } },
-    { name: 'desktop', testDir: 'tests/desktop' },
+    { name: 'desktop', testDir: 'tests/desktop', testIgnore: '**/window.spec.ts' },
+    // These move the real mouse: no other window may open meanwhile.
+    { name: 'mouse', testDir: 'tests/desktop', testMatch: '**/window.spec.ts', workers: 1, fullyParallel: false },
   ],
   // The desktop tests drive the real app, which brings its own interface.
   webServer: process.env.APP_EXE ? undefined : {

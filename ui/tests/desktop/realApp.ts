@@ -42,6 +42,10 @@ export class RealApp {
     return app;
   }
 
+  get processId(): number {
+    return this.#process.pid!;
+  }
+
   async #open(port: number): Promise<void> {
     this.#browser = await connect(port);
     const context = this.#browser.contexts()[0]!;

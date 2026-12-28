@@ -7,7 +7,7 @@
     "build": "tsc --noEmit && vite build",
     "test": "tsc --noEmit && vitest run",
     "test:browser": "playwright test --project=browser",
-    "test:desktop": "playwright test --project=desktop",
+    "test:desktop": "playwright test --project=desktop && playwright test --project=mouse",
     "icon": "node scripts/build-icon.mjs"
   },
   "dependencies": {
