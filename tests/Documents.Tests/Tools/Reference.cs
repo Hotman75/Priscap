@@ -1,4 +1,5 @@
 using PrinterApp.Imaging;
+using PrinterApp.Tests;
 using SkiaSharp;
 
 namespace PrinterApp.Documents.Tests.Tools;
@@ -11,9 +12,9 @@ internal static class Reference
 {
     private const string UpdateVariable = "UPDATE_DOCUMENT_REFERENCES";
 
-    public static void Check(PixelImage actual, string name)
+    public static void Check(PixelImage actual, string name, string set = "documents")
     {
-        var path = Path.Combine(Fixture.Folder, "references", name + ".png");
+        var path = Path.Combine(SourceTree.Root, "tests", "Fixtures", set, "references", name + ".png");
         if (Environment.GetEnvironmentVariable(UpdateVariable) == "1") Write(actual, path);
         Sheet.AssertSame(Read(path, actual.Format), actual);
     }
