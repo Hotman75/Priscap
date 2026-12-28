@@ -14,6 +14,7 @@ public enum IppStatus : ushort
     NotPossible = 0x0404,
     Timeout = 0x0405,
     NotFound = 0x0406,
+    Gone = 0x0407,
     DocumentFormatNotSupported = 0x040A,
     AttributesOrValuesNotSupported = 0x040B,
     CharsetNotSupported = 0x040D,

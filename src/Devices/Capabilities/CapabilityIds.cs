@@ -35,6 +35,10 @@ public static class CapabilityIds
     public const string PrintRasterBack = "print.raster-back";
     public const string PrintAppleRaster = "print.apple-raster";
 
+    /// <summary>Trials with real pages: does it work? No printer announces them.</summary>
+    public const string PrintBlackInkOnly = "print.black-ink-only";
+    public const string PrintColorInksOnly = "print.color-inks-only";
+
     /// <summary>The numbers of the IPP operations.</summary>
     public const string IppOperations = "ipp.operations";
     public const string IppVersions = "ipp.versions";

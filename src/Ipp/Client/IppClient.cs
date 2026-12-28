@@ -50,11 +50,11 @@ public sealed class IppClient : IDisposable
     public Task<IppResponse> SendDocumentAsync(int jobId, IppDocument document, bool last = true, CancellationToken cancellationToken = default) =>
         SendAsync(IppOperation.SendDocument,
             Start(jobId).AddDocument(document).Add("last-document", IppValue.Boolean(last)),
-            cancellationToken, document: document.Content);
+            cancellationToken, document: document);
 
     /// <summary>Creates a job and sends its document in one request. Same limit as <see cref="SendDocumentAsync"/> for IPP 1.1.</summary>
     public Task<IppResponse> PrintJobAsync(IppJobTicket ticket, IppDocument document, CancellationToken cancellationToken = default) =>
-        SendAsync(IppOperation.PrintJob, Start().AddTicket(ticket).AddDocument(document), cancellationToken, ticket.Attributes, document.Content);
+        SendAsync(IppOperation.PrintJob, Start().AddTicket(ticket).AddDocument(document), cancellationToken, ticket.Attributes, document);
 
     public Task<IppResponse> GetJobAttributesAsync(int jobId, IReadOnlyList<string>? requested = null, CancellationToken cancellationToken = default) =>
         SendAsync(IppOperation.GetJobAttributes, Start(jobId).AddKeywords("requested-attributes", requested), cancellationToken);
@@ -84,29 +84,30 @@ public sealed class IppClient : IDisposable
     private IppAttributes Start(int? jobId = null) => IppRequestAttributes.Start(_printer, _options.UserName, jobId);
 
     private async Task<IppResponse> SendAsync(
-        IppOperation operation, IppAttributes attributes, CancellationToken cancellationToken, IppAttributes? job = null, Stream? document = null)
+        IppOperation operation, IppAttributes attributes, CancellationToken cancellationToken, IppAttributes? job = null, IppDocument? document = null)
     {
         List<IppGroup> groups = [new(IppTag.OperationAttributes, attributes)];
         if (job is { Count: > 0 }) groups.Add(new(IppTag.JobAttributes, job));
-        var start = document is { CanSeek: true } ? document.Position : 0;
+        var content = document?.Content;
+        var start = content is { CanSeek: true } ? content.Position : 0;
         var version = _refusesPreferred ? Fallback : Preferred;
 
         var response = await ExchangeAsync(version, operation, groups, document, cancellationToken);
         if (response.Status != IppStatus.VersionNotSupported || version == Fallback) return response;
 
         _refusesPreferred = true;
-        if (document is { CanSeek: false }) return response;
-        if (document is not null) document.Position = start;
+        if (content is { CanSeek: false }) return response;
+        if (content is not null) content.Position = start;
         return await ExchangeAsync(Fallback, operation, groups, document, cancellationToken);
     }
 
     private async Task<IppResponse> ExchangeAsync(
-        IppVersion version, IppOperation operation, IReadOnlyList<IppGroup> groups, Stream? document, CancellationToken cancellationToken)
+        IppVersion version, IppOperation operation, IReadOnlyList<IppGroup> groups, IppDocument? document, CancellationToken cancellationToken)
     {
         var id = NextRequestId();
         var head = new ArrayBufferWriter<byte>();
         IppWriter.WriteHead(new(version, (ushort)operation, id, groups), head);
-        var bytes = await _transport.ExchangeAsync(head.WrittenMemory, document, cancellationToken);
+        var bytes = await _transport.ExchangeAsync(head.WrittenMemory, document?.Content, document?.StallTimeout, cancellationToken);
         IppMessage answer;
         try
         {

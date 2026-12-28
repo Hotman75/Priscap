@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Devices/Devices.csproj" />
+    <ProjectReference Include="../Documents/Documents.csproj" />
+    <ProjectReference Include="../Imaging/Imaging.csproj" />
+    <ProjectReference Include="../Ipp/Ipp.csproj" />
+    <ProjectReference Include="../Layout/Layout.csproj" />
+    <ProjectReference Include="../Raster/Raster.csproj" />
+  </ItemGroup>
+</Project>

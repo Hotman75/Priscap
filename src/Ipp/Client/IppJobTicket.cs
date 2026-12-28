@@ -12,6 +12,9 @@ public sealed record IppJobTicket
 
     /// <summary>Copies, paper, quality and so on.</summary>
     public IppAttributes Attributes { get; init; } = new();
+
+    /// <summary>Without the name, which may say a lot: this text can end up in a log.</summary>
+    public override string ToString() => $"{nameof(IppJobTicket)} with {Attributes.Count} attributes";
 }
 
 /// <param name="Content">Read from its current position, and left open.</param>
@@ -22,4 +25,10 @@ public sealed record IppDocument(Stream Content, string Format)
 
     /// <summary>Set only if the content is already compressed, for example "gzip".</summary>
     public string? Compression { get; init; }
+
+    /// <summary>Replaces <see cref="IppClientOptions.DocumentStallTimeout"/> for this document.</summary>
+    public TimeSpan? StallTimeout { get; init; }
+
+    /// <summary>Without the name, for the same reason as <see cref="IppJobTicket"/>.</summary>
+    public override string ToString() => $"{nameof(IppDocument)} in {Format}";
 }

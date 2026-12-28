@@ -18,9 +18,9 @@ internal sealed class IppTransport : IDisposable
         _client = new HttpClient(http.CreateHandler(_address.IdnHost)) { Timeout = Timeout.InfiniteTimeSpan };
     }
 
-    public async Task<ReadOnlyMemory<byte>> ExchangeAsync(ReadOnlyMemory<byte> head, Stream? document, CancellationToken cancellationToken)
+    public async Task<ReadOnlyMemory<byte>> ExchangeAsync(ReadOnlyMemory<byte> head, Stream? document, TimeSpan? stall, CancellationToken cancellationToken)
     {
-        var limit = document is null ? _options.AnswerTimeout : _options.DocumentStallTimeout;
+        var limit = document is null ? _options.AnswerTimeout : stall ?? _options.DocumentStallTimeout;
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         deadline.CancelAfter(limit);
         using var content = new IppRequestContent(head, document, progress: () => deadline.CancelAfter(limit));
