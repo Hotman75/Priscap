@@ -1,4 +1,4 @@
-# Printegral
+# Priscap
 
 Install, use and troubleshoot any printer, without the vendor bloatware.
 

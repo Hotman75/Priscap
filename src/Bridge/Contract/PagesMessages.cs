@@ -15,10 +15,11 @@ public enum PageEdit { Add, Move, Turn, Delete, Crop, Straighten, Tidy }
 /// <param name="Whole">Straightened and turned, but not cropped: to draw a crop frame on.</param>
 /// <param name="Original">As it was scanned, only turned. Null when the page is shown so already.</param>
 /// <param name="Width">In points, as shown.</param>
+/// <param name="IsStuck">The sheet stopped moving while it was read: the page has to be scanned again.</param>
 /// <param name="Suggestion">A frame around what the page holds, to propose when cropping.</param>
 public sealed record WorkPage(
     int Id, string Thumbnail, string Large, string Whole, string? Original, double Width, double Height,
-    CropFrame? Crop, bool IsStraightened, bool IsBlank, CropFrame? Suggestion);
+    CropFrame? Crop, bool IsStraightened, bool IsBlank, bool IsStuck, CropFrame? Suggestion);
 
 /// <param name="IsSaved">Closing it would lose nothing.</param>
 public sealed record WorkDocument(string Id, string Name, IReadOnlyList<WorkPage> Pages, PageEdit? Undo, PageEdit? Redo, bool IsSaved);

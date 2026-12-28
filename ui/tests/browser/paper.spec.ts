@@ -48,6 +48,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await start(page).click();
         await expect(page.locator('.message-blocked')).toBeVisible({ timeout: 10_000 });
         await look('jam');
+        await page.locator('.disclosure summary').first().click();
+        await look('rollers');
         await open(page, 'scan', 'unfinished');
         await expect(page.locator('.message-banner')).toBeVisible();
         await look('unfinished');
@@ -65,6 +67,14 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await page.locator('.pages .message-banner .button').click();
         await expect(thumbnails(page).nth(1).getByRole('button').first()).toHaveAttribute('aria-current', 'true');
         await look('blank');
+        await open(page, 'scan', 'stuck');
+        await start(page).click();
+        await expect(page.locator('#root input[type=text]')).toBeVisible({ timeout: 10_000 });
+        await page.locator('.pages .message-banner .button').click();
+        await expect(thumbnails(page).nth(1).getByRole('button').first()).toHaveAttribute('aria-current', 'true');
+        await look('stuck');
+        await page.locator('.pages .message-banner .button').last().click();
+        await expect(page.locator('.pages .message-banner')).toHaveCount(0);
       });
 
       test('every state of a copy', async ({ page }) => {

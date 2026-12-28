@@ -116,14 +116,14 @@ public sealed class InspectionTests : EditingTest
     {
         using var document = new PaperSheet().Fill(200, 300, 600, 900, 110, noise: 60).Scan(Store());
         PageFindings found;
-        using (var open = document.Open()) found = PageInspector.Inspect(open, 0, Token);
+        using (var open = document.Open()) found = PageInspector.Inspect(open, 0, true, Token);
         document.Tidy(new Dictionary<int, PageFindings> { [document.Pages[0].Id] = found });
         using var tidied = document.Open();
         var size = tidied.GetPageSize(0);
         // Never less than the photo, and a hair more at most.
         Assert.InRange(size.Width, 600 * 72 / 150.0 - 0.5, 600 * 72 / 150.0 + 6);
         Assert.InRange(size.Height, 900 * 72 / 150.0 - 0.5, 900 * 72 / 150.0 + 6);
-        Assert.Equal((0, null), (PageInspector.Inspect(tidied, 0, Token).Slant, PageInspector.Inspect(tidied, 0, Token).Content));
+        Assert.Equal((0, null), (PageInspector.Inspect(tidied, 0, true, Token).Slant, PageInspector.Inspect(tidied, 0, true, Token).Content));
     }
 
     [Fact]
@@ -156,6 +156,57 @@ public sealed class InspectionTests : EditingTest
     [Fact]
     public void Yellowed_paper_is_paper() => Assert.True(Inspect(new PaperSheet(paper: 200)).IsBlank);
 
+    [Theory]
+    [InlineData(300)]
+    [InlineData(1000)]
+    public void A_sheet_that_stopped_moving_is_told_and_left_as_it_came(int line) =>
+        Assert.Equal(PageFindings.None with { IsStuck = true }, Inspect(new PaperSheet().Write(150, 160, 940, 38).StopAt(line)));
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(8)]
+    [InlineData(20)]
+    public void Empty_lines_at_the_end_do_not_hide_a_stopped_sheet(int lines) =>
+        Assert.True(Inspect(new PaperSheet().Write(150, 160, 940, 38).StopAt(300).Fill(0, 1754 - lines, 1240, lines, 255)).IsStuck);
+
+    [Fact]
+    public void Nor_does_a_noisy_sensor() =>
+        Assert.True(Inspect(new PaperSheet().Write(150, 160, 940, 38).StopAt(300, noise: 10)).IsStuck);
+
+    [Fact]
+    public void Neither_a_table_nor_dust_on_the_reading_glass_is_a_stopped_sheet()
+    {
+        var table = new PaperSheet().Write(150, 160, 940, 6);
+        for (var i = 0; i < 9; i++) table.Fill(120 + 120 * i, 400, 3, 1354, 40);
+        Assert.False(Inspect(table).IsStuck);
+        var ruled = new PaperSheet();
+        for (var i = 0; i < 28; i++) ruled.Fill(60 + 40 * i, 0, 2, 1754, 120);
+        Assert.False(Inspect(ruled.Write(150, 160, 940, 20)).IsStuck);
+        Assert.False(Inspect(ruled, slant: 0.4).IsStuck);
+        var streaks = new PaperSheet();
+        for (var i = 0; i < 20; i++) streaks.Fill(60 + 55 * i, 0, 3, 1754, 90);
+        Assert.False(Inspect(streaks).IsStuck);
+        Assert.False(Inspect(streaks.Write(150, 160, 940, 20)).IsStuck);
+    }
+
+    [Fact]
+    public void Text_down_to_the_foot_is_not_a_stopped_sheet() =>
+        Assert.False(Inspect(new PaperSheet().Write(150, 160, 940, 44)).IsStuck);
+
+    [Theory]
+    [InlineData(40)]
+    [InlineData(190)]
+    public void A_foot_line_cut_by_the_end_of_the_page_is_not_a_stopped_sheet(byte level)
+    {
+        var sheet = new PaperSheet().Write(150, 160, 940, 20);
+        for (var i = 0; i < 20; i++) sheet.Fill(200 + 15 * i, 1744, 6, 10, level);
+        Assert.False(Inspect(sheet).IsStuck);
+    }
+
+    [Fact]
+    public void On_the_glass_no_sheet_can_stop() =>
+        Assert.False(Inspect(new PaperSheet().Write(150, 160, 940, 38).StopAt(300), isFromFeeder: false).IsStuck);
+
     [Fact]
     public void Pages_are_tidied_in_one_step_to_undo_except_those_already_changed()
     {
@@ -184,11 +235,11 @@ public sealed class InspectionTests : EditingTest
         Assert.Equal(EditKind.Add, document.NextUndo);
     }
 
-    private PageFindings Inspect(PaperSheet sheet, double slant = 0, int turns = 0)
+    private PageFindings Inspect(PaperSheet sheet, double slant = 0, int turns = 0, bool isFromFeeder = true)
     {
         using var document = sheet.Scan(Store(), slant, turns);
         using var open = document.Open();
-        return PageInspector.Inspect(open, 0, Token);
+        return PageInspector.Inspect(open, 0, isFromFeeder, Token);
     }
 
     private static void AssertBox(CropBox expected, CropBox? actual, double tolerance = 0.006)

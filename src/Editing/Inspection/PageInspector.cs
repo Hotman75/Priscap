@@ -35,12 +35,15 @@ public static class PageInspector
     /// <summary>With less than that to take away on both sides, a page is whole.</summary>
     private const double WholePage = 0.95;
 
+    /// <param name="mayBeStuck">The sheet moved while it was read. On the glass, it does not.</param>
     /// <exception cref="DocumentException">The page cannot be drawn.</exception>
-    public static PageFindings Inspect(IOpenDocument document, int page, CancellationToken cancellation = default)
+    public static PageFindings Inspect(IOpenDocument document, int page, bool mayBeStuck, CancellationToken cancellation = default)
     {
         ArgumentNullException.ThrowIfNull(document);
         var look = Look(document, page, 0, cancellation);
         if (look.Map is not { } map) return PageFindings.None;
+        // Its stripes would pass for a picture to cut out.
+        if (mayBeStuck && StuckSheet.IsSeen(look.Gray, map)) return PageFindings.None with { IsStuck = true };
         if (map.FindBounds() is null) return PageFindings.None with { IsBlank = true };
 
         var slant = SlantFinder.Find(map, cancellation) is { } lean && Math.Abs(lean) >= SmallestSlant ? -lean : 0;

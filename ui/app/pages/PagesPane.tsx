@@ -92,6 +92,8 @@ export function PagesPane({ desk, document, isReadOnly = false, onAdd, t }: Prop
   );
   // Told even from another page. It is only deleted once seen.
   const blank = page.isBlank ? page : pages.find(({ isBlank }) => isBlank);
+  const seemsStuck = ({ id, isStuck }: WorkPage) => isStuck && !desk.wholeIds.includes(id);
+  const stuck = seemsStuck(page) ? page : pages.find(seemsStuck);
   const original = showsOriginal ? page.original : null;
 
   return (
@@ -119,9 +121,19 @@ export function PagesPane({ desk, document, isReadOnly = false, onAdd, t }: Prop
       </header>
       <div className="pages-stage">
         {desk.editing.failure && <Message tone="blocked" isBanner text={t(desk.editing.failure.code, desk.editing.failure.parameters)} />}
+        {!isReadOnly && stuck && (
+          <Message isBanner text={t('pages.stuck', { number: String(pages.indexOf(stuck) + 1) })}>
+            {stuck === page ? (
+              <>
+                <Button onClick={remove}>{t('pages.delete')}</Button>
+                <Button kind="quiet" onClick={() => desk.keepWhole(page.id)}>{t('pages.stuck.keep')}</Button>
+              </>
+            ) : <Button onClick={() => choose(stuck.id)}>{t('pages.seePage', { number: String(pages.indexOf(stuck) + 1) })}</Button>}
+          </Message>
+        )}
         {!isReadOnly && blank && (
           <Message tone="info" isBanner text={t('pages.blank', { number: String(pages.indexOf(blank) + 1) })}>
-            {blank === page ? <Button onClick={remove}>{t('pages.delete')}</Button> : <Button onClick={() => choose(blank.id)}>{t('pages.blank.see')}</Button>}
+            {blank === page ? <Button onClick={remove}>{t('pages.delete')}</Button> : <Button onClick={() => choose(blank.id)}>{t('pages.seePage', { number: String(pages.indexOf(blank) + 1) })}</Button>}
           </Message>
         )}
         {!isReadOnly && page.suggestion && !page.crop && (

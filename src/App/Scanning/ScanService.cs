@@ -60,7 +60,7 @@ public sealed class ScanService : IDisposable
             var source = order.Choices.Source ?? await FindSourceAsync(scanner, capabilities, cancellationToken);
             var ticket = ScanTicketBuilder.Build(ScanOrders.Settings(order.Choices, source), capabilities) ?? throw new BridgeException(BridgeErrorCodes.ScanNotPossible);
             cancellationToken.ThrowIfCancellationRequested();
-            _runner.Start(new(scanner, ticket, desk, order.DocumentName, tidies: order.Desk == PageDesk.Scan, _report), order.Desk, order.PrinterId, printer.Name, source);
+            _runner.Start(new(scanner, ticket, desk, order.DocumentName, tidies: order.Desk == PageDesk.Scan, isFromFeeder: source != ScanSourceChoice.Glass, _report), order.Desk, order.PrinterId, printer.Name, source);
         }
         catch
         {

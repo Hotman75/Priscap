@@ -6,8 +6,9 @@ using PrinterApp.Scanning;
 namespace PrinterApp.App.Scanning;
 
 /// <summary>One scan, from the scanner to the desk.</summary>
+/// <param name="isFromFeeder">Its sheets can stop half way, unlike the glass.</param>
 /// <param name="tidies">Whether the pages are straightened, and the photos cut out. A photocopy stays as its original.</param>
-internal sealed class ScanTask(IScanner scanner, ScanTicket ticket, Desk desk, string documentName, bool tidies, Action<Exception> report) : IDisposable
+internal sealed class ScanTask(IScanner scanner, ScanTicket ticket, Desk desk, string documentName, bool tidies, bool isFromFeeder, Action<Exception> report) : IDisposable
 {
     /// <summary>Looking at a page takes a whole processor for a moment.</summary>
     private readonly SemaphoreSlim _looking = new(2);
@@ -45,7 +46,7 @@ internal sealed class ScanTask(IScanner scanner, ScanTicket ticket, Desk desk, s
             if (document.Pages.FirstOrDefault(p => p.Id == id) is not { } page) return (id, PageFindings.None);
             // As it came, whatever was done to it since.
             using var alone = document.Open([page with { Geometry = Editing.Pages.PageGeometry.AsIs }]);
-            return (id, PageInspector.Inspect(alone, 0));
+            return (id, PageInspector.Inspect(alone, 0, isFromFeeder));
         }
         catch (Exception ex) when (ex is ObjectDisposedException or Bridge.Messaging.BridgeException)
         {

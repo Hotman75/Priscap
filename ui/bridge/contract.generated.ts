@@ -419,6 +419,7 @@ export interface WorkPage {
   readonly crop: CropFrame | null;
   readonly isStraightened: boolean;
   readonly isBlank: boolean;
+  readonly isStuck: boolean;
   readonly suggestion: CropFrame | null;
 }
 

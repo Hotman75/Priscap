@@ -38,7 +38,7 @@ internal sealed class PagePictures(ContentStore content, SemaphoreSlim drawing)
             return new(
                 page.Id, Address(page, Small), Address(page, Large), Address(page with { Geometry = geometry with { Crop = null } }, Large),
                 original == geometry ? null : Address(page with { Geometry = original }, Large),
-                size.Width, size.Height, Frame(geometry.Crop, geometry.Turns), geometry.Slant != 0, note is { IsBlank: true },
+                size.Width, size.Height, Frame(geometry.Crop, geometry.Turns), geometry.Slant != 0, note is { IsBlank: true }, note is { IsStuck: true },
                 note?.Slant == geometry.Slant ? Frame(note.Content, geometry.Turns) : null);
         }
 

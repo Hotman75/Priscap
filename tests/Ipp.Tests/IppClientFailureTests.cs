@@ -69,8 +69,10 @@ public class IppClientFailureTests
     [Fact]
     public async Task A_closed_port_is_a_refusal()
     {
-        int port;
-        using (var printer = new FakePrinter(FakePrinter.Ipp(IppStatus.Ok))) port = printer.Port;
+        // Held without listening: no other test can be given this port meanwhile.
+        using var held = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+        held.Bind(new IPEndPoint(IPAddress.Loopback, 0));
+        var port = ((IPEndPoint)held.LocalEndPoint!).Port;
         using var client = new IppClient(new($"ipp://127.0.0.1:{port}/ipp/print"));
         var error = await Assert.ThrowsAsync<IppTransportException>(() => client.GetPrinterAttributesAsync(cancellationToken: Stop));
         Assert.Equal(IppTransportError.ConnectionRefused, error.Error);

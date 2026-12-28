@@ -60,6 +60,7 @@ export function ScanScreen({ scan, pages, saving, unfinished, onPrint, onAddPrin
   }
 
   const source = offer && choices ? sourceUsed(choices, offer, scan.feeder) : 'glass';
+  const hasGlass = offer?.sources.some((each) => each.source === 'glass') ?? false;
   const start = (part?: Parameters<ScanDesk['start']>[1]) => void scan.start(document?.name ?? t('scan.documentName', { date: formats.day(new Date()) }), part);
   const leave = () => {
     setLeaving(false);
@@ -78,14 +79,14 @@ export function ScanScreen({ scan, pages, saving, unfinished, onPrint, onAddPrin
   ) : isPaused ? (
     <>
       {starting.failure && <Message tone="blocked" text={t(starting.failure.code, starting.failure.parameters)} />}
-      <ScanTrouble run={run} pageCount={pageCount} t={t}>
+      <ScanTrouble run={run} pageCount={pageCount} hasGlass={hasGlass} t={t}>
         <Button onClick={scan.dismiss}>{counted('scan.keep', pageCount, t)}</Button>
       </ScanTrouble>
     </>
   ) : isSettingUp ? (
     <>
       {starting.failure && <Message tone="blocked" text={t(starting.failure.code, starting.failure.parameters)} />}
-      {run && <ScanTrouble run={run} pageCount={0} t={t} />}
+      {run && <ScanTrouble run={run} pageCount={0} hasGlass={hasGlass} t={t} />}
       {scan.isScannerTaken && <Message tone="info" text={t('scan.taken')} />}
       {offer && choices ? (
         <ScanSettings offer={offer} choices={choices} source={source} onChange={settings.change} t={t} />

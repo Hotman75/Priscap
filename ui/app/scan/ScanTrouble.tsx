@@ -8,6 +8,8 @@ interface Props {
   run: ScanRun;
   /** The pages that are safe. */
   pageCount: number;
+  /** Whether the printer also reads without its feeder. */
+  hasGlass: boolean;
   t: Translate;
   /** The buttons. */
   children?: ReactNode;
@@ -16,8 +18,11 @@ interface Props {
 /** The sheet at fault may have been read while it was crumpling. */
 const spoiling: ReadonlySet<ScanRun['problem']> = new Set<ScanRun['problem']>(['feederJam', 'feederMisfeed', 'feederOpen']);
 
+/** What worn or dirty rollers do. */
+const feeding: ReadonlySet<ScanRun['problem']> = new Set<ScanRun['problem']>(['feederJam', 'feederMisfeed']);
+
 /** Why a scan ended early, what to do, and what is left of it. */
-export function ScanTrouble({ run, pageCount, t, children }: Props) {
+export function ScanTrouble({ run, pageCount, hasGlass, t, children }: Props) {
   if (!run.problem && (run.stage !== 'stopped' || pageCount === 0)) return null;
   return (
     <>
@@ -29,6 +34,14 @@ export function ScanTrouble({ run, pageCount, t, children }: Props) {
       {pageCount > 0 && <p>{counted('scan.kept', pageCount, t)}</p>}
       {pageCount > 0 && run.pagesRead > 0 && spoiling.has(run.problem) && <p>{t('scan.kept.check')}</p>}
       {children && <div className="run-actions">{children}</div>}
+      {feeding.has(run.problem) && (
+        <details className="disclosure">
+          <summary>{t('scan.rollers')}</summary>
+          <p>{t('scan.rollers.text')}</p>
+          {hasGlass && <p>{t('scan.rollers.meanwhile')}</p>}
+          <p>{t('scan.rollers.worn')}</p>
+        </details>
+      )}
       {run.code && (
         <details className="disclosure">
           <summary>{t('scan.details')}</summary>

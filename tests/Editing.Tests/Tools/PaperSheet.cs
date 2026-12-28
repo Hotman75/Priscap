@@ -41,6 +41,18 @@ internal sealed class PaperSheet
         return this;
     }
 
+    /// <summary>From there on, the scanner sees the same line, but for its own noise.</summary>
+    public PaperSheet StopAt(int line, int noise = 2)
+    {
+        var last = _image.Line(line).ToArray();
+        for (var y = line + 1; y < _image.Height; y++)
+        {
+            var copy = _image.Line(y);
+            for (var x = 0; x < last.Length; x++) copy[x] = (byte)Math.Clamp(last[x] + _random.Next(-noise, noise + 1), 0, 255);
+        }
+        return this;
+    }
+
     /// <param name="slant">How askew the page was laid, in degrees, clockwise.</param>
     public WorkingDocument Scan(WorkStore store, double slant = 0, int turns = 0)
     {

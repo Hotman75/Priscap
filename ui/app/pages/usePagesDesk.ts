@@ -12,6 +12,9 @@ export interface PagesDesk {
   edit: EditPages;
   /** Waits for the changes already asked for. Fails when one of them did. @returns the pages as they are then. */
   settled(): Promise<WorkDocument | null>;
+  /** The pages that the user looked at and found whole, whatever the app thinks of them. Those of this document only. */
+  wholeIds: readonly number[];
+  keepWhole(page: number): void;
   /** Gives up the pages. @returns whether it worked. */
   close(): Promise<boolean>;
 }
@@ -19,6 +22,7 @@ export interface PagesDesk {
 /** The scanned pages of one desk, as the core keeps them. */
 export function usePagesDesk(bridge: Bridge, desk: PageDesk): PagesDesk {
   const [document, setDocument] = useState<WorkDocument | null>(null);
+  const [whole, setWhole] = useState<{ document: WorkDocument['id']; pages: readonly number[] } | null>(null);
   const editing = useAction();
   const { run } = editing;
   const last = useRef<Promise<unknown>>(Promise.resolve());
@@ -90,5 +94,10 @@ export function usePagesDesk(bridge: Bridge, desk: PageDesk): PagesDesk {
     return latest.current;
   }, []);
 
-  return { document, editing, edit, settled, close };
+  const wholeIds = whole && whole.document === document?.id ? whole.pages : [];
+  const keepWhole = (page: number) => {
+    if (document) setWhole({ document: document.id, pages: [...wholeIds, page] });
+  };
+
+  return { document, editing, edit, settled, wholeIds, keepWhole, close };
 }

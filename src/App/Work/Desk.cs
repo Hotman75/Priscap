@@ -59,7 +59,7 @@ internal sealed class Desk(PageDesk kind, WorkStore store, PagePictures pictures
         lock (_gate)
         {
             if (_document is null || findings.Count == 0) return;
-            foreach (var (page, found) in findings) _notes[page] = new(found.Slant, found.Content, found.IsBlank);
+            foreach (var (page, found) in findings) _notes[page] = new(found.Slant, found.Content, found.IsBlank, found.IsStuck);
             try
             {
                 _document.Tidy(findings);

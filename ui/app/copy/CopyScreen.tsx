@@ -46,6 +46,7 @@ export function CopyScreen({ desk, onAddPrinter, onOpenFile, onHelp }: Props) {
   }
 
   const source = scan.settings.offer && scan.settings.choices ? sourceUsed(scan.settings.choices, scan.settings.offer, scan.feeder) : 'glass';
+  const hasGlass = scan.settings.offer?.sources.some((each) => each.source === 'glass') ?? false;
   const isStack = source !== 'glass';
   const isPaused = !isRunning && !run && (scanRun?.problem != null || scanRun?.stage === 'stopped') && pageCount > 0;
   const failure = scan.starting.failure ?? printing.failure;
@@ -65,7 +66,7 @@ export function CopyScreen({ desk, onAddPrinter, onOpenFile, onHelp }: Props) {
     <>
       {failure && <Message tone="blocked" text={t(failure.code, failure.parameters)} />}
       {scanRun && (
-        <ScanTrouble run={scanRun} pageCount={pageCount} t={t}>
+        <ScanTrouble run={scanRun} pageCount={pageCount} hasGlass={hasGlass} t={t}>
           {isPaused && <Button onClick={scan.dismiss}>{counted('scan.keep', pageCount, t)}</Button>}
         </ScanTrouble>
       )}

@@ -13,6 +13,7 @@ interface FakePage {
   quarterTurns: number;
   crop: CropFrame | null;
   isBlank: boolean;
+  isStuck: boolean;
   suggestion: CropFrame | null;
 }
 
@@ -42,6 +43,7 @@ function describe(page: FakePage): WorkPage {
     crop: page.crop,
     isStraightened: !page.isBlank,
     isBlank: page.isBlank,
+    isStuck: page.isStuck,
     suggestion: page.suggestion,
   };
 }
@@ -137,13 +139,14 @@ class FakeDesk {
 
 /**
  * @param scenario "feeder": sheets wait there. "jam": the second one gets stuck. "blank": the second page is empty.
+ * "stuck": the second sheet stopped moving while it was read.
  * "photo": a frame is suggested. "unfinished": a scan was left behind. "none": no scanner.
  */
 export function fakeScanning(scenario: string | null, send: Send): ScanningHandlers {
   const desks: Record<PageDesk, FakeDesk> = { scan: new FakeDesk('scan', send), copy: new FakeDesk('copy', send) };
   let run: ScanRun | null = null;
   const runs: Partial<Record<PageDesk, ScanRun>> = {};
-  let feeder: FeederContent = scenario === 'feeder' || scenario === 'jam' || scenario === 'blank' ? 'loaded' : 'empty';
+  let feeder: FeederContent = scenario === 'feeder' || scenario === 'jam' || scenario === 'blank' || scenario === 'stuck' ? 'loaded' : 'empty';
   let isJammed = scenario === 'jam';
   let folder = 'Documents';
   let unfinished = scenario === 'unfinished' ? [{ id: 'left', name: 'Scan 27 December', pageCount: 2 }] : [];
@@ -160,7 +163,7 @@ export function fakeScanning(scenario: string | null, send: Send): ScanningHandl
   const nextPage = (): FakePage => {
     const id = ++pages;
     return {
-      id, quarterTurns: 0, crop: null, isBlank: scenario === 'blank' && id === 2,
+      id, quarterTurns: 0, crop: null, isBlank: scenario === 'blank' && id === 2, isStuck: scenario === 'stuck' && id === 2,
       suggestion: scenario === 'photo' ? { left: 0.1, top: 0.1, width: 0.6, height: 0.4 } : null,
     };
   };
