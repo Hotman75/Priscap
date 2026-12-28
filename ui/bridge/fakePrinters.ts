@@ -1,5 +1,5 @@
 import { BridgeError } from './client';
-import type { FoundPrinter, HealthCause, PrinterCard, PrinterHealth } from './contract.generated';
+import type { FoundPrinter, InkWatch, HealthCause, PrinterCard, PrinterHealth } from './contract.generated';
 import type { Handlers, Send } from './fakeCore';
 
 type PrinterHandlers = Pick<Handlers, Extract<keyof Handlers, `printers.${string}` | `search.${string}`>>;
@@ -56,6 +56,10 @@ const scenarios: Readonly<Record<string, () => PrinterCard[]>> = {
   paperEmpty: () => one(health('stopped', [{ kind: 'paperEmpty', severity: 'blocking', isCertain: true, subjects: [0] }])),
   longPause: () => [{ ...officeJet, pause: { days: 47, isRead: false } }],
   levelsUnknown: () => [{ ...officeJet, health: health('ready', [], []), hasInk: null }],
+  inkCauses: () => one(health('ready')),
+  inkTurnedOn: () => one(health('ready')),
+  reminderStuck: () => one(health('ready')),
+  reminderAlone: () => one(health('ready')),
   countersSilent: () => one(health('ready')),
   fourInks: () => [
     {
@@ -68,8 +72,29 @@ const scenarios: Readonly<Record<string, () => PrinterCard[]>> = {
   ],
 };
 
+const watches: Readonly<Record<string, InkWatch>> = {
+  inkCauses: {
+    days: 34,
+    daysLeft: 0,
+    pages: 41,
+    causes: [
+      { cause: 'printAfterRest', percent: 46 },
+      { cause: 'turnedOn', percent: 21 },
+      { cause: 'print', percent: 14 },
+      { cause: 'lowInk', percent: 8 },
+      { cause: 'unseen', percent: 11 },
+    ],
+    tip: { cause: 'printAfterRest', percent: 46, days: 10 },
+    reminderDays: null,
+  },
+  inkTurnedOn: { days: 60, daysLeft: 0, pages: 12, causes: [{ cause: 'turnedOn', percent: 100 }], tip: { cause: 'turnedOn', percent: 100, days: null }, reminderDays: null },
+  reminderStuck: { days: 40, daysLeft: 0, pages: 20, causes: [{ cause: 'printAfterRest', percent: 60 }], tip: { cause: 'printAfterRest', percent: 60, days: 10 }, reminderDays: 6 },
+  reminderAlone: { days: 40, daysLeft: 0, pages: 20, causes: [{ cause: 'print', percent: 60 }], tip: null, reminderDays: 6 },
+};
+
 /** The printers of the stand-in core. */
 export function fakePrinters(scenario: string | null, send: Send): PrinterHandlers {
+  let watch: InkWatch = watches[scenario ?? ''] ?? { days: 9, daysLeft: 21, pages: 4, causes: [], tip: null, reminderDays: null };
   let printers = (scenarios[scenario ?? 'ready'] ?? scenarios.ready!)();
   let selectedId = printers[0]?.id ?? null;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -101,9 +126,15 @@ export function fakePrinters(scenario: string | null, send: Send): PrinterHandle
     'printers.rename': ({ id, name }) => update(id, { name }),
     'printers.remove': ({ id }) => change(printers.filter((printer) => printer.id !== id)),
     'printers.markPauseRead': ({ id }) => update(id, { pause: null }),
+    'printers.remindOfPauses': ({ days }) => {
+      if (scenario === 'reminderStuck') throw new BridgeError('error.storageFailed');
+      watch = { ...watch, reminderDays: days };
+      return {};
+    },
     'printers.inkUse': ({ id }) => {
       if (scenario === 'countersSilent') throw new BridgeError('error.noAnswer');
-      return { cartridges: id === officeJet.id ? [{ colors: ['#00FFFF', '#FF00FF', '#FFFF00'], upkeepPercent: 52 }, { colors: ['#000000'], upkeepPercent: 35 }] : [] };
+      if (id !== officeJet.id) return { cartridges: [], watch: null };
+      return { watch, cartridges: [{ colors: ['#00FFFF', '#FF00FF', '#FFFF00'], upkeepPercent: 52 }, { colors: ['#000000'], upkeepPercent: 35 }] };
     },
     'printers.addFound': ({ id }) => add(network.find((printer) => printer.id === id)!),
     'printers.addAt': ({ address }) => {

@@ -1,10 +1,13 @@
+using PrinterApp.Bridge.Contract;
 using PrinterApp.Devices.Usage;
 
 namespace PrinterApp.App.Ink;
 
 /// <summary>The drops used between two readings.</summary>
 /// <param name="Upkeep">Counted in <paramref name="Total"/> too.</param>
-internal sealed record InkSpending(DateTimeOffset At, IReadOnlyList<string> Colors, InkCause Cause, long Upkeep, long Total);
+/// <param name="Event">The same for all that one event used: each cartridge, and what followed.</param>
+/// <param name="Rest">For a print after a rest: at least how long it lasted.</param>
+internal sealed record InkSpending(DateTimeOffset At, IReadOnlyList<string> Colors, InkCause Cause, long Upkeep, long Total, int Event, TimeSpan? Rest);
 
 /// <summary>Tells what the ink was used for, from readings that follow each other. What cannot be told apart is said to be unseen.</summary>
 internal static class InkCauses
@@ -28,20 +31,25 @@ internal static class InkCauses
     {
         if (readings.Count == 0) yield break;
         var last = LastPrint.Before(readings[0]);
+        var start = (On: DateTimeOffset.MinValue, Event: 0);
         for (var i = 1; i < readings.Count; i++)
         {
             var (before, after) = (readings[i - 1], readings[i]);
-            // A print that moved no counter.
-            if (before.LastPrintedAt is { } unnoticed && unnoticed > last.Latest) last = new(unnoticed, unnoticed, InkCause.Unseen);
+            // A print that moved no counter. One noted after the last look at them is the one these readings surround.
+            if (before.LastPrintedAt is { } unnoticed && unnoticed > last.Latest && unnoticed <= before.Until) last = new(unnoticed, unnoticed, InkCause.Unseen, i, null);
             var isBlind = after.Since < before.Until || (HasPrinted(before, after) && after.Since - before.Until > Close);
             var cause = isBlind ? InkCause.Unseen : CauseOf(before, after, last);
-            if (HasPrinted(before, after)) last = new(before.Until, after.Since, cause);
+            var hasPrinted = HasPrinted(before, after);
+            if (hasPrinted) last = new(before.Until, after.Since, cause, i, cause == InkCause.PrintAfterRest ? before.Until - last.Latest : null);
+            var isOfLast = hasPrinted || (cause == last.Cause && after.Since - last.Latest <= Aftermath);
+            // Read several times while it gets ready: still one start.
+            if (cause == InkCause.TurnedOn && after.OnSince is { } on && (on - start.On).Duration() > ClockMargin) start = (on, i);
             if (!before.HasSameCartridges(after)) continue;
             foreach (var (old, now) in before.Drops.Zip(after.Drops))
             {
                 // Counters that go back were reset: nothing can be computed.
                 if (now.Total < old.Total || now.Upkeep < old.Upkeep || (now.Total, now.Upkeep) == (old.Total, old.Upkeep)) continue;
-                yield return new(after.Since, now.Colors, isBlind ? cause : CauseOf(old, now) ?? cause, now.Upkeep - old.Upkeep, now.Total - old.Total);
+                yield return new(after.Since, now.Colors, isBlind ? cause : CauseOf(old, now) ?? cause, now.Upkeep - old.Upkeep, now.Total - old.Total, isOfLast ? last.Event : cause == InkCause.TurnedOn ? start.Event : i, isOfLast ? last.Rest : null);
             }
         }
     }
@@ -63,7 +71,8 @@ internal static class InkCauses
             if (wasTurnedOn || isStarting) return InkCause.Unseen;
             return before.Until - last.Latest >= Rest ? InkCause.PrintAfterRest : before.Until - last.Earliest < Rest ? InkCause.Print : InkCause.Unseen;
         }
-        if (wasTurnedOn) return InkCause.TurnedOn;
+        // On for long, it may have cleaned itself since for another reason.
+        if (wasTurnedOn) return after.Since - after.OnSince <= Close ? InkCause.TurnedOn : InkCause.Unseen;
         if (after.Since - last.Latest <= Aftermath) return last.Cause;
         if (isStarting) return InkCause.TurnedOn;
         // The end of a print or of a start may be mixed with what came later; and without the time it has been on, it may have been turned on.
@@ -73,9 +82,10 @@ internal static class InkCauses
 
     /// <summary>The moment of a print is only known between two readings.</summary>
     /// <param name="Cause">Why the ink around it was used.</param>
-    private readonly record struct LastPrint(DateTimeOffset Earliest, DateTimeOffset Latest, InkCause Cause)
+    /// <param name="Event">See <see cref="InkSpending"/>.</param>
+    private readonly record struct LastPrint(DateTimeOffset Earliest, DateTimeOffset Latest, InkCause Cause, int Event, TimeSpan? Rest)
     {
         /// <summary>Another computer may have printed just before the first reading. Without a print of this application, the last one may be years old.</summary>
-        public static LastPrint Before(InkReading first) => new(first.PrintedAt ?? DateTimeOffset.MinValue, first.Since, InkCause.Unseen);
+        public static LastPrint Before(InkReading first) => new(first.PrintedAt ?? DateTimeOffset.MinValue, first.Since, InkCause.Unseen, 0, null);
     }
 }

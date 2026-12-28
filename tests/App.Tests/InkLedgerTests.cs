@@ -1,4 +1,5 @@
 using PrinterApp.App.Ink;
+using PrinterApp.Bridge.Contract;
 using PrinterApp.App.Tests.Tools;
 using PrinterApp.Storage.Files;
 using PrinterApp.Tests;
@@ -25,6 +26,21 @@ public sealed class InkLedgerTests : IDisposable
         ledger.Note(_printer, Reading(10, 25));
         var spent = Assert.Single(ledger.SpendingOf(_printer));
         Assert.Equal((InkCause.Alone, 20), (spent.Cause, spent.Upkeep));
+    }
+
+    [Fact]
+    public void A_print_after_a_rest_is_seen_as_such_when_it_is_noted_while_it_goes_on()
+    {
+        var ledger = Open();
+        ledger.Note(_printer, Reading(10, 5));
+        _clock.Now += TimeSpan.FromDays(10);
+        ledger.Note(_printer, Reading(10, 5));
+        _clock.Now += TimeSpan.FromSeconds(5);
+        ledger.NotePrint(_printer, _clock.Now);
+        _clock.Now += TimeSpan.FromMinutes(1);
+        ledger.NotePrint(_printer, _clock.Now);
+        ledger.Note(_printer, Reading(11, 905));
+        Assert.Equal(InkCause.PrintAfterRest, Assert.Single(ledger.SpendingOf(_printer)).Cause);
     }
 
     [Fact]

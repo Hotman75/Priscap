@@ -8,7 +8,7 @@
   border-top: 0;
 }
 
-.ink-upkeep,
+.ink-shares,
 .ink-advice {
   display: grid;
   margin: 0;
@@ -16,30 +16,30 @@
   list-style: none;
 }
 
-.ink-upkeep {
+.ink-shares {
   gap: var(--space-2);
   margin-top: var(--space-2);
 }
 
-.ink-upkeep > li {
+.ink-shares > li {
   display: grid;
-  grid-template-columns: minmax(80px, auto) 1fr 4ch;
+  grid-template-columns: minmax(0, 11.5em) 1fr 5ch;
   align-items: center;
   gap: var(--space-3);
 }
 
-.ink-upkeep b {
+.ink-shares b {
   text-align: right;
 }
 
-.ink-upkeep-bar {
+.ink-shares-bar {
   height: 8px;
   overflow: hidden;
   border-radius: 4px;
   background: var(--line);
 }
 
-.ink-upkeep-bar > span {
+.ink-shares-bar > span {
   display: block;
   height: 100%;
   background: var(--text-muted);

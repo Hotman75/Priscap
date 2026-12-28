@@ -12,7 +12,7 @@ public sealed class PrintingPauses
 {
     private const int FormatVersion = 1;
 
-    /// <summary>From then on it is worth telling.</summary>
+    /// <summary>From then on it is worth telling, unless the user chose when.</summary>
     public static readonly TimeSpan WorthTelling = TimeSpan.FromDays(30);
 
     /// <summary>During a pause its end is awaited; a printer that did not answer may be back.</summary>
@@ -25,13 +25,14 @@ public sealed class PrintingPauses
     private readonly VersionedJsonFile<List<Count>> _file;
     private readonly TimeProvider _clock;
     private readonly Action<Exception> _report;
+    private readonly Func<Guid, int?> _reminderOf;
     private readonly Dictionary<Guid, Count> _counts;
     private readonly Dictionary<Guid, DateTimeOffset> _confirmed = [], _notBefore = [];
     private readonly HashSet<Guid> _reading = [];
 
-    public PrintingPauses(DataFolder folder, TimeProvider clock, Action<Exception> report)
+    public PrintingPauses(DataFolder folder, TimeProvider clock, Action<Exception> report, Func<Guid, int?>? reminderOf = null)
     {
-        (_clock, _report) = (clock, report);
+        (_clock, _report, _reminderOf) = (clock, report, reminderOf ?? (_ => null));
         _file = new(folder.PathOf("printing-pauses.json"), FormatVersion, report);
         _counts = (_file.Read() ?? []).DistinctBy(c => c.Printer).ToDictionary(c => c.Printer);
     }
@@ -43,7 +44,8 @@ public sealed class PrintingPauses
         {
             // It may have printed since a reading that is too old, or that was made before this start.
             if (!_confirmed.TryGetValue(printer, out var confirmed) || _clock.GetUtcNow() - confirmed > SaveAfter) return null;
-            return _counts.TryGetValue(printer, out var count) && count.LastSeen - count.Since is var rest && rest >= WorthTelling ? new((int)rest.TotalDays, count.IsRead) : null;
+            var worthTelling = _reminderOf(printer) is { } days ? TimeSpan.FromDays(days) : WorthTelling;
+            return _counts.TryGetValue(printer, out var count) && count.LastSeen - count.Since is var rest && rest >= worthTelling ? new((int)rest.TotalDays, count.IsRead) : null;
         }
     }
 

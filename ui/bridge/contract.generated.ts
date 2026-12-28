@@ -86,10 +86,33 @@ export type HealthSeverity = 'information' | 'attention' | 'blocking';
 
 export type HealthState = 'checking' | 'ready' | 'busy' | 'stopped' | 'unreachable' | 'unknown';
 
+export type InkCause = 'unseen' | 'print' | 'printAfterRest' | 'turnedOn' | 'alone' | 'lowInk' | 'newCartridge';
+
+export interface InkCauseShare {
+  readonly cause: InkCause;
+  readonly percent: number;
+}
+
 export type InkSavingChoice = 'none' | 'balanced' | 'strong';
+
+export interface InkTip {
+  readonly cause: InkCause;
+  readonly percent: number;
+  readonly days: number | null;
+}
 
 export interface InkUse {
   readonly cartridges: readonly (CartridgeUse)[];
+  readonly watch: InkWatch | null;
+}
+
+export interface InkWatch {
+  readonly days: number;
+  readonly daysLeft: number;
+  readonly pages: number;
+  readonly causes: readonly (InkCauseShare)[];
+  readonly tip: InkTip | null;
+  readonly reminderDays: number | null;
 }
 
 export interface InterfaceFailure {
@@ -149,6 +172,11 @@ export interface PaperTray {
 }
 
 export type PaperTrayState = 'unknown' | 'available' | 'empty' | 'unavailable';
+
+export interface PauseReminder {
+  readonly id: string;
+  readonly days: number | null;
+}
 
 export interface PreviewSheet {
   readonly front: string;
@@ -459,6 +487,7 @@ export interface Commands {
   'printers.addAt': { request: TypedAddress; response: PrinterReference };
   'printers.inkUse': { request: PrinterReference; response: InkUse };
   'printers.markPauseRead': { request: PrinterReference; response: Record<string, never> };
+  'printers.remindOfPauses': { request: PauseReminder; response: Record<string, never> };
   'search.start': { request: SearchRequest; response: Record<string, never> };
   'search.stop': { request: Record<string, never>; response: Record<string, never> };
   'search.read': { request: Record<string, never>; response: SearchProgress };

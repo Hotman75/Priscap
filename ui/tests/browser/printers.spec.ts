@@ -41,6 +41,8 @@ for (const [scenario, expected] of Object.entries(states)) {
 
 const upkeep = {
   ready: 'Share of all the ink drops counted by the printer itself.',
+  inkCauses: 'Do not go more than 10 days without printing.',
+  inkTurnedOn: 'Leave the printer on standby instead of switching it off.',
   levelsUnknown: 'This printer does not give its levels.',
   countersSilent: 'The printer did not answer.',
   fourInks: 'Toner does not dry',
@@ -57,7 +59,7 @@ for (const [locale, name] of [['en-US', 'Ink and maintenance'], ['fr-FR', 'Encre
         await expect(title(page)).toHaveText(name);
         if (locale === 'en-US') await expect(page.locator('main')).toContainText(expected);
         // Only ink dries.
-        await expect(page.locator('.ink-advice')).toHaveCount(['ready', 'countersSilent', 'unreachable'].includes(scenario) ? 1 : 0);
+        await expect(page.locator('.ink-advice')).toHaveCount(['ready', 'inkCauses', 'inkTurnedOn', 'countersSilent', 'unreachable'].includes(scenario) ? 1 : 0);
         await expectNothingCut(page);
         await expectAccessible(page);
         await capture(page, `maintenance-${scenario}-${locale}`);
@@ -65,6 +67,41 @@ for (const [locale, name] of [['en-US', 'Ink and maintenance'], ['fr-FR', 'Encre
     }
   });
 }
+
+test('the advice against pauses can be reminded, then stopped', async ({ page }) => {
+  await page.goto('/?printers=inkCauses');
+  await button(page, 'Ink and maintenance').click();
+  await button(page, 'Remind me').click();
+  await expect(page.locator('main')).toContainText('When you open the app after 10 days without printing.');
+  await expectNothingCut(page);
+  await expectAccessible(page);
+  await capture(page, 'maintenance-reminder');
+  await button(page, 'Stop reminding me').click();
+  await expect(button(page, 'Remind me')).toBeVisible();
+  await expect(page.locator('main')).toBeFocused();
+});
+
+test('a reminder that cannot be changed says why', async ({ page }) => {
+  await page.goto('/?printers=reminderStuck');
+  await button(page, 'Ink and maintenance').click();
+  // The advice has changed since the reminder was set.
+  await expect(page.locator('main')).toContainText('after 6 days without printing');
+  await button(page, 'Remind me').click();
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page.locator('main')).not.toContainText('The printer did not answer.');
+  await expectNothingCut(page);
+  await expectAccessible(page);
+  await capture(page, 'maintenance-reminder-stuck');
+});
+
+test('a reminder can be stopped when there is no advice any more', async ({ page }) => {
+  await page.goto('/?printers=reminderAlone');
+  await button(page, 'Ink and maintenance').click();
+  await capture(page, 'maintenance-reminder-alone');
+  await button(page, 'Stop reminding me').click();
+  await expect(button(page, 'Stop reminding me')).toBeHidden();
+  await expect(page.locator('main')).toBeFocused();
+});
 
 test('a long pause is told once', async ({ page }) => {
   await page.goto('/?printers=longPause');

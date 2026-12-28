@@ -11,7 +11,8 @@ namespace PrinterApp.App.Ink;
 /// </summary>
 /// <param name="recognize">Gives the printer at its address of now, or null when it does not answer.</param>
 /// <param name="isKnown">Whether the printer was not removed.</param>
-internal sealed class InkObserver(InkLedger ledger, TimeProvider clock, Func<Guid, CancellationToken, Task<RegisteredPrinter?>> recognize, Func<Guid, bool> isKnown)
+/// <param name="counted">Receives the pages counted by the printer at each reading that is kept.</param>
+internal sealed class InkObserver(InkLedger ledger, TimeProvider clock, Func<Guid, CancellationToken, Task<RegisteredPrinter?>> recognize, Func<Guid, bool> isKnown, Action<Guid, PageCount>? counted = null)
 {
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(1);
 
@@ -60,6 +61,7 @@ internal sealed class InkObserver(InkLedger ledger, TimeProvider clock, Func<Gui
         }
         if (IsDuringPrint(printer.Id, at) || !isKnown(printer.Id)) return;
         ledger.Note(printer.Id, new(at, at, clock.GetUtcNow() - upTime, _prints.GetValueOrDefault(printer.Id)?.End, pages.Number, usage.Drops));
+        counted?.Invoke(printer.Id, pages);
         // Removed meanwhile: nothing of it is kept.
         if (!isKnown(printer.Id)) ledger.Forget(printer.Id);
     }

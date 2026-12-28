@@ -1,7 +1,7 @@
-namespace PrinterApp.App.Ink;
+namespace PrinterApp.Bridge.Contract;
 
 /// <summary>What a printer was doing when it used ink to look after its head.</summary>
-internal enum InkCause
+public enum InkCause
 {
     /// <summary>Too long went by between two readings, with pages printed: several causes are mixed.</summary>
     Unseen,

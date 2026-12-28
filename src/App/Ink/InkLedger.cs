@@ -77,6 +77,12 @@ public sealed class InkLedger
         lock (_gate) return _readings.TryGetValue(printer, out var readings) ? [.. InkCauses.Of(readings)] : [];
     }
 
+    /// <summary>What the readings of a printer tell so far.</summary>
+    internal InkSummary SummaryOf(Guid printer)
+    {
+        lock (_gate) return InkSummary.Of(_readings.TryGetValue(printer, out var readings) ? readings : []);
+    }
+
     public void Forget(Guid printer)
     {
         lock (_gate)

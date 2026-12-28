@@ -1,4 +1,5 @@
 using PrinterApp.App.Ink;
+using PrinterApp.Bridge.Contract;
 using PrinterApp.Devices.Usage;
 
 namespace PrinterApp.App.Tests;
@@ -21,7 +22,10 @@ public sealed class InkCausesTests
         Assert.Equal([InkCause.TurnedOn], Causes(At(-1, 10, until: 0), At(5, 10, upkeep: 50, onSince: 4)));
         // Read while it was still getting ready.
         Assert.Equal([InkCause.TurnedOn, InkCause.TurnedOn], Causes(At(-1, 10, until: 0), At(5, 10, upkeep: 50, onSince: 4.95), At(5.1, 10, upkeep: 60, onSince: 4.95)));
+        Assert.Single(InkCauses.Of([At(-1, 10, until: 0), At(5, 10, upkeep: 50, onSince: 4.95), At(5.1, 10, upkeep: 60, onSince: 4.95)]).Select(s => s.Event).Distinct());
         Assert.Equal([InkCause.Unseen], Causes(At(-1, 10, until: 0), At(5, 10, upkeep: 50, saysOn: false)));
+        // On for hours before anybody looked.
+        Assert.Equal([InkCause.Unseen], Causes(At(-1, 10, until: 0), At(50, 10, upkeep: 50, onSince: 4)));
     }
 
     [Fact]

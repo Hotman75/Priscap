@@ -29,6 +29,7 @@ public sealed class PrintersService : IDisposable
     private readonly PrinterExaminer _examiner;
     private readonly PrinterAdder _adder;
     private readonly ExaminationPlan _plan = new(TimeProvider.System);
+    private readonly PauseReminders _reminders;
     private readonly PrintingPauses _pauses;
     private readonly InkLedger _ink;
     private readonly InkObserver _inkObserver;
@@ -48,18 +49,20 @@ public sealed class PrintersService : IDisposable
         _registry = new(folder, report);
         _pictures = new(folder, content, report);
         _selected = new(folder, report);
-        _pauses = new(folder, clock ?? TimeProvider.System, report);
+        _reminders = new(folder, report);
+        _pauses = new(folder, clock ?? TimeProvider.System, report, _reminders.Of);
         _clock = clock ?? TimeProvider.System;
         _ink = new(folder, report);
         // Printers that could not be read are not printers that were removed.
         if (!_registry.IsUnread)
         {
             _pauses.KeepOnly(_registry.Printers.Select(p => p.Id));
+            _reminders.KeepOnly(_registry.Printers.Select(p => p.Id));
             _ink.KeepOnly(_registry.Printers.Select(p => p.Id));
         }
         var finder = network.Finder(report);
         _monitor = new(_registry, finder, report, _lifetime.Token);
-        _inkObserver = new(_ink, _clock, _monitor.RecognizeAsync, id => _registry.Find(id) is not null);
+        _inkObserver = new(_ink, _clock, _monitor.RecognizeAsync, id => _registry.Find(id) is not null, NotePages);
         _examiner = new(_registry, _pictures);
         _adder = new(_registry, finder, network.Probe);
         Search = new(network, _registry, report);
@@ -126,9 +129,10 @@ public sealed class PrintersService : IDisposable
         var printer = await RecognizeAsync(id, cancellationToken);
         var at = _clock.GetUtcNow();
         var usage = await UsageOf(printer, cancellationToken);
-        InBackground(() => _inkObserver.NoteAsync(printer, usage, at, _lifetime.Token));
         if (!usage.HasAnswered) throw new BridgeException(BridgeErrorCodes.NoAnswer);
-        return new([.. usage.Upkeep.Select(u => new CartridgeUse(u.Colors, u.Percent))]);
+        // What was just read counts in what is told.
+        await _inkObserver.NoteAsync(printer, usage, at, cancellationToken);
+        return new([.. usage.Upkeep.Select(u => new CartridgeUse(u.Colors, u.Percent))], usage.Upkeep.Count == 0 ? null : _ink.SummaryOf(printer.Id).ToWatch(_reminders.Of(printer.Id)));
     }
 
     /// <summary>To dispose before the print starts. Null for a printer without ink.</summary>
@@ -147,6 +151,14 @@ public sealed class PrintersService : IDisposable
     internal void NoteInkAfterPrint(string id)
     {
         if (Guid.TryParse(id, out var known) && _registry.Find(known) is { HasInk: true }) InBackground(() => _inkObserver.EndAsync(known, _lifetime.Token));
+    }
+
+    /// <param name="days">Null to stop.</param>
+    public void RemindOfPauses(string id, int? days)
+    {
+        var printer = Get(id);
+        Saving(() => _reminders.Set(printer.Id, days));
+        Publish();
     }
 
     public void MarkPauseRead(string id)
@@ -170,6 +182,7 @@ public sealed class PrintersService : IDisposable
         _monitor.Forget(printer.Id);
         _plan.Forget(printer.Id);
         _pauses.Forget(printer.Id);
+        _reminders.Forget(printer.Id);
         _ink.Forget(printer.Id);
         _pictures.Forget(printer.Id);
         Search.Announce();
@@ -219,6 +232,13 @@ public sealed class PrintersService : IDisposable
         }
     }
 
+    /// <summary>After a print too: a pause begins with it, even if the application is closed until the next one.</summary>
+    private void NotePages(Guid id, PageCount pages)
+    {
+        // Removed meanwhile: nothing of it is kept.
+        if (_registry.Find(id) is not null && _pauses.Note(id, pages)) Publish();
+    }
+
     private async Task CountAsync(Guid id)
     {
         PageCount? pages = null;
@@ -229,8 +249,7 @@ public sealed class PrintersService : IDisposable
             var usage = await UsageOf(printer, _lifetime.Token);
             pages = usage.Pages;
             InBackground(() => _inkObserver.NoteAsync(printer, usage, at, _lifetime.Token));
-            // Removed meanwhile: nothing of it is kept.
-            if (pages is not null && _registry.Find(id) is not null && _pauses.Note(id, pages)) Publish();
+            if (pages is not null) NotePages(id, pages);
         }
         finally
         {
