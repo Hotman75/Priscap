@@ -1,0 +1,6 @@
+HTTP/1.1 200 OK
+Server: HP HTTP Server; HP Officejet 5740 series - B9S79A; Serial Number: XX000000000000; Built:Tue May 26, 2020 04:29:40PM {NPM5CN2022AR}
+Content-Length: 0
+Cache-Control: must-revalidate, max-age=0
+Pragma: no-cache
+

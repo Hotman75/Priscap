@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--  THIS DATA SUBJECT TO DISCLAIMER(S)INCLUDED WITH THE PRODUCT OF ORIGIN. -->
+<fwudyn:FirmwareUpdateState xsi:schemaLocation="http://www.hp.com/schemas/imaging/con/ledm/firmwareupdatedyn/2010/12/12 FirmwareUpdateDyn.xsd" xmlns:fwudyn="http://www.hp.com/schemas/imaging/con/ledm/firmwareupdatedyn/2010/12/12" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+	<fwudyn:Status>idle</fwudyn:Status>
+</fwudyn:FirmwareUpdateState>

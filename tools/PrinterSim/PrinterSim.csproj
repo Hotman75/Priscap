@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <NoWarn>$(NoWarn);CA1711</NoWarn> <!-- a print queue is called a queue -->
+    <Recordings>$(MSBuildThisFileDirectory)../../tests/Fixtures/hp-officejet-5740/</Recordings>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="PrinterApp.PrinterSim.Tests" />
+    <ProjectReference Include="../../src/Ipp/Ipp.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Models/Data/*" LogicalName="generic/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="$(Recordings)ipp/*" LogicalName="hp/ipp/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="$(Recordings)ledm/*" LogicalName="hp/ledm/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="$(Recordings)escl/*" LogicalName="hp/escl/%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

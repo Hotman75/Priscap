@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../tools/PrinterSim/PrinterSim.csproj" />
+    <ProjectReference Include="../../tools/Recorder/Recorder.csproj" />
+  </ItemGroup>
+</Project>

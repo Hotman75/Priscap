@@ -1,0 +1,461 @@
+{
+  "uri-security-supported": [
+    "none"
+  ],
+  "uri-authentication-supported": [
+    "requesting-user-name"
+  ],
+  "printer-name": [
+    "Simulated_printer"
+  ],
+  "printer-info": [
+    "Simulated printer"
+  ],
+  "printer-location": [
+    "Test bench"
+  ],
+  "printer-make-and-model": [
+    "Simulated IPP printer"
+  ],
+  "printer-uuid": [
+    "urn:uuid:00000000-0000-4000-8000-0000000000a1"
+  ],
+  "printer-device-id": [
+    "MFG:Simulated;MDL:IPP printer;CMD:PWGRaster,JPEG;CLS:PRINTER;"
+  ],
+  "ipp-versions-supported": [
+    "1.1",
+    "2.0"
+  ],
+  "operations-supported": [
+    2,
+    4,
+    5,
+    6,
+    8,
+    9,
+    10,
+    11,
+    57,
+    59,
+    60
+  ],
+  "charset-configured": [
+    "utf-8"
+  ],
+  "charset-supported": [
+    "utf-8",
+    "us-ascii"
+  ],
+  "natural-language-configured": [
+    "en"
+  ],
+  "generated-natural-language-supported": [
+    "en"
+  ],
+  "document-format-default": [
+    "application/octet-stream"
+  ],
+  "document-format-supported": [
+    "application/octet-stream",
+    "image/pwg-raster",
+    "image/jpeg"
+  ],
+  "printer-is-accepting-jobs": [
+    true
+  ],
+  "pdl-override-supported": [
+    "attempted"
+  ],
+  "compression-supported": [
+    "none",
+    "gzip",
+    "deflate"
+  ],
+  "color-supported": [
+    true
+  ],
+  "pages-per-minute": [
+    20
+  ],
+  "pages-per-minute-color": [
+    15
+  ],
+  "which-jobs-supported": [
+    "completed",
+    "not-completed",
+    "all"
+  ],
+  "job-ids-supported": [
+    true
+  ],
+  "multiple-document-jobs-supported": [
+    false
+  ],
+  "multiple-operation-time-out-action": [
+    "process-job"
+  ],
+  "job-creation-attributes-supported": [
+    "copies",
+    "finishings",
+    "sides",
+    "orientation-requested",
+    "media",
+    "media-col",
+    "print-quality",
+    "printer-resolution",
+    "output-bin",
+    "print-color-mode",
+    "print-scaling"
+  ],
+  "copies-default": [
+    1
+  ],
+  "copies-supported": [
+    "1-99"
+  ],
+  "finishings-default": [
+    3
+  ],
+  "finishings-supported": [
+    3
+  ],
+  "sides-default": [
+    "one-sided"
+  ],
+  "sides-supported": [
+    "one-sided",
+    "two-sided-long-edge",
+    "two-sided-short-edge"
+  ],
+  "orientation-requested-default": [
+    3
+  ],
+  "orientation-requested-supported": [
+    3,
+    4,
+    5,
+    6
+  ],
+  "print-quality-default": [
+    4
+  ],
+  "print-quality-supported": [
+    3,
+    4,
+    5
+  ],
+  "printer-resolution-default": [
+    "300x300dpi"
+  ],
+  "printer-resolution-supported": [
+    "300x300dpi",
+    "600x600dpi"
+  ],
+  "output-bin-default": [
+    "face-down"
+  ],
+  "output-bin-supported": [
+    "face-down"
+  ],
+  "print-color-mode-default": [
+    "auto"
+  ],
+  "print-color-mode-supported": [
+    "auto",
+    "color",
+    "monochrome"
+  ],
+  "print-scaling-default": [
+    "auto"
+  ],
+  "print-scaling-supported": [
+    "auto",
+    "auto-fit",
+    "fill",
+    "fit",
+    "none"
+  ],
+  "media-default": [
+    "iso_a4_210x297mm"
+  ],
+  "media-supported": [
+    "iso_a4_210x297mm",
+    "na_letter_8.5x11in",
+    "iso_a5_148x210mm",
+    "custom_min_76x127mm",
+    "custom_max_216x356mm"
+  ],
+  "media-ready": [
+    "iso_a4_210x297mm"
+  ],
+  "media-col-supported": [
+    "media-size",
+    "media-type",
+    "media-source",
+    "media-top-margin",
+    "media-bottom-margin",
+    "media-left-margin",
+    "media-right-margin"
+  ],
+  "media-col-default": [
+    {
+      "media-size": [
+        {
+          "x-dimension": [
+            21000
+          ],
+          "y-dimension": [
+            29700
+          ]
+        }
+      ],
+      "media-top-margin": [
+        423
+      ],
+      "media-bottom-margin": [
+        423
+      ],
+      "media-left-margin": [
+        423
+      ],
+      "media-right-margin": [
+        423
+      ],
+      "media-source": [
+        "main"
+      ],
+      "media-type": [
+        "stationery"
+      ]
+    }
+  ],
+  "media-col-ready": [
+    {
+      "media-size": [
+        {
+          "x-dimension": [
+            21000
+          ],
+          "y-dimension": [
+            29700
+          ]
+        }
+      ],
+      "media-top-margin": [
+        423
+      ],
+      "media-bottom-margin": [
+        423
+      ],
+      "media-left-margin": [
+        423
+      ],
+      "media-right-margin": [
+        423
+      ],
+      "media-source": [
+        "main"
+      ],
+      "media-type": [
+        "stationery"
+      ]
+    }
+  ],
+  "media-col-database": [
+    {
+      "media-size": [
+        {
+          "x-dimension": [
+            21000
+          ],
+          "y-dimension": [
+            29700
+          ]
+        }
+      ],
+      "media-top-margin": [
+        423
+      ],
+      "media-bottom-margin": [
+        423
+      ],
+      "media-left-margin": [
+        423
+      ],
+      "media-right-margin": [
+        423
+      ],
+      "media-source": [
+        "main"
+      ],
+      "media-type": [
+        "stationery"
+      ]
+    },
+    {
+      "media-size": [
+        {
+          "x-dimension": [
+            21590
+          ],
+          "y-dimension": [
+            27940
+          ]
+        }
+      ],
+      "media-top-margin": [
+        423
+      ],
+      "media-bottom-margin": [
+        423
+      ],
+      "media-left-margin": [
+        423
+      ],
+      "media-right-margin": [
+        423
+      ],
+      "media-source": [
+        "main"
+      ],
+      "media-type": [
+        "stationery"
+      ]
+    },
+    {
+      "media-size": [
+        {
+          "x-dimension": [
+            14800
+          ],
+          "y-dimension": [
+            21000
+          ]
+        }
+      ],
+      "media-top-margin": [
+        423
+      ],
+      "media-bottom-margin": [
+        423
+      ],
+      "media-left-margin": [
+        423
+      ],
+      "media-right-margin": [
+        423
+      ],
+      "media-source": [
+        "main"
+      ],
+      "media-type": [
+        "stationery"
+      ]
+    }
+  ],
+  "media-size-supported": [
+    {
+      "x-dimension": [
+        21000
+      ],
+      "y-dimension": [
+        29700
+      ]
+    },
+    {
+      "x-dimension": [
+        21590
+      ],
+      "y-dimension": [
+        27940
+      ]
+    },
+    {
+      "x-dimension": [
+        14800
+      ],
+      "y-dimension": [
+        21000
+      ]
+    },
+    {
+      "x-dimension": [
+        "7600-21600"
+      ],
+      "y-dimension": [
+        "12700-35600"
+      ]
+    }
+  ],
+  "media-top-margin-supported": [
+    423
+  ],
+  "media-bottom-margin-supported": [
+    423
+  ],
+  "media-left-margin-supported": [
+    423
+  ],
+  "media-right-margin-supported": [
+    423
+  ],
+  "media-source-supported": [
+    "main",
+    "auto"
+  ],
+  "media-type-supported": [
+    "stationery",
+    "photographic-glossy",
+    "auto"
+  ],
+  "pwg-raster-document-sheet-back": [
+    "normal"
+  ],
+  "pwg-raster-document-type-supported": [
+    "sgray_8",
+    "srgb_8"
+  ],
+  "pwg-raster-document-resolution-supported": [
+    "300x300dpi",
+    "600x600dpi"
+  ],
+  "marker-names": [
+    "black ink",
+    "tri-color ink"
+  ],
+  "marker-colors": [
+    "#000000",
+    "#00FFFF#FF00FF#FFFF00"
+  ],
+  "marker-types": [
+    "ink-cartridge",
+    "ink-cartridge"
+  ],
+  "marker-low-levels": [
+    10,
+    10
+  ],
+  "marker-high-levels": [
+    100,
+    100
+  ],
+  "marker-levels": [
+    80,
+    70
+  ],
+  "printer-get-attributes-supported": [
+    "document-format"
+  ],
+  "printer-dns-sd-name": [
+    "Simulated printer"
+  ],
+  "identify-actions-default": [
+    "flash"
+  ],
+  "identify-actions-supported": [
+    "flash",
+    "sound",
+    "display"
+  ]
+}

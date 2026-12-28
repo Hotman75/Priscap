@@ -1,0 +1,22 @@
+namespace PrinterApp.PrinterSim.Scenarios;
+
+/// <summary>What happens to a device. It only names the event: each model has its own way to report it.</summary>
+public sealed record Scenario(string Name, string Description)
+{
+    /// <summary>New jobs are refused as "busy".</summary>
+    public bool RefusesJobs { get; private init; }
+
+    /// <summary>The port is really closed.</summary>
+    public bool IsOffline { get; private init; }
+
+    public static Scenario Normal { get; } = new("normal", "Ready.");
+    public static Scenario TrayEmpty { get; } = new("tray-empty", "Out of paper.");
+    public static Scenario InkLow { get; } = new("ink-low", "Ink very low.");
+    public static Scenario Jam { get; } = new("jam", "Paper jam.");
+    public static Scenario Busy { get; } = new("busy", "Busy with another job.") { RefusesJobs = true };
+    public static Scenario Offline { get; } = new("offline", "Switched off or unplugged from the network.") { IsOffline = true };
+
+    public static IReadOnlyList<Scenario> All { get; } = [Normal, TrayEmpty, InkLow, Jam, Busy, Offline];
+
+    public static Scenario? Find(string name) => All.FirstOrDefault(s => s.Name == name);
+}

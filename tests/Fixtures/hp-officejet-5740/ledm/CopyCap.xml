@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--  THIS DATA SUBJECT TO DISCLAIMER(S)INCLUDED WITH THE PRODUCT OF ORIGIN. -->
+<cpcfgcap:CopyConfigCap xmlns:cpcfgcap="http://www.hp.com/schemas/imaging/con/ledm/cpcfgcap/2008/05/05" xmlns:cpcfgdyn="http://www.hp.com/schemas/imaging/con/ledm/cpcfgdyn/2008/05/05" xmlns:dd="http://www.hp.com/schemas/imaging/con/dictionaries/1.0/" xmlns:copy="http://www.hp.com/schemas/imaging/con/copy/2008/07/07" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.hp.com/schemas/imaging/con/ledm/cpcfgcap/2008/05/05 ../../schemas/CopyConfigCap.xsd">
+	<dd:Version>
+		<dd:Revision>SVN-IPG-LEDM.122</dd:Revision>
+		<dd:Date>2011-10-18</dd:Date>
+	</dd:Version>
+	<cpcfgcap:DefaultLighterDarkerSupport elementXPath="cpcfgdyn:CopyConfigDyn/copy:DefaultLighterDarker" typeof="dd:Int" min="-4" max="4" step="1" access="readWrite"></cpcfgcap:DefaultLighterDarkerSupport>
+	<cpcfgcap:DefaultMediaSizeNameSupport access="readWrite">
+		<dd:MediaSizeName>na_executive_7.25x10.5in</dd:MediaSizeName>
+		<dd:MediaSizeName>na_letter_8.5x11in</dd:MediaSizeName>
+		<dd:MediaSizeName>na_legal_8.5x14in</dd:MediaSizeName>
+		<dd:MediaSizeName>na_govt-letter_8x10in</dd:MediaSizeName>
+		<dd:MediaSizeName>na_invoice_5.5x8.5in</dd:MediaSizeName>
+		<dd:MediaSizeName>iso_a5_148x210mm</dd:MediaSizeName>
+		<dd:MediaSizeName>iso_a4_210x297mm</dd:MediaSizeName>
+		<dd:MediaSizeName>jis_b5_182x257mm</dd:MediaSizeName>
+		<dd:MediaSizeName>jpn_hagaki_100x148mm</dd:MediaSizeName>
+		<dd:MediaSizeName>iso_a6_105x148mm</dd:MediaSizeName>
+		<dd:MediaSizeName>iso_a6_105x148mm</dd:MediaSizeName>
+		<dd:MediaSizeName>na_index-4x6_4x6in</dd:MediaSizeName>
+		<dd:MediaSizeName>na_index-5x8_5x8in</dd:MediaSizeName>
+		<dd:MediaSizeName>na_index-3x5_3x5in</dd:MediaSizeName>
+		<dd:MediaSizeName>na_monarch_3.875x7.5in</dd:MediaSizeName>
+		<dd:MediaSizeName>na_number-10_4.125x9.5in</dd:MediaSizeName>
+		<dd:MediaSizeName>iso_dl_110x220mm</dd:MediaSizeName>
+		<dd:MediaSizeName>iso_c5_162x229mm</dd:MediaSizeName>
+		<dd:MediaSizeName>iso_c6_114x162mm</dd:MediaSizeName>
+		<dd:MediaSizeName>na_a2_4.375x5.75in</dd:MediaSizeName>
+		<dd:MediaSizeName>jpn_chou3_120x235mm</dd:MediaSizeName>
+		<dd:MediaSizeName>na_5x7_5x7in</dd:MediaSizeName>
+		<dd:MediaSizeName>na_index-4x6_4x6in</dd:MediaSizeName>
+		<dd:MediaSizeName>custom_photo_4x8in</dd:MediaSizeName>
+		<dd:MediaSizeName>custom_photo_4x12in</dd:MediaSizeName>
+		<dd:MediaSizeName>custom_photo-2l-size-card_127x178mm</dd:MediaSizeName>
+		<dd:MediaSizeName>jpn_oufuku_148x200mm</dd:MediaSizeName>
+		<dd:MediaSizeName>iso_b5_176x250mm</dd:MediaSizeName>
+		<dd:MediaSizeName>om_small-photo_100x150mm</dd:MediaSizeName>
+		<dd:MediaSizeName>na_foolscap_8.5x13in</dd:MediaSizeName>
+	</cpcfgcap:DefaultMediaSizeNameSupport>
+	<cpcfgcap:DefaultMediaTypeSupport access="readWrite">
+		<dd:MediaType>plain</dd:MediaType>
+		<dd:MediaType>photoStandard</dd:MediaType>
+		<dd:MediaType>glossyBrochure</dd:MediaType>
+		<dd:MediaType>matteBrochure</dd:MediaType>
+	</cpcfgcap:DefaultMediaTypeSupport>
+	<cpcfgcap:DefaultNumberOfCopiesSupport elementXPath="cpcfgdyn:CopyConfigDyn/copy:DefaultNumberOfCopies" typeof="dd:Int" min="1" max="20" step="1" access="readWrite"></cpcfgcap:DefaultNumberOfCopiesSupport>
+	<cpcfgcap:DefaultOptimizeSupport access="readWrite">
+		<copy:DefaultOptimize>AutoDetect</copy:DefaultOptimize>
+		<copy:DefaultOptimize>Photo</copy:DefaultOptimize>
+		<copy:DefaultOptimize>Text</copy:DefaultOptimize>
+		<copy:DefaultOptimize>Mixed</copy:DefaultOptimize>
+	</cpcfgcap:DefaultOptimizeSupport>
+	<cpcfgcap:DefaultReduceEnlargeSupport access="readWrite">
+		<copy:DefaultReduceEnlarge>original</copy:DefaultReduceEnlarge>
+		<copy:DefaultReduceEnlarge>fitToPage</copy:DefaultReduceEnlarge>
+		<copy:DefaultReduceEnlarge>custom</copy:DefaultReduceEnlarge>
+		<copy:DefaultReduceEnlarge>legalToLetter</copy:DefaultReduceEnlarge>
+		<copy:DefaultReduceEnlarge>a4ToLetter</copy:DefaultReduceEnlarge>
+		<copy:DefaultReduceEnlarge>2PagesPerSheet</copy:DefaultReduceEnlarge>
+	</cpcfgcap:DefaultReduceEnlargeSupport>
+	<cpcfgcap:DefaultReduceEnlargeCustomSupport elementXPath="cpcfgdyn:CopyConfigDyn/copy:DefaultReduceEnlargeCustom" typeof="dd:Int" min="50" max="200" step="1" access="readWrite"></cpcfgcap:DefaultReduceEnlargeCustomSupport>
+	<cpcfgcap:DefaultTraySelectSupport access="readWrite">
+		<dd:InputBin>Tray1</dd:InputBin>
+		<dd:InputBin>PhotoTray</dd:InputBin>
+	</cpcfgcap:DefaultTraySelectSupport>
+	<cpcfgcap:DefaultCollationSupport access="readWrite">
+		<copy:DefaultCollation>disabled</copy:DefaultCollation>
+		<copy:DefaultCollation>enabled</copy:DefaultCollation>
+	</cpcfgcap:DefaultCollationSupport>
+	<cpcfgcap:DefaultCopyQuality access="readWrite">
+		<copy:DefaultCopyQuality>best</copy:DefaultCopyQuality>
+		<copy:DefaultCopyQuality>draft</copy:DefaultCopyQuality>
+		<copy:DefaultCopyQuality>normal</copy:DefaultCopyQuality>
+	</cpcfgcap:DefaultCopyQuality>
+	<cpcfgcap:DefaultMarginOffSupport access="readWrite">
+		<copy:DefaultMarginOff>disabled</copy:DefaultMarginOff>
+		<copy:DefaultMarginOff>enabled</copy:DefaultMarginOff>
+	</cpcfgcap:DefaultMarginOffSupport>
+	<cpcfgcap:CopySidesSupport access="readWrite">
+		<dd:CopySides>simplexToSimplex</dd:CopySides>
+		<dd:CopySides>simplexToDuplex</dd:CopySides>
+	</cpcfgcap:CopySidesSupport>
+	<cpcfgcap:DefaultOutputTypeSupport access="readWrite">
+		<cpcfgcap:DefaultOutputType>monochrome</cpcfgcap:DefaultOutputType>
+		<cpcfgcap:DefaultOutputType>color</cpcfgcap:DefaultOutputType>
+	</cpcfgcap:DefaultOutputTypeSupport>
+	<cpcfgcap:DefaultInputSourceSupport access="readWrite">
+		<cpcfgcap:DefaultInputSource>Flatbed</cpcfgcap:DefaultInputSource>
+		<cpcfgcap:DefaultInputSource>ADF</cpcfgcap:DefaultInputSource>
+	</cpcfgcap:DefaultInputSourceSupport>
+</cpcfgcap:CopyConfigCap>

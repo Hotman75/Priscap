@@ -8,11 +8,15 @@
   </Folder>
   <Folder Name="/tools/">
     <Project Path="tools/BridgeGen/BridgeGen.csproj" />
+    <Project Path="tools/PrinterSim/PrinterSim.csproj" />
+    <Project Path="tools/Recorder/Recorder.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/App.Tests/App.Tests.csproj" />
     <Project Path="tests/Bridge.Tests/Bridge.Tests.csproj" />
     <Project Path="tests/Ipp.Tests/Ipp.Tests.csproj" />
+    <Project Path="tests/PrinterSim.Tests/PrinterSim.Tests.csproj" />
+    <Project Path="tests/Recorder.Tests/Recorder.Tests.csproj" />
     <Project Path="tests/Storage.Tests/Storage.Tests.csproj" />
     <Project Path="tests/Repository.Tests/Repository.Tests.csproj" />
   </Folder>
