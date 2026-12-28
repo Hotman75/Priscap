@@ -7,7 +7,7 @@ namespace PrinterApp.Printing.Jobs;
 /// <summary>Asks the printer about a job whose document it has, until it is over.</summary>
 internal sealed class JobFollower(IppClient client, PrintTiming timing)
 {
-    private bool _needsSomebody;
+    private StopNeed _need;
 
     /// <param name="isDoubtful">The document may not have arrived: a job that still waits for it is not waited for without end.</param>
     /// <param name="asksWhyStopped">False when nobody is told why: during a cancellation, each question would only take time.</param>
@@ -46,7 +46,7 @@ internal sealed class JobFollower(IppClient client, PrintTiming timing)
         try
         {
             var reading = JobReading.From(await client.GetJobAttributesAsync(jobId, JobReading.Attributes, cancellation));
-            return new(reading is null || !asksWhyStopped ? reading : reading with { NeedsSomebody = await NeedsSomebodyAsync(reading, cancellation) });
+            return new(reading is null || !asksWhyStopped ? reading : reading with { Need = await NeedAsync(reading, cancellation) });
         }
         catch (IppTransportException ex) when (ex.HttpStatus is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
         {
@@ -59,9 +59,9 @@ internal sealed class JobFollower(IppClient client, PrintTiming timing)
     }
 
     /// <summary>Asked until it says so, then not again during the same stop.</summary>
-    private async Task<bool> NeedsSomebodyAsync(JobReading reading, CancellationToken cancellation)
+    private async Task<StopNeed> NeedAsync(JobReading reading, CancellationToken cancellation)
     {
-        if (!reading.IsBareStop) return _needsSomebody = false;
-        return _needsSomebody = _needsSomebody || await StopReason.NeedsSomebodyAsync(client, cancellation);
+        if (!reading.IsVagueStop) return _need = StopNeed.Untold;
+        return _need = _need != StopNeed.Untold ? _need : await StopReason.AskAsync(client, cancellation);
     }
 }

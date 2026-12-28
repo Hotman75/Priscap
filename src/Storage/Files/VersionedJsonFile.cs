@@ -57,7 +57,24 @@ public sealed class VersionedJsonFile<T>(string path, int version, Action<Except
                 JsonSerializer.Serialize(stream, new Envelope(version, data), StorageJson.Options);
                 stream.Flush(flushToDisk: true);
             }
-            File.Move(temporary, path, overwrite: true);
+            Replace(temporary);
+        }
+    }
+
+    /// <summary>An antivirus or a backup may hold the file for a moment.</summary>
+    private void Replace(string temporary)
+    {
+        for (var tries = 1; ; tries++)
+        {
+            try
+            {
+                File.Move(temporary, path, overwrite: true);
+                return;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException && tries < 5)
+            {
+                Thread.Sleep(20 * tries);
+            }
         }
     }
 

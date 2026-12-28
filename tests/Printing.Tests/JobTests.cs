@@ -100,9 +100,37 @@ public sealed class JobTests : PrintingTest
     {
         List<PrintProgress> told = [];
         var tracker = new ProgressTracker(new Listener(told.Add), 4, 4, 1, TimeSpan.FromMinutes(1));
-        tracker.Read(new(6, 0, ["printer-stopped"]) { NeedsSomebody = true }, isSent: true);
+        tracker.Read(new(6, 0, ["printer-stopped"]) { Need = StopNeed.Somebody }, isSent: true);
         tracker.Read(new(6, 0, ["printer-stopped"]), isSent: true);
         Assert.Equal(PrintPhase.Stopped, told[^1].Phase);
+    }
+
+    [Fact]
+    public void A_job_that_runs_while_pages_are_leaving_is_told()
+    {
+        List<PrintProgress> told = [];
+        var tracker = new ProgressTracker(new Listener(told.Add), 4, 4, 1, TimeSpan.Zero);
+        tracker.Read(new(5, 0, []), isSent: false);
+        Assert.Equal((PrintPhase.Sending, true), (told[^1].Phase, told[^1].IsRunning));
+        // Over before it began: no page was on its way.
+        tracker.Read(new(7, 0, []), isSent: true);
+        Assert.False(told[^1].IsRunning);
+    }
+
+    [Theory]
+    [InlineData("tray-empty", true)]
+    [InlineData("jam", false)]
+    public async Task A_stop_for_want_of_paper_is_told_apart(string scenario, bool waitsForPaper)
+    {
+        using var document = new ColoredDocument(1);
+        var recipe = await RecipeAsync("printer", Gray with { Copies = 30 });
+        var printing = PrintAsync("printer", document, recipe);
+        await UntilAsync(() => Progress.Any(p => p.Printed > 0));
+        await ChangeAsync("printer", scenario);
+        await UntilAsync(() => Progress.Any(p => p.Phase == PrintPhase.Stopped));
+        Assert.Equal(waitsForPaper, Progress.Last(p => p.Phase == PrintPhase.Stopped).WaitsForPaper);
+        await ChangeAsync("printer", "normal");
+        await printing;
     }
 
     private sealed class Listener(Action<PrintProgress> tell) : IProgress<PrintProgress>

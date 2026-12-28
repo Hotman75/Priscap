@@ -47,6 +47,10 @@ internal sealed class ProgressTracker(IProgress<PrintProgress>? listener, int to
                 : PrintPhase.Sending,
             Printed = Math.Clamp(_printedBefore + reading.Printed, p.Printed, p.ToPrint),
             Reasons = isBrief ? p.Reasons : reading.Reasons,
+            IsRunning = reading.IsRunning,
+            // Asked only once canceled, it no longer tells whether it had begun.
+            IsJobKnown = p.IsJobKnown || (reading.State is not null && p.Phase != PrintPhase.Canceling),
+            WaitsForPaper = reading.WaitsForPaper,
         };
     });
 

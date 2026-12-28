@@ -38,11 +38,11 @@ internal sealed class InkObserver(InkLedger ledger, TimeProvider clock, Func<Gui
         return Task.Run(() => ledger.NotePrint(printer, start));
     }
 
-    public Task EndAsync(Guid printer, CancellationToken cancellationToken)
+    public Task EndAsync(Guid printer, PrintEnding ending, CancellationToken cancellationToken)
     {
         var end = clock.GetUtcNow();
         _prints.AddOrUpdate(printer, _ => new(end, end), (_, print) => print with { End = end });
-        ledger.NotePrint(printer, end);
+        ledger.NotePrint(printer, end, ending);
         return Watch.FollowAsync(printer, cancellationToken);
     }
 

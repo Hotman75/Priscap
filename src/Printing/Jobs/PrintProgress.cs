@@ -23,4 +23,13 @@ public sealed record PrintProgress(PrintPhase Phase, int Sent, int ToSend, int P
 {
     /// <summary>The printer has all the documents and answered to the last one: it can finish alone.</summary>
     public bool IsHandedOver { get; init; }
+
+    /// <summary>The printer works on a job, even while the rest of the pages are still leaving.</summary>
+    public bool IsRunning { get; init; }
+
+    /// <summary>The printer has told where a job stands. Some say nothing until they have it whole.</summary>
+    public bool IsJobKnown { get; init; }
+
+    /// <summary>The printer stopped for want of paper, and for nothing else.</summary>
+    public bool WaitsForPaper { get; init; }
 }

@@ -12,6 +12,9 @@ public enum InkCause
     /// <summary>Around the first print after a day or more.</summary>
     PrintAfterRest,
 
+    /// <summary>Around a print that stopped on the way, or did not reach its end.</summary>
+    Interrupted,
+
     /// <summary>It was turned on.</summary>
     TurnedOn,
 

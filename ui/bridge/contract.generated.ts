@@ -90,7 +90,7 @@ export type HealthSeverity = 'information' | 'attention' | 'blocking';
 
 export type HealthState = 'checking' | 'ready' | 'busy' | 'stopped' | 'unreachable' | 'unknown';
 
-export type InkCause = 'unseen' | 'print' | 'printAfterRest' | 'turnedOn' | 'alone' | 'lowInk' | 'newCartridge';
+export type InkCause = 'unseen' | 'print' | 'printAfterRest' | 'interrupted' | 'turnedOn' | 'alone' | 'lowInk' | 'newCartridge';
 
 export interface InkCauseShare {
   readonly cause: InkCause;

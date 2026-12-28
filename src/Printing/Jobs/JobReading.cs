@@ -26,8 +26,18 @@ internal sealed record JobReading(int? State, int Printed, IReadOnlyList<string>
     /// <summary>The job tells nothing more than that the printer stopped.</summary>
     public bool IsBareStop => Phase == PrintPhase.Stopped && Reasons.All(r => r == "printer-stopped");
 
-    /// <summary>The printer itself, asked about such a stop, waits for somebody: no paper, an open door.</summary>
-    public bool NeedsSomebody { get; init; }
+    /// <summary>What the printer itself says when it is asked about such a stop.</summary>
+    public StopNeed Need { get; init; }
+
+    public bool NeedsSomebody => Need != StopNeed.Untold;
+
+    /// <summary>The job does not tell what the printer waits for: worth asking the printer itself.</summary>
+    public bool IsVagueStop => Phase == PrintPhase.Stopped && Reasons.All(r => r is "printer-stopped" or "resources-are-not-ready");
+
+    public bool WaitsForPaper => Phase == PrintPhase.Stopped && Need == StopNeed.Paper;
+
+    /// <summary>The printer works on it now.</summary>
+    public bool IsRunning => State is Processing;
 
     /// <summary>The job has begun: some of it may be on paper.</summary>
     public bool HasBegun => State is Processing or Stopped;

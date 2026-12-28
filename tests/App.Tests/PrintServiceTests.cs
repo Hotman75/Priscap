@@ -68,6 +68,27 @@ public sealed class PrintServiceTests : PrintTest
         Assert.Empty(Reported);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_print_canceled_on_the_way_is_noted_even_when_the_app_closes(bool closes)
+    {
+        var ledger = Path.Combine(DataPath, "ink-ledger.json");
+        var printer = await AddPrinterAsync("hp");
+        await UntilAsync(() => Printers.Find(printer) is { HasInk: true });
+        var request = await RequestAsync((await OpenPagesAsync()).Id, printer, c => c with { Copies = 8 });
+        Assert.True((await Printing.StartAsync(new(request, true), Cancel)).IsStarted);
+        await UntilAsync(() => Printing.Current.Run is { Printed: > 0 });
+        Printing.Cancel();
+        await UntilAsync(() => Printing.Current.Run is { Stage: >= PrintStage.Canceling });
+        if (closes)
+        {
+            Printing.Dispose();
+            Printers.Dispose();
+        }
+        await UntilAsync(() => File.ReadAllText(ledger).Contains("nterruptedAt\": \"2", StringComparison.Ordinal));
+    }
+
     [Fact]
     public async Task An_obstacle_is_told_first_and_the_user_may_go_on()
     {

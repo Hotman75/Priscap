@@ -1,3 +1,4 @@
+using PrinterApp.App.Ink;
 using PrinterApp.App.Printers;
 using PrinterApp.Bridge.Contract;
 using PrinterApp.Bridge.Messaging;
@@ -19,12 +20,13 @@ internal sealed class PrintRunner(Action<Exception> report) : IDisposable
     private TaskCompletionSource _handedOver = new();
     private PrintRun? _run;
     private bool _isReserved, _isClosing;
+    private PrintInterruption _interruption = new();
 
     /// <summary>Raised in order, from any thread.</summary>
     public event Action<PrintActivity>? Changed;
 
-    /// <summary>Raised with the printer once a print is over, however it ended.</summary>
-    public event Action<string>? Ended;
+    /// <summary>Raised with the printer once a print is over, however it ended, even while the app closes.</summary>
+    public event Action<string, PrintEnding>? Ended;
 
     public PrintActivity Current
     {
@@ -49,6 +51,7 @@ internal sealed class PrintRunner(Action<Exception> report) : IDisposable
         {
             if (_isClosing) throw new BridgeException(BridgeErrorCodes.Canceled);
             var cancel = _cancel = new();
+            _interruption = new();
             _handedOver = new(TaskCreationOptions.RunContinuationsAsynchronously);
             Set(new(Guid.NewGuid().ToString("N"), task.DocumentName, printerId, printerName, PrintStage.Sending, 0, 0, 0, 0, task.PagesToPrint, false, null, null, []));
             _running = Task.Run(() => RunAsync(task, cancel));
@@ -129,8 +132,9 @@ internal sealed class PrintRunner(Action<Exception> report) : IDisposable
             _handedOver.TrySetResult();
             if (_run is { } last)
             {
-                Set(end(last));
-                if (!_isClosing) Ended?.Invoke(last.PrinterId);
+                var over = end(last);
+                Set(over);
+                Ended?.Invoke(last.PrinterId, _interruption.EndingOf(over));
             }
         }
         cancel.Dispose();
@@ -151,6 +155,7 @@ internal sealed class PrintRunner(Action<Exception> report) : IDisposable
                 IsHandedOver = progress.IsHandedOver,
                 Cause = CauseOf(progress.Reasons),
             };
+            _interruption.Follow(progress);
             if (next.IsHandedOver) _handedOver.TrySetResult();
             if (next != run) Set(next);
         }

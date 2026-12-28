@@ -147,7 +147,12 @@ export function useDocument(bridge: Bridge): OpenDocument {
         }
         if (choice.status === 'canceled') continue;
         // Only now: giving up on another file leaves the locked one there.
-        if (paused.current !== arrival) abandon();
+        if (paused.current && paused.current !== arrival) {
+          // What failed beside the locked file has not been said yet.
+          skipped.push(...paused.current.skipped);
+          arrival.failure ??= paused.current.failure;
+          abandon();
+        }
         paused.current = null;
         setLocked(null);
         if (choice.status === 'locked') {
@@ -189,6 +194,9 @@ export function useDocument(bridge: Bridge): OpenDocument {
             document = await join(parts);
           } catch (error) {
             free(opened.splice(0));
+            if (arrival.closing !== closings.current) return;
+            // Neither those that failed before nor those that came meanwhile go without a word.
+            show({ ...latest.current, skipped: [...skipped, ...arrival.waiting.map(({ name }) => name).filter(Boolean)], isFull: arrival.isFull });
             throw error;
           }
           const isJoined = parts.length > 1;
@@ -305,7 +313,7 @@ export function useDocument(bridge: Bridge): OpenDocument {
         show({ ...nothing, batch: latest.current.batch + 1 });
       } else if (unlocking.current) {
         unlocking.current.isLeftOut = true;
-      } else if (arrival && arrival.waiting.length + arrival.opened.length === 0) {
+      } else if (arrival && !arrival.failure && arrival.waiting.length + arrival.opened.length === 0) {
         // Nothing to go on with: what else is being opened keeps its say.
         paused.current = null;
         if (arrival.skipped.length > 0) show({ ...latest.current, skipped: [...arrival.skipped] });

@@ -401,6 +401,70 @@ test('giving up on a password does not hide the failure of another file', async 
   expect(desk().file.opening.failure).not.toBeNull();
 });
 
+test('a scan that cannot be opened is said even when the locked file that came with it is left out', async () => {
+  const context = await setUp();
+  const { desk } = context;
+  act(() => desk().file.take(async () => {
+    await new Promise((done) => setTimeout(done, 300));
+    throw new BridgeError('error.documentUnreadable');
+  }));
+  await pass(100);
+  act(() => desk().drop(files('Locked.pdf')));
+  await settle();
+  expect(desk().file.locked).not.toBeNull();
+  act(() => desk().file.close());
+  await settle();
+  expect(desk().file.locked).toBeNull();
+  expect(desk().file.opening.failure).not.toBeNull();
+});
+
+test('files given up while they are put together leave nothing behind', async () => {
+  const context = await setUp();
+  const { desk, call } = context;
+  spoil(context);
+  const answer = call.getMockImplementation()!;
+  call.mockImplementation(async (name, request, signal) => {
+    if (name !== 'documents.join') return answer(name, request, signal);
+    await new Promise((done) => setTimeout(done, 300));
+    throw new BridgeError('error.documentUnreadable');
+  });
+  act(() => desk().drop(files('Bad.pdf', 'Ticket.pdf', 'Letter.pdf')));
+  await pass(100);
+  act(() => desk().file.close());
+  await settle();
+  expect(desk().file.skipped).toEqual([]);
+  expect(desk().file.opening.failure).toBeNull();
+});
+
+test('a file that failed beside a locked one is named when another document takes their place', async () => {
+  const context = await setUp();
+  const { desk } = context;
+  spoil(context);
+  act(() => desk().drop(files('Bad.pdf', 'Locked.pdf')));
+  await settle();
+  expect(desk().file.locked).not.toBeNull();
+  act(() => desk().file.choose());
+  await settle();
+  expect(desk().file.locked).toBeNull();
+  expect(names(desk)).toEqual(['Report.pdf']);
+  expect(desk().file.skipped).toEqual(['Bad.pdf']);
+});
+
+test('files that failed stay named when the others cannot be put together', async () => {
+  const context = await setUp();
+  const { desk, call } = context;
+  spoil(context);
+  const answer = call.getMockImplementation()!;
+  call.mockImplementation(async (name, request, signal) => {
+    if (name === 'documents.join') throw new BridgeError('error.documentUnreadable');
+    return answer(name, request, signal);
+  });
+  act(() => desk().drop(files('Bad.pdf', 'Ticket.pdf', 'Letter.pdf')));
+  await settle();
+  expect(desk().file.skipped).toEqual(['Bad.pdf']);
+  expect(desk().file.opening.failure).not.toBeNull();
+});
+
 test('a scan that cannot be opened is said even when a dropped file opens', async () => {
   const context = await setUp();
   const { desk } = context;

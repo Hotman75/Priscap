@@ -61,6 +61,17 @@ public sealed class InkCausesTests
     }
 
     [Fact]
+    public void A_print_that_stopped_on_the_way_is_told_apart()
+    {
+        var before = At(-1, 10, until: 0) with { InterruptedAt = Start.AddHours(0.05) };
+        Assert.Equal([InkCause.Interrupted, InkCause.Interrupted], Causes(before, At(0.1, 11, upkeep: 50), At(0.2, 11, upkeep: 60)));
+        // The next one went well.
+        Assert.Equal([InkCause.Print], Causes(before with { Until = Start.AddHours(1) }, At(1.1, 11, upkeep: 50)));
+        // After a long rest too: both may have played.
+        Assert.Equal([InkCause.Unseen], Causes(At(-1, 10, until: 48) with { InterruptedAt = Start.AddHours(48.05) }, At(48.1, 11, upkeep: 50)));
+    }
+
+    [Fact]
     public void A_cartridge_changed_or_almost_empty_comes_first()
     {
         Assert.Equal([InkCause.NewCartridge], Causes(At(-1, 10, until: 0), At(0.1, 11, upkeep: 50, cartridges: 2, lowInk: 9)));

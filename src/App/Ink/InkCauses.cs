@@ -36,7 +36,8 @@ internal static class InkCauses
         {
             var (before, after) = (readings[i - 1], readings[i]);
             // A print that moved no counter. One noted after the last look at them is the one these readings surround.
-            if (before.LastPrintedAt is { } unnoticed && unnoticed > last.Latest && unnoticed <= before.Until) last = new(unnoticed, unnoticed, InkCause.Unseen, i, null);
+            if (before.LastPrintedAt is { } unnoticed && unnoticed > last.Latest && unnoticed <= before.Until)
+                last = new(unnoticed, unnoticed, IsInterrupted(before, after) && unnoticed - last.Earliest < Rest ? InkCause.Interrupted : InkCause.Unseen, i, null);
             var isBlind = after.Since < before.Until || (HasPrinted(before, after) && after.Since - before.Until > Close);
             var cause = isBlind ? InkCause.Unseen : CauseOf(before, after, last);
             var hasPrinted = HasPrinted(before, after);
@@ -54,6 +55,13 @@ internal static class InkCauses
         }
     }
 
+    /// <summary>The last print stopped on the way. The printer may count its page, or its ink, some time after it is over.</summary>
+    private static bool IsInterrupted(InkReading before, InkReading after) =>
+        before.InterruptedAt is { } at && at >= before.LastPrintedAt && (at > before.Until || after.Since - at <= Aftermath) && !MayGoOn(before.UnclearAt, before);
+
+    /// <summary>What followed that print was perhaps not over when the counters were read, or nobody has read them since.</summary>
+    private static bool MayGoOn(DateTimeOffset? print, InkReading before) => before.Until - print < Aftermath;
+
     private static bool HasPrinted(InkReading before, InkReading after) => after.Pages != before.Pages || after.PrintedAt > before.Until;
 
     /// <summary>A number that was not told before has not changed.</summary>
@@ -69,7 +77,14 @@ internal static class InkCauses
         if (HasPrinted(before, after))
         {
             if (wasTurnedOn || isStarting) return InkCause.Unseen;
-            return before.Until - last.Latest >= Rest ? InkCause.PrintAfterRest : before.Until - last.Earliest < Rest ? InkCause.Print : InkCause.Unseen;
+            var isInterrupted = IsInterrupted(before, after);
+            // Its page is counted late: its cause was told with its ink, or when nothing had moved yet.
+            if (isInterrupted && before.InterruptedAt <= before.Until && last.Latest >= before.InterruptedAt) return last.Cause;
+            // Another print followed too soon to be told apart from it.
+            if (!isInterrupted && (MayGoOn(before.InterruptedAt, before) || MayGoOn(before.UnclearAt, before))) return InkCause.Unseen;
+            // After a rest too, the two cannot be told apart.
+            if (before.Until - last.Latest >= Rest) return isInterrupted ? InkCause.Unseen : InkCause.PrintAfterRest;
+            return before.Until - last.Earliest >= Rest ? InkCause.Unseen : isInterrupted ? InkCause.Interrupted : InkCause.Print;
         }
         // On for long, it may have cleaned itself since for another reason.
         if (wasTurnedOn) return after.Since - after.OnSince <= Close ? InkCause.TurnedOn : InkCause.Unseen;

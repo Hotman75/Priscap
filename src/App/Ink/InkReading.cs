@@ -8,7 +8,9 @@ namespace PrinterApp.App.Ink;
 /// <param name="OnSince">When the printer was turned on, as of the first reading. Null when it does not say.</param>
 /// <param name="PrintedAt">When this application last printed, as of the first reading, even if no page came out. Null when none is known.</param>
 /// <param name="PrintedLater">When it last printed since then: the counters did not move, or were not read again yet.</param>
-internal sealed record InkReading(DateTimeOffset Since, DateTimeOffset Until, DateTimeOffset? OnSince, DateTimeOffset? PrintedAt, long Pages, IReadOnlyList<CartridgeDrops> Drops, DateTimeOffset? PrintedLater = null)
+/// <param name="InterruptedAt">When a print that stopped on the way was over, noted like <paramref name="PrintedLater"/>.</param>
+/// <param name="UnclearAt">The same for a print that nobody saw to its end.</param>
+internal sealed record InkReading(DateTimeOffset Since, DateTimeOffset Until, DateTimeOffset? OnSince, DateTimeOffset? PrintedAt, long Pages, IReadOnlyList<CartridgeDrops> Drops, DateTimeOffset? PrintedLater = null, DateTimeOffset? InterruptedAt = null, DateTimeOffset? UnclearAt = null)
 {
     public DateTimeOffset? LastPrintedAt => PrintedLater ?? PrintedAt;
 

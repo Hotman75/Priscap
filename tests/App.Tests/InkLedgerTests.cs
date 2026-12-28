@@ -44,6 +44,99 @@ public sealed class InkLedgerTests : IDisposable
     }
 
     [Fact]
+    public void An_interrupted_print_is_kept_from_one_start_to_the_next_and_does_not_mark_the_following_one()
+    {
+        var ledger = Open();
+        ledger.NotePrint(_printer, _clock.Now);
+        ledger.Note(_printer, Reading(10, 5) with { PrintedAt = _clock.Now });
+        ledger.NotePrint(_printer, _clock.Now += TimeSpan.FromMinutes(1), PrintEnding.Interrupted);
+        ledger = Open();
+        _clock.Now += TimeSpan.FromSeconds(5);
+        ledger.Note(_printer, Reading(11, 905));
+        Assert.Equal(InkCause.Interrupted, Assert.Single(ledger.SpendingOf(_printer)).Cause);
+
+        ledger.Note(_printer, Reading(11, 905) with { Until = _clock.Now += TimeSpan.FromHours(2) });
+        ledger.NotePrint(_printer, _clock.Now += TimeSpan.FromMinutes(1));
+        ledger.Note(_printer, Reading(12, 1000));
+        Assert.Equal([InkCause.Interrupted, InkCause.Print], ledger.SpendingOf(_printer).Select(s => s.Cause));
+    }
+
+    [Theory]
+    [InlineData(10, 5)]
+    [InlineData(10, 400)]
+    public void A_page_counted_late_still_belongs_to_the_interrupted_print(long pagesFirst, long upkeepFirst)
+    {
+        var ledger = Open();
+        ledger.NotePrint(_printer, _clock.Now);
+        ledger.Note(_printer, Reading(10, 5) with { PrintedAt = _clock.Now });
+        ledger.NotePrint(_printer, _clock.Now += TimeSpan.FromMinutes(1), PrintEnding.Interrupted);
+        _clock.Now += TimeSpan.FromSeconds(5);
+        ledger.Note(_printer, Reading(pagesFirst, upkeepFirst));
+        _clock.Now += TimeSpan.FromMinutes(1);
+        ledger.Note(_printer, Reading(11, 905));
+        var spent = ledger.SpendingOf(_printer);
+        Assert.Equal(900, spent.Sum(s => s.Upkeep));
+        Assert.All(spent, s => Assert.Equal(InkCause.Interrupted, s.Cause));
+    }
+
+    [Fact]
+    public void An_interrupted_print_and_the_next_one_are_not_told_apart_without_a_reading_between()
+    {
+        var ledger = Open();
+        ledger.Note(_printer, Reading(10, 5) with { PrintedAt = _clock.Now });
+        ledger.NotePrint(_printer, _clock.Now += TimeSpan.FromMinutes(1), PrintEnding.Interrupted);
+        ledger.NotePrint(_printer, _clock.Now += TimeSpan.FromMinutes(1));
+        _clock.Now += TimeSpan.FromMinutes(1);
+        ledger.Note(_printer, Reading(12, 905));
+        Assert.Equal(InkCause.Unseen, Assert.Single(ledger.SpendingOf(_printer)).Cause);
+    }
+
+    [Fact]
+    public void A_print_that_nobody_saw_to_its_end_explains_nothing()
+    {
+        var ledger = Open();
+        ledger.Note(_printer, Reading(10, 5) with { PrintedAt = _clock.Now });
+        ledger.NotePrint(_printer, _clock.Now += TimeSpan.FromMinutes(1), PrintEnding.Unclear);
+        _clock.Now += TimeSpan.FromMinutes(1);
+        ledger.Note(_printer, Reading(11, 905));
+        Assert.Equal(InkCause.Unseen, Assert.Single(ledger.SpendingOf(_printer)).Cause);
+    }
+
+    [Theory]
+    [InlineData(2, InkCause.Unseen)]
+    [InlineData(30, InkCause.Print)]
+    public void A_print_soon_after_an_interrupted_one_may_be_mixed_with_what_followed_it(int minutes, InkCause expected)
+    {
+        var ledger = Open();
+        ledger.Note(_printer, Reading(10, 5) with { PrintedAt = _clock.Now });
+        ledger.NotePrint(_printer, _clock.Now += TimeSpan.FromMinutes(1), PrintEnding.Interrupted);
+        ledger.Note(_printer, Reading(10, 5));
+        _clock.Now += TimeSpan.FromMinutes(minutes);
+        ledger.Note(_printer, Reading(10, 5));
+        ledger.NotePrint(_printer, _clock.Now += TimeSpan.FromMinutes(1), PrintEnding.Regular);
+        _clock.Now += TimeSpan.FromMinutes(1);
+        ledger.Note(_printer, Reading(12, 905));
+        Assert.Equal(expected, Assert.Single(ledger.SpendingOf(_printer)).Cause);
+    }
+
+    [Theory]
+    [InlineData(5)]
+    [InlineData(400)]
+    public void After_a_rest_a_page_counted_late_is_not_told_apart_either(long upkeepFirst)
+    {
+        var ledger = Open();
+        ledger.Note(_printer, Reading(10, 5) with { PrintedAt = _clock.Now });
+        _clock.Now += TimeSpan.FromDays(2);
+        ledger.Note(_printer, Reading(10, 5));
+        ledger.NotePrint(_printer, _clock.Now += TimeSpan.FromMinutes(1), PrintEnding.Interrupted);
+        _clock.Now += TimeSpan.FromSeconds(5);
+        ledger.Note(_printer, Reading(10, upkeepFirst));
+        _clock.Now += TimeSpan.FromMinutes(5);
+        ledger.Note(_printer, Reading(11, 905));
+        Assert.All(ledger.SpendingOf(_printer), s => Assert.Equal(InkCause.Unseen, s.Cause));
+    }
+
+    [Fact]
     public void A_reading_that_comes_late_is_not_counted_twice()
     {
         var ledger = Open();

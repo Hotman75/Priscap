@@ -42,7 +42,7 @@ public sealed class InkLedger
             var last = known.LastOrDefault();
             if (last is not null && (reading.Until - last.Until).Duration() < Crossing && reading.IsBehind(last)) return;
             // Known from an earlier start of the application.
-            reading = reading with { PrintedAt = Latest(reading.PrintedAt, last?.LastPrintedAt) };
+            reading = reading with { PrintedAt = Latest(reading.PrintedAt, last?.LastPrintedAt), InterruptedAt = last?.InterruptedAt, UnclearAt = last?.UnclearAt };
             if (last?.HasSameCounters(reading) == true)
             {
                 // Why these counters moved was told by the first reading: only what may explain the next move is updated.
@@ -60,14 +60,20 @@ public sealed class InkLedger
     }
 
     /// <summary>Written at once: the application may be closed before the counters are read again.</summary>
-    internal void NotePrint(Guid printer, DateTimeOffset at)
+    /// <param name="ending">Null when it only begins.</param>
+    internal void NotePrint(Guid printer, DateTimeOffset at, PrintEnding? ending = null)
     {
         lock (_gate)
         {
             RetryReading();
             // Without a reading before it, nothing will be computed from this print.
             if (!_readings.TryGetValue(printer, out var known) || known.LastOrDefault() is not { } last) return;
-            known[^1] = last with { PrintedLater = Latest(last.LastPrintedAt, at) };
+            known[^1] = last with
+            {
+                PrintedLater = Latest(last.LastPrintedAt, at),
+                InterruptedAt = ending == PrintEnding.Interrupted ? at : last.InterruptedAt,
+                UnclearAt = ending == PrintEnding.Unclear ? at : last.UnclearAt,
+            };
             Save();
         }
     }

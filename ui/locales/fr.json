@@ -127,6 +127,7 @@
   "ink.cause.unseen": "Non identifié",
   "ink.cause.print": "Impressions",
   "ink.cause.printAfterRest": "Après une pause",
+  "ink.cause.interrupted": "Impressions interrompues",
   "ink.cause.turnedOn": "Allumage",
   "ink.cause.alone": "D’elle-même",
   "ink.cause.lowInk": "Cartouche presque vide",
