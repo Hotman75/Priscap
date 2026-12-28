@@ -3,6 +3,7 @@ using PrinterApp.Bridge.Content;
 using PrinterApp.Bridge.Contract;
 using PrinterApp.Bridge.Messaging;
 using PrinterApp.Devices.Registry;
+using PrinterApp.Devices.Usage;
 using PrinterApp.Storage.Files;
 
 namespace PrinterApp.App.Printers;
@@ -27,6 +28,7 @@ public sealed class PrintersService : IDisposable
     private readonly PrinterExaminer _examiner;
     private readonly PrinterAdder _adder;
     private readonly ExaminationPlan _plan = new(TimeProvider.System);
+    private readonly PrintingPauses _pauses;
 
     public PrinterSearch Search { get; }
 
@@ -36,12 +38,15 @@ public sealed class PrintersService : IDisposable
     /// <summary>The printer had moved to another address.</summary>
     public event Action<Guid>? FoundAgain;
 
-    public PrintersService(DataFolder folder, ContentStore content, DeviceNetwork network, Action<Exception> report)
+    public PrintersService(DataFolder folder, ContentStore content, DeviceNetwork network, Action<Exception> report, TimeProvider? clock = null)
     {
         _report = report;
         _registry = new(folder, report);
         _pictures = new(folder, content, report);
         _selected = new(folder, report);
+        _pauses = new(folder, clock ?? TimeProvider.System, report);
+        // Printers that could not be read are not printers that were removed.
+        if (!_registry.IsUnread) _pauses.KeepOnly(_registry.Printers.Select(p => p.Id));
         var finder = network.Finder(report);
         _monitor = new(_registry, finder, report, _lifetime.Token);
         _examiner = new(_registry, _pictures);
@@ -75,10 +80,16 @@ public sealed class PrintersService : IDisposable
     {
         var printer = Get(id);
         await _monitor.RefreshAsync(printer.Id).WaitAsync(cancellationToken);
-        if (_monitor.HealthOf(printer.Id).State == HealthState.Unreachable) _plan.Forget(printer.Id);
+        if (_monitor.HealthOf(printer.Id).State == HealthState.Unreachable)
+        {
+            _plan.Forget(printer.Id);
+            return;
+        }
         // It was off when it was added.
-        else if (_registry.Find(printer.Id) is { Capabilities.All.Count: 0 } && _plan.TryBegin(printer.Id))
+        if (_registry.Find(printer.Id) is { Capabilities.All.Count: 0 } && _plan.TryBegin(printer.Id))
             InBackground(() => ExamineAsync(printer.Id, _lifetime.Token));
+        NoteInk(printer.Id);
+        if (_registry.Find(printer.Id) is { HasInk: true } && _pauses.TryBegin(printer.Id)) InBackground(() => CountAsync(printer.Id));
     }
 
     public async Task ExamineAsync(string id, CancellationToken cancellationToken)
@@ -98,6 +109,20 @@ public sealed class PrintersService : IDisposable
         if (!await PrinterIdentifier.RunAsync(there, cancellationToken)) throw new BridgeException(BridgeErrorCodes.CannotIdentify);
     }
 
+    /// <summary>Where the ink of the printer went, as far as it tells.</summary>
+    public async Task<InkUse> ReadInkUseAsync(string id, CancellationToken cancellationToken)
+    {
+        var usage = await UsageOf(await RecognizeAsync(id, cancellationToken), cancellationToken);
+        if (!usage.HasAnswered) throw new BridgeException(BridgeErrorCodes.NoAnswer);
+        return new([.. usage.Upkeep.Select(u => new CartridgeUse(u.Colors, u.Percent))]);
+    }
+
+    public void MarkPauseRead(string id)
+    {
+        _pauses.MarkRead(Get(id).Id);
+        Publish();
+    }
+
     public void Rename(string id, string name)
     {
         var printer = Get(id);
@@ -112,6 +137,7 @@ public sealed class PrintersService : IDisposable
         Saving(() => _registry.Remove(printer.Id));
         _monitor.Forget(printer.Id);
         _plan.Forget(printer.Id);
+        _pauses.Forget(printer.Id);
         _pictures.Forget(printer.Id);
         Search.Announce();
     }
@@ -140,6 +166,7 @@ public sealed class PrintersService : IDisposable
         InBackground(async () =>
         {
             await _monitor.RefreshAsync(id);
+            NoteInk(id);
             await ExamineAsync(id, _lifetime.Token);
         });
         return id.ToString();
@@ -159,9 +186,46 @@ public sealed class PrintersService : IDisposable
         }
     }
 
+    private async Task CountAsync(Guid id)
+    {
+        PageCount? pages = null;
+        try
+        {
+            if (await _monitor.RecognizeAsync(id, _lifetime.Token) is not { } printer) return;
+            pages = (await UsageOf(printer, _lifetime.Token)).Pages;
+            // Removed meanwhile: nothing of it is kept.
+            if (pages is not null && _registry.Find(id) is not null && _pauses.Note(id, pages)) Publish();
+        }
+        finally
+        {
+            _pauses.End(id, hasSucceeded: pages is not null);
+        }
+    }
+
+    private static Task<PrinterUsage> UsageOf(RegisteredPrinter printer, CancellationToken cancellationToken) =>
+        printer.Hosts.FirstOrDefault() is { } host
+            ? new PrinterUsageReader(host, printer.Identity.Model, printer.Services).ReadAsync(cancellationToken)
+            : Task.FromResult(PrinterUsage.Unknown);
+
+    /// <summary>Remembered, for the times when the printer is off.</summary>
+    private void NoteInk(Guid id)
+    {
+        var kinds = _monitor.HealthOf(id).Supplies.Select(s => s.Kind).ToHashSet();
+        if (!kinds.Contains(PrinterSupplyKind.Ink) && !kinds.Contains(PrinterSupplyKind.Toner)) return;
+        try
+        {
+            _registry.SetHasInk(id, kinds.Contains(PrinterSupplyKind.Ink));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _report(ex);
+        }
+    }
+
     private PrinterCard CardOf(RegisteredPrinter printer) => new(
         printer.Id.ToString(), printer.Name, printer.Identity.Model, printer.Hosts.FirstOrDefault(),
-        PrinterAbilities.Of(printer.Services, printer.Capabilities), _pictures.AddressOf(printer.Id), _monitor.HealthOf(printer.Id));
+        PrinterAbilities.Of(printer.Services, printer.Capabilities), _pictures.AddressOf(printer.Id), _monitor.HealthOf(printer.Id),
+        printer.HasInk, printer.HasInk == true ? _pauses.Of(printer.Id) : null);
 
     internal RegisteredPrinter Find(string id) => Get(id);
 

@@ -13,6 +13,11 @@ export interface AppSettings {
   readonly inkSaving: InkSavingChoice;
 }
 
+export interface CartridgeUse {
+  readonly colors: readonly (string)[];
+  readonly upkeepPercent: number;
+}
+
 export type ColorChoice = 'color' | 'blackAndWhite' | 'blackInkOnly' | 'colorInksOnly';
 
 export interface ColorOffer {
@@ -82,6 +87,10 @@ export type HealthSeverity = 'information' | 'attention' | 'blocking';
 export type HealthState = 'checking' | 'ready' | 'busy' | 'stopped' | 'unreachable' | 'unknown';
 
 export type InkSavingChoice = 'none' | 'balanced' | 'strong';
+
+export interface InkUse {
+  readonly cartridges: readonly (CartridgeUse)[];
+}
 
 export interface InterfaceFailure {
   readonly details: string;
@@ -241,6 +250,8 @@ export interface PrinterCard {
   readonly abilities: readonly (PrinterAbility)[];
   readonly pictureUrl: string | null;
   readonly health: PrinterHealth;
+  readonly hasInk: boolean | null;
+  readonly pause: PrinterPause | null;
 }
 
 export interface PrinterHealth {
@@ -254,6 +265,11 @@ export interface PrinterHealth {
 export interface PrinterList {
   readonly printers: readonly (PrinterCard)[];
   readonly selectedId: string | null;
+}
+
+export interface PrinterPause {
+  readonly days: number;
+  readonly isRead: boolean;
 }
 
 export interface PrinterReference {
@@ -441,6 +457,8 @@ export interface Commands {
   'printers.remove': { request: PrinterReference; response: Record<string, never> };
   'printers.addFound': { request: PrinterReference; response: PrinterReference };
   'printers.addAt': { request: TypedAddress; response: PrinterReference };
+  'printers.inkUse': { request: PrinterReference; response: InkUse };
+  'printers.markPauseRead': { request: PrinterReference; response: Record<string, never> };
   'search.start': { request: SearchRequest; response: Record<string, never> };
   'search.stop': { request: Record<string, never>; response: Record<string, never> };
   'search.read': { request: Record<string, never>; response: SearchProgress };

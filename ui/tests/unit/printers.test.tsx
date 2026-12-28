@@ -9,7 +9,7 @@ afterEach(() => (cleanup(), vi.useRealTimers(), vi.restoreAllMocks()));
 
 const list = (state: HealthState, selectedId = 'one', ...kinds: HealthCauseKind[]): PrinterList => ({
   printers: ['one', 'two'].map((id) => ({
-    id, name: id, model: null, address: null, abilities: [], pictureUrl: null, 
+    id, name: id, model: null, address: null, abilities: [], pictureUrl: null, hasInk: null, pause: null, 
     health: { state, causes: kinds.map((kind) => ({ kind, severity: 'information', isCertain: true, subjects: [] })), trays: [], supplies: [], acceptsJobs: true },
   })),
   selectedId,

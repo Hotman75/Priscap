@@ -21,6 +21,9 @@ public sealed class PrinterRegistry
 
     public IReadOnlyList<RegisteredPrinter> Printers { get; private set; }
 
+    /// <summary>True when there are kept printers that could not be read: <see cref="Printers"/> does not have them yet.</summary>
+    public bool IsUnread => _file.IsUnread;
+
     public event Action<IReadOnlyList<RegisteredPrinter>>? Changed;
 
     /// <param name="report">Told why the file could not be read.</param>
@@ -57,6 +60,11 @@ public sealed class PrinterRegistry
     }
 
     public void SetCapabilities(Guid id, Func<CapabilitySet, CapabilitySet> change) => Change(id, p => p with { Capabilities = change(p.Capabilities) });
+
+    public void SetHasInk(Guid id, bool hasInk)
+    {
+        if (Find(id) is { } printer && printer.HasInk != hasInk) Change(id, p => p with { HasInk = hasInk });
+    }
 
     public void Remove(Guid id)
     {

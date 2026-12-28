@@ -15,7 +15,7 @@ internal sealed record PrinterFile(IReadOnlyList<PrinterFile.Printer?>? Printers
     internal sealed record Printer(
         Guid Id, string? Name, string? Model, Guid? Uuid, string? SerialNumber, string? MacAddress, string? HostName,
         IReadOnlyList<string>? Addresses, IReadOnlyList<Service?>? Services, DateTimeOffset AddedAt, DateTimeOffset SeenAt,
-        IReadOnlyList<Claim?>? Capabilities)
+        IReadOnlyList<Claim?>? Capabilities, bool? HasInk = null)
     {
         /// <summary>Leaves out the private data.</summary>
         public override string ToString() => $"{nameof(Printer)} {Model}";
@@ -34,7 +34,8 @@ internal sealed record PrinterFile(IReadOnlyList<PrinterFile.Printer?>? Printers
         [.. p.Addresses.Select(a => a.ToString())],
         [.. p.Services.Select(s => new Service(s.Type.ToString(), s.Port, s.Path))],
         p.AddedAt, p.SeenAt,
-        [.. p.Capabilities.All.Select(c => new Claim(c.Id, c.Values, c.Source.ToString(), c.Evidence.ToString(), c.SeenAt, c.Firmware))]);
+        [.. p.Capabilities.All.Select(c => new Claim(c.Id, c.Values, c.Source.ToString(), c.Evidence.ToString(), c.SeenAt, c.Firmware))],
+        p.HasInk);
 
     private static RegisteredPrinter Read(Printer p) =>
         new(p.Id, p.Name ?? "", new(p.Model, p.Uuid, p.SerialNumber, PhysicalAddress.TryParse(p.MacAddress, out var mac) && mac.GetAddressBytes().Length > 0 ? mac : null), p.AddedAt)
@@ -43,6 +44,7 @@ internal sealed record PrinterFile(IReadOnlyList<PrinterFile.Printer?>? Printers
             Addresses = [.. (p.Addresses ?? []).Select(a => IPAddress.TryParse(a, out var address) ? address : null).OfType<IPAddress>()],
             Services = [.. (p.Services ?? []).OfType<Service>().Select(Read).OfType<DiscoveredService>()],
             SeenAt = p.SeenAt,
+            HasInk = p.HasInk,
             Capabilities = new((p.Capabilities ?? []).OfType<Claim>().Select(Read).OfType<Capability>()),
         };
 

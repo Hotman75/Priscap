@@ -24,6 +24,8 @@ const officeJet: PrinterCard = {
   abilities: ['print', 'color', 'twoSided', 'borderless', 'scan', 'feeder', 'identify'],
   pictureUrl: null,
   health: health('ready'),
+  hasInk: true,
+  pause: null,
 };
 
 const laser: PrinterCard = {
@@ -34,6 +36,8 @@ const laser: PrinterCard = {
   abilities: ['print', 'twoSided'],
   pictureUrl: null,
   health: { state: 'busy', causes: [], trays: [], supplies: [{ name: 'Toner', kind: 'toner', colors: ['#000000'], percent: null, state: 'good' }], acceptsJobs: true },
+  hasInk: false,
+  pause: null,
 };
 
 const one = (value: PrinterHealth): PrinterCard[] => [{ ...officeJet, health: value }];
@@ -45,11 +49,14 @@ const scenarios: Readonly<Record<string, () => PrinterCard[]>> = {
   ready: () => one(health('ready')),
   several: () => [officeJet, laser],
   moved: () => one(health('ready')),
-  unreachable: () => one(health('unreachable')),
+  unreachable: () => one({ ...health('unreachable'), trays: [], supplies: [] }),
   inkLow: () => one(health('ready', [{ kind: 'supplyLow', severity: 'attention', isCertain: true, subjects: [1] }], ink(10, 90))),
   refusing: () => one({ ...health('ready'), acceptsJobs: false }),
   photoTrayEmpty: () => one(health('ready', [{ kind: 'paperEmpty', severity: 'information', isCertain: true, subjects: [1] }])),
   paperEmpty: () => one(health('stopped', [{ kind: 'paperEmpty', severity: 'blocking', isCertain: true, subjects: [0] }])),
+  longPause: () => [{ ...officeJet, pause: { days: 47, isRead: false } }],
+  levelsUnknown: () => [{ ...officeJet, health: health('ready', [], []), hasInk: null }],
+  countersSilent: () => one(health('ready')),
   fourInks: () => [
     {
       ...laser,
@@ -93,6 +100,11 @@ export function fakePrinters(scenario: string | null, send: Send): PrinterHandle
     'printers.identify': () => ({}),
     'printers.rename': ({ id, name }) => update(id, { name }),
     'printers.remove': ({ id }) => change(printers.filter((printer) => printer.id !== id)),
+    'printers.markPauseRead': ({ id }) => update(id, { pause: null }),
+    'printers.inkUse': ({ id }) => {
+      if (scenario === 'countersSilent') throw new BridgeError('error.noAnswer');
+      return { cartridges: id === officeJet.id ? [{ colors: ['#00FFFF', '#FF00FF', '#FFFF00'], upkeepPercent: 52 }, { colors: ['#000000'], upkeepPercent: 35 }] : [] };
+    },
     'printers.addFound': ({ id }) => add(network.find((printer) => printer.id === id)!),
     'printers.addAt': ({ address }) => {
       if (!/^[\d.]+$/.test(address)) throw new BridgeError('error.addressInvalid');

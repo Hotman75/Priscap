@@ -1,0 +1,61 @@
+.maintenance-levels {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.maintenance-levels > .supplies {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.ink-upkeep,
+.ink-advice {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ink-upkeep {
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.ink-upkeep > li {
+  display: grid;
+  grid-template-columns: minmax(80px, auto) 1fr 4ch;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.ink-upkeep b {
+  text-align: right;
+}
+
+.ink-upkeep-bar {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--line);
+}
+
+.ink-upkeep-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--text-muted);
+  forced-color-adjust: none;
+}
+
+.ink-advice > li {
+  display: grid;
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--line);
+}
+
+.ink-advice > li:first-child {
+  border-top: 0;
+}
+
+.ink-advice span {
+  color: var(--text-muted);
+}

@@ -15,7 +15,7 @@ const supplies: PrinterHealth['supplies'] = [
 ];
 const cause = (part: Partial<HealthCause>): HealthCause => ({ kind: 'paperEmpty', severity: 'blocking', isCertain: true, subjects: [], ...part });
 const health = (state: PrinterHealth['state'], ...causes: HealthCause[]): PrinterHealth => ({ state, causes, trays, supplies, acceptsJobs: true });
-const printer = (value: PrinterHealth): PrinterCard => ({ id: '1', name: 'X', model: null, address: null, abilities: [], pictureUrl: null, health: value });
+const printer = (value: PrinterHealth): PrinterCard => ({ id: '1', name: 'X', model: null, address: null, abilities: [], pictureUrl: null, hasInk: null, pause: null, health: value });
 
 test('a cause that stops the printer is the title', () => {
   const stopped = health('stopped', cause({ kind: 'paperJam' }));

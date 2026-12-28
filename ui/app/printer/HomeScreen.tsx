@@ -45,6 +45,11 @@ export function HomeScreen({ printer, onNavigate, onOpen }: Props) {
           {cause.severity !== 'blocking' && <Button onClick={() => markRead(cause)}>{t('common.gotIt')}</Button>}
         </Message>
       ))}
+      {printer.pause && !printer.pause.isRead && (
+        <Message isBanner tone="info" title={t('printer.pauseTitle', { days: `${printer.pause.days}` })} text={t('printer.pause.do')}>
+          <Button onClick={() => checking.run(() => bridge.call('printers.markPauseRead', { id: printer.id }))}>{t('common.gotIt')}</Button>
+        </Message>
+      )}
       <div className="home">
         <section className="home-printer">
           <PrinterPicture url={printer.pictureUrl} />

@@ -17,6 +17,10 @@ public static class BridgeContract
     public static readonly Command<PrinterReference, Nothing> IdentifyPrinter = new("printers.identify");
     public static readonly Command<PrinterRenaming, Nothing> RenamePrinter = new("printers.rename");
     public static readonly Command<PrinterReference, Nothing> RemovePrinter = new("printers.remove");
+    /// <summary>Asks the printer how much of its ink went to cleaning.</summary>
+    public static readonly Command<PrinterReference, InkUse> ReadInkUse = new("printers.inkUse");
+    /// <summary>The user knows that the printer has not printed for long.</summary>
+    public static readonly Command<PrinterReference, Nothing> MarkPauseRead = new("printers.markPauseRead");
     public static readonly Command<PrinterReference, PrinterReference> AddFoundPrinter = new("printers.addFound");
     public static readonly Command<TypedAddress, PrinterReference> AddPrinterAt = new("printers.addAt");
     public static readonly Command<SearchRequest, Nothing> StartSearch = new("search.start");
@@ -85,6 +89,7 @@ public static class BridgeContract
     [
         AppInfo, ReportFailure, ReadSettings, SaveSettings,
         ReadPrinters, SelectPrinter, RefreshPrinter, ExaminePrinter, IdentifyPrinter, RenamePrinter, RemovePrinter, AddFoundPrinter, AddPrinterAt,
+        ReadInkUse, MarkPauseRead,
         StartSearch, StopSearch, ReadSearch,
         ChooseDocument, OpenDropped, UnlockDocument, CloseDocument,
         ReadPrintOffer, PreviewPrint, StartPrint, CancelPrint, ReadPrint, DismissPrint,

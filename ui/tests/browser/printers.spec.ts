@@ -21,6 +21,7 @@ const states = {
   unreachable: 'Your HP Officejet 5740 is not responding.',
   fourInks: 'Your Brother HL-L2350DW is ready.',
   moved: 'Your HP Officejet 5740 is ready.',
+  longPause: 'Your HP Officejet 5740 is ready.',
 };
 
 for (const [scenario, expected] of Object.entries(states)) {
@@ -37,6 +38,42 @@ for (const [scenario, expected] of Object.entries(states)) {
     });
   }
 }
+
+const upkeep = {
+  ready: 'Share of all the ink drops counted by the printer itself.',
+  levelsUnknown: 'This printer does not give its levels.',
+  countersSilent: 'The printer did not answer.',
+  fourInks: 'Toner does not dry',
+  unreachable: 'Your HP Officejet 5740 is not responding.',
+};
+
+for (const [locale, name] of [['en-US', 'Ink and maintenance'], ['fr-FR', 'Encre et entretien']] as const) {
+  test.describe(name, () => {
+    test.use({ locale, colorScheme: locale === 'en-US' ? 'light' : 'dark' });
+    for (const [scenario, expected] of Object.entries(upkeep)) {
+      test(scenario, async ({ page }) => {
+        await page.goto(`/?printers=${scenario}`);
+        await button(page, name).click();
+        await expect(title(page)).toHaveText(name);
+        if (locale === 'en-US') await expect(page.locator('main')).toContainText(expected);
+        // Only ink dries.
+        await expect(page.locator('.ink-advice')).toHaveCount(['ready', 'countersSilent', 'unreachable'].includes(scenario) ? 1 : 0);
+        await expectNothingCut(page);
+        await expectAccessible(page);
+        await capture(page, `maintenance-${scenario}-${locale}`);
+      });
+    }
+  });
+}
+
+test('a long pause is told once', async ({ page }) => {
+  await page.goto('/?printers=longPause');
+  const note = page.getByText('This printer has not printed for at least 47 days.');
+  await expect(note).toBeVisible();
+  await button(page, 'Got it').click();
+  await expect(note).toBeHidden();
+  await expect(page.locator('main')).toBeFocused();
+});
 
 test('a note can be put away', async ({ page }) => {
   await page.goto('/?printers=photoTrayEmpty');

@@ -1,9 +1,11 @@
 using System.Net;
 using System.Runtime.CompilerServices;
 using PrinterApp.App.Printers;
+using PrinterApp.App.Tests.Tools;
 using PrinterApp.Bridge.Content;
 using PrinterApp.Bridge.Contract;
 using PrinterApp.Bridge.Messaging;
+using PrinterApp.Devices.Registry;
 using PrinterApp.Devices.Tests.Tools;
 using PrinterApp.Discovery;
 using PrinterApp.Discovery.Probing;
@@ -208,12 +210,60 @@ public sealed class PrintersServiceTests : SimulatorTest
         Assert.Equal(BridgeErrorCodes.CannotIdentify, (await Assert.ThrowsAsync<BridgeException>(() => service.IdentifyAsync(scanner, Cancel))).Code);
     }
 
+    [Fact]
+    public async Task A_long_pause_is_told_and_the_ink_is_remembered_when_the_printer_is_off()
+    {
+        var clock = new SetClock();
+        var service = Open(clock);
+        var id = await service.AddAtAsync(AddressOf("hp"), Cancel);
+        await service.RefreshAsync(id, Cancel);
+        await UntilAsync(() => File.Exists(_folder["printing-pauses.json"]));
+        Assert.Null(service.Current.Printers.Single().Pause);
+        await service.ReadInkUseAsync(id, Cancel);
+
+        clock.Now += TimeSpan.FromDays(31);
+        // The end of the first reading comes a moment after its file.
+        await UntilAsync(() =>
+        {
+            // Past the wait between two readings.
+            clock.Now += TimeSpan.FromHours(1);
+            service.RefreshAsync(id, Cancel).Wait(Cancel);
+            return service.Current.Printers.Single().Pause is not null;
+        });
+        Assert.False(service.Current.Printers.Single().Pause?.IsRead);
+        Assert.InRange(service.Current.Printers.Single().Pause!.Days, 31, 40);
+        service.MarkPauseRead(id);
+        Assert.True(service.Current.Printers.Single().Pause?.IsRead);
+        service.Dispose();
+
+        await Simulator.Devices.Single(d => d.Name == "hp").ChangeAsync(Scenario.Offline);
+        var next = Open(clock);
+        await next.RefreshAsync(id, Cancel);
+        var card = next.Current.Printers.Single();
+        Assert.Equal((HealthState.Unreachable, true, null), (card.Health.State, card.HasInk, card.Pause));
+        Assert.Equal(BridgeErrorCodes.NoAnswer, (await Assert.ThrowsAsync<BridgeException>(() => next.ReadInkUseAsync(id, Cancel))).Code);
+    }
+
+    [Fact]
+    public async Task Printers_that_cannot_be_read_do_not_lose_their_pauses()
+    {
+        var clock = new SetClock();
+        var service = Open(clock);
+        var id = await service.AddAtAsync(AddressOf("hp"), Cancel);
+        await service.RefreshAsync(id, Cancel);
+        await UntilAsync(() => File.Exists(_folder["printing-pauses.json"]));
+        service.Dispose();
+
+        using (File.Open(_folder[PrinterRegistry.FileName], FileMode.Open, FileAccess.ReadWrite, FileShare.None)) Open(clock).Dispose();
+        Assert.Contains(id.ToString(), File.ReadAllText(_folder["printing-pauses.json"]));
+    }
+
     private string AddressOf(string name) => $"127.0.0.1:{Simulator.Devices.Single(d => d.Name == name).Port}";
 
-    private PrintersService Open()
+    private PrintersService Open(TimeProvider? clock = null)
     {
         var network = new DeviceNetwork(address => _probe(address), () => _announced, () => []);
-        var service = new PrintersService(new DataFolder(_folder.Root), _content, network, _ => { });
+        var service = new PrintersService(new DataFolder(_folder.Root), _content, network, _ => { }, clock);
         _open.Add(service);
         return service;
     }

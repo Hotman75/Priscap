@@ -19,6 +19,9 @@ public sealed record RegisteredPrinter(Guid Id, string Name, DeviceIdentity Iden
 
     public CapabilitySet Capabilities { get; init; } = CapabilitySet.Empty;
 
+    /// <summary>Whether it prints with ink rather than toner. Null until it tells.</summary>
+    public bool? HasInk { get; init; }
+
     /// <summary>Where to look first, the most reliable first. IPv6 addresses are in brackets.</summary>
     public IEnumerable<string> Hosts =>
         Addresses.OrderBy(a => a.AddressFamily == AddressFamily.InterNetwork ? 0 : 1).Select(UrlHost).Concat(HostName is null ? [] : [HostName]);
