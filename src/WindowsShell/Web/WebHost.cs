@@ -26,6 +26,8 @@ internal static class WebHost
         new CrashRecovery(view, host.Journal, stopped).Attach();
         new ResourceServer(web, environment, host.Content, host.Journal).Attach();
         host.Connect(new WebViewTransport(view));
+        web.ContentLoading += (_, _) => host.InterfaceRestarted();
+        KeyboardZoom.Attach(view);
         web.Navigate(Origin + "/index.html");
     }
 

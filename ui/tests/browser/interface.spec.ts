@@ -11,6 +11,12 @@ async function expectNothingCut(page: Page) {
   expect(cut).toEqual([]);
 }
 
+/** Measured once the colours have settled: halfway through a transition, none is the right one. */
+async function expectAccessible(page: Page): Promise<void> {
+  await page.evaluate(() => Promise.allSettled(document.getAnimations().map((animation) => animation.finished)));
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+}
+
 for (const colorScheme of ['light', 'dark'] as const) {
   for (const language of ['en', 'fr'] as const) {
     test.describe(`${colorScheme}, ${language}`, () => {
@@ -30,7 +36,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
           await expect(tab).toHaveAttribute('aria-current', 'page');
           await expect(page.getByRole('heading', { level: 1 })).toContainText(name);
           await expectNothingCut(page);
-          expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+          await expectAccessible(page);
         }
         expect(problems).toEqual([]);
       });
@@ -40,7 +46,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await page.locator('.top-bar .icon-button').click();
         await expect(page.getByRole('dialog')).toBeVisible();
         await expectNothingCut(page);
-        expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+        await expectAccessible(page);
       });
     });
   }

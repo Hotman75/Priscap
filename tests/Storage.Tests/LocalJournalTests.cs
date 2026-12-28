@@ -54,6 +54,12 @@ public sealed class LocalJournalTests : IDisposable
     public void Ordinary_text_is_left_alone(string text) => Assert.Equal(text, new PrivacyFilter().Clean(text));
 
     [Theory]
+    [InlineData(@"Access to the path 'D:\Papers\Divorce letter.pdf' is denied.", "Access to the path '<file-1>.pdf' is denied.")]
+    [InlineData(@"Could not find file ""\\nas\home\l'avis 2026.docx"".", @"Could not find file ""<file-1>.docx"".")]
+    public void Names_of_documents_are_hidden(string text, string expected) =>
+        Assert.Equal(expected, new PrivacyFilter().Clean(text));
+
+    [Theory]
     [InlineData("read:2001:db8:0:0:8:800:200c:417a", "read:<ip-1>")]
     [InlineData("address:fe80::1: refused", "address:<ip-1>: refused")]
     [InlineData("http://[fe80::1]:631/ipp", "http://[<ip-1>]:631/ipp")]

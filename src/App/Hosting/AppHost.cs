@@ -51,5 +51,8 @@ public sealed class AppHost : IDisposable
         Journal.Information($"Started, version {product.Version}");
     }
 
+    /// <summary>To call when the interface loads again: its previous commands are abandoned.</summary>
+    public void InterfaceRestarted() => _bridge?.CancelAll();
+
     public void Dispose() => _bridge?.Dispose();
 }

@@ -7,10 +7,14 @@ namespace PrinterApp.Bridge.Messaging;
 /// <summary>Runs the commands received from the interface and sends back answers and events.</summary>
 public sealed class BridgeDispatcher : IDisposable
 {
+    /// <summary>Time left to a command to finish what it writes when the app closes.</summary>
+    private static readonly TimeSpan LastMoment = TimeSpan.FromSeconds(2);
+
     private readonly IBridgeTransport _transport;
     private readonly Action<Exception> _reportUnexpected;
     private readonly Dictionary<string, Func<JsonElement?, CancellationToken, Task<object>>> _handlers = [];
     private readonly ConcurrentDictionary<int, CancellationTokenSource> _running = new();
+    private readonly ConcurrentDictionary<Task, bool> _unfinished = new();
     private bool _started;
 
     /// <param name="reportUnexpected">Receives the failures the interface only sees as "unexpected".</param>
@@ -42,10 +46,18 @@ public sealed class BridgeDispatcher : IDisposable
     public void Publish<TData>(Event<TData> descriptor, TData data) where TData : notnull =>
         Send(new EventMessage(descriptor.Name, data));
 
+    /// <summary>To call when the interface starts again: nobody waits for the previous answers any more.</summary>
+    public void CancelAll()
+    {
+        foreach (var id in _running.Keys) Cancel(id);
+    }
+
     public void Dispose()
     {
         _transport.Received -= OnReceived;
-        foreach (var id in _running.Keys) Cancel(id);
+        CancelAll();
+        // A choice made just before closing is still being written.
+        Task.WhenAll(_unfinished.Keys).Wait(LastMoment);
     }
 
     private void OnReceived(string json)
@@ -76,7 +88,11 @@ public sealed class BridgeDispatcher : IDisposable
             return;
         }
         // Off the caller's thread: a slow command must not freeze the window.
-        _ = Task.Run(() => RunAsync(message, source));
+        var task = new Task<Task>(() => RunAsync(message, source));
+        var whole = task.Unwrap();
+        _unfinished[whole] = true;
+        whole.ContinueWith(done => _unfinished.TryRemove(done, out _), TaskScheduler.Default);
+        task.Start(TaskScheduler.Default);
     }
 
     private async Task RunAsync(IncomingMessage message, CancellationTokenSource source)

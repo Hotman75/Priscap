@@ -28,6 +28,8 @@ public sealed partial class PrivacyFilter
         // Longest first: a value can contain another one.
         foreach (var (value, alias) in _declared.OrderByDescending(a => a.Key.Length))
             text = text.Replace(value, alias, StringComparison.OrdinalIgnoreCase);
+        // First: a file name can hold anything, even what looks like an address.
+        text = QuotedFile().Replace(text, m => $"{m.Groups[1].Value}{AliasOf(m.Groups[2].Value, "file")}{Path.GetExtension(m.Groups[2].Value)}{m.Groups[1].Value}");
         text = MacAddress().Replace(text, m => AliasOf(m.Value, "mac"));
         text = Ipv4Address().Replace(text, m => AliasOf(m.Value, "ip"));
         text = Ipv6Candidate().Replace(text, m => HideIpv6(m.Value));
@@ -51,6 +53,10 @@ public sealed partial class PrivacyFilter
         _recognized.GetOrAdd(value, _ => NewAlias(kind));
 
     private string NewAlias(string kind) => $"<{kind}-{_counters.AddOrUpdate(kind, 1, (_, n) => n + 1)}>";
+
+    /// <summary>Windows errors quote the file they are about: its name can say what a document is.</summary>
+    [GeneratedRegex(@"(['""])((?:[a-z]:[\\/]|\\\\)(?:(?!\1)[^\r\n])+)\1", RegexOptions.IgnoreCase)]
+    private static partial Regex QuotedFile();
 
     [GeneratedRegex(@"\b[0-9a-f]{2}(?:[:-][0-9a-f]{2}){5}\b", RegexOptions.IgnoreCase)]
     private static partial Regex MacAddress();

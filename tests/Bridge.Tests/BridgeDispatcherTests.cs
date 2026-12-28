@@ -61,7 +61,7 @@ public sealed class BridgeDispatcherTests : IDisposable
     [Fact]
     public async Task A_running_command_can_be_cancelled()
     {
-        var started = new TaskCompletionSource();
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         _info = async (_, cancel) =>
         {
             started.SetResult();
@@ -73,6 +73,40 @@ public sealed class BridgeDispatcherTests : IDisposable
         _transport.Receive("""{"kind":"cancel","id":3}""");
         Assert.Equal(BridgeErrorCodes.Canceled, await NextErrorAsync());
         Assert.Empty(_reported);
+    }
+
+    [Fact]
+    public async Task A_new_interface_abandons_the_commands_of_the_previous_one()
+    {
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _info = async (_, cancel) =>
+        {
+            started.SetResult();
+            await Task.Delay(Timeout.Infinite, cancel);
+            throw new InvalidOperationException("Never reached.");
+        };
+        _transport.Receive("""{"kind":"request","id":3,"name":"app.info","data":{}}""");
+        await started.Task;
+        _bridge.CancelAll();
+        Assert.Equal(BridgeErrorCodes.Canceled, await NextErrorAsync());
+    }
+
+    [Fact]
+    public async Task Closing_waits_for_what_is_being_written()
+    {
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var written = false;
+        _info = async (_, _) =>
+        {
+            started.SetResult();
+            await Task.Delay(200, CancellationToken.None);
+            written = true;
+            return new AppInfo("App", "1.0", "https://repo.example", "/content/1");
+        };
+        _transport.Receive("""{"kind":"request","id":4,"name":"app.info","data":{}}""");
+        await started.Task;
+        _bridge.Dispose();
+        Assert.True(written);
     }
 
     [Fact]
