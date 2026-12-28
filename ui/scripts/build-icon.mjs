@@ -1,28 +1,20 @@
-// Builds assets/app.ico from the two drawings: a detailed one, and a simplified one for small sizes.
-import { readFile, writeFile } from 'node:fs/promises';
-import { chromium } from '@playwright/test';
+// Builds assets/app.ico and the images of the Windows package from the two drawings of the logo.
+import { mkdir, writeFile } from 'node:fs/promises';
+import { assets, openDrawing } from './drawing.mjs';
 
-const assets = new URL('../../assets/', import.meta.url);
 const sizes = [16, 20, 24, 32, 40, 48, 64, 128, 256];
-const largestSimplified = 24;
+const packageImages = new URL('../../packaging/msix/images/', import.meta.url);
 
-const browser = await chromium.launch({ channel: 'msedge' });
-const page = await browser.newPage();
-const drawings = {
-  small: (await readFile(new URL('app-small.svg', assets))).toString('base64'),
-  full: (await readFile(new URL('app.svg', assets))).toString('base64'),
-};
+const { draw, close } = await openDrawing();
 const images = [];
-for (const size of sizes) {
-  const drawing = size <= largestSimplified ? drawings.small : drawings.full;
-  await page.setViewportSize({ width: size, height: size });
-  await page.setContent(
-    `<style>body{margin:0}img{display:block;width:${size}px;height:${size}px}</style><img src="data:image/svg+xml;base64,${drawing}">`,
-  );
-  await page.locator('img').evaluate((image) => image.decode());
-  images.push(await page.screenshot({ omitBackground: true }));
-}
-await browser.close();
+for (const size of sizes) images.push(await draw(size));
+
+await mkdir(packageImages, { recursive: true });
+await writeFile(new URL('StoreLogo.png', packageImages), await draw(50));
+await writeFile(new URL('Square44x44Logo.png', packageImages), await draw(44));
+// Windows asks for a margin around the logo of a tile.
+await writeFile(new URL('Square150x150Logo.png', packageImages), await draw(100, 150));
+await close();
 
 // ICO: a header, one 16-byte entry per image, then the PNG files.
 const header = Buffer.alloc(6 + 16 * sizes.length);

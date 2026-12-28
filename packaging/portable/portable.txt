@@ -1,0 +1,2 @@
+Because this file is here, settings and logs are kept in the "data" folder next to the program.
+Delete this file to keep them in your Windows user folder instead.
