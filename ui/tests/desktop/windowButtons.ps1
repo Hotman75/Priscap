@@ -1,6 +1,7 @@
 # Moves the real mouse to a button of the window and clicks, as a person would: messages sent to the window would prove
-# nothing about what is really under the pointer. Prints the state of the window afterwards, or the names of its buttons.
-param([Parameter(Mandatory)][int]$ProcessId, [ValidateSet('minimize', 'maximize', 'close', 'restore', 'names')][string]$Action)
+# nothing about what is really under the pointer. Prints the state of the window afterwards, or the names of its buttons,
+# or what can be seen of them: the color around the sign, and whether there is a sign.
+param([Parameter(Mandatory)][int]$ProcessId, [ValidateSet('minimize', 'maximize', 'close', 'restore', 'names', 'picture')][string]$Action)
 $ErrorActionPreference = 'Stop'
 Add-Type -Namespace Test -Name Native -MemberDefinition @'
 public struct Rect { public int Left, Top, Right, Bottom; }
@@ -23,6 +24,7 @@ public static nint WindowOf(int process)
     return 0;
 }
 [DllImport("user32.dll")] public static extern bool GetClientRect(nint window, out Rect rect);
+[DllImport("user32.dll")] public static extern bool PrintWindow(nint window, nint graphics, uint flags);
 [DllImport("user32.dll")] public static extern bool ClientToScreen(nint window, ref System.Drawing.Point point);
 [DllImport("user32.dll")] public static extern uint GetDpiForWindow(nint window);
 [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
@@ -45,6 +47,30 @@ if ($Action -eq 'names') {
         if ($child.Current.ClassName -match 'Chrome') { continue }
         foreach ($button in $child.FindAll('Children', $isButton)) { $button.Current.Name }
     }
+    return
+}
+
+if ($Action -eq 'picture') {
+    $rect = [Test.Native+Rect]::new()
+    [void][Test.Native]::GetClientRect($window, [ref]$rect)
+    $scale = [Test.Native]::GetDpiForWindow($window) / 96
+    $picture = [System.Drawing.Bitmap]::new($rect.Right, $rect.Bottom)
+    $graphics = [System.Drawing.Graphics]::FromImage($picture)
+    $target = $graphics.GetHdc()
+    # The content of the window alone (1), as the screen shows it (2), even behind another window.
+    $isDone = [Test.Native]::PrintWindow($window, $target, 3)
+    $graphics.ReleaseHdc($target)
+    if (-not $isDone) { throw 'The window gave no picture.' }
+    foreach ($fromRight in 115, 69, 23) {
+        $x = [int]($rect.Right - $fromRight * $scale)
+        $y = [int](31 * $scale)
+        $around = foreach ($side in -20, 20) { foreach ($height in -24, 24) { $picture.GetPixel($x + $side * $scale, $y + $height * $scale).Name.Substring(2) } }
+        $half = [int](7 * $scale)
+        $light = 0
+        foreach ($i in -$half..$half) { foreach ($j in -$half..$half) { if ($picture.GetPixel($x + $i, $y + $j).GetBrightness() -gt 0.3) { $light++ } } }
+        '{0} {1}' -f (($around | Select-Object -Unique) -join ','), ($light -ge 8 ? 'sign' : 'nothing')
+    }
+    $picture.Dispose()
     return
 }
 

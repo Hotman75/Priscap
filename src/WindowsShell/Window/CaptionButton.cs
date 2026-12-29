@@ -31,6 +31,8 @@ internal sealed partial class CaptionButton : Button
         _place = place;
         _text = text;
         SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer, true);
+        // In dark mode, Windows itself paints a button of the standard style, over what is drawn here.
+        FlatStyle = FlatStyle.Flat;
         SetStyle(ControlStyles.Selectable, false);
         TabStop = false;
     }
