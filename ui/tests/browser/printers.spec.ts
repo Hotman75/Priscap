@@ -16,6 +16,7 @@ const states = {
   ready: 'Your HP Officejet 5740 is ready.',
   inkLow: 'Your HP Officejet 5740 is ready.',
   inkToConfirm: 'The printer is waiting for your OK. Cartridge almost empty: color.',
+  inkToContinue: 'The printer is waiting for your OK. Cartridge almost empty: color.',
   refusing: 'Your HP Officejet 5740 is refusing documents.',
   photoTrayEmpty: 'Your HP Officejet 5740 is ready.',
   paperEmpty: 'It can’t find any paper.',
@@ -39,6 +40,36 @@ for (const [scenario, expected] of Object.entries(states)) {
     });
   }
 }
+
+test('a printer that waits for a yes goes on from here, and says so', async ({ page }) => {
+  await page.goto('/?printers=inkToContinue');
+  await expect(button(page, 'Check again')).toHaveCount(0);
+  await button(page, 'Continue').click();
+  await expect(title(page)).toHaveText('Your HP Officejet 5740 is ready.');
+  await expect(page.getByText('It’s going again.')).toBeVisible();
+  await expectAccessible(page);
+  await button(page, 'Got it').first().click();
+  await expect(page.getByText('It’s going again.')).toHaveCount(0);
+});
+
+test('a yes that was not enough is told, with what to do', async ({ page }) => {
+  await page.clock.install();
+  await page.goto('/?printers=inkStuck');
+  await button(page, 'Continue').click();
+  await expect(page.getByText('Confirm on the printer’s own screen.')).toBeVisible();
+  await expect(page.getByText('It’s going again.')).toHaveCount(0);
+  await expect(button(page, 'Continue')).toBeEnabled();
+  // Confirmed on the printer itself: what failed is forgotten.
+  await page.clock.runFor(5000);
+  await expect(title(page)).toHaveText('Your HP Officejet 5740 is ready.');
+  await expect(page.getByText('Confirm on the printer’s own screen.')).toHaveCount(0);
+});
+
+test('without an offer to go on, there is no such button', async ({ page }) => {
+  await page.goto('/?printers=inkToConfirm');
+  await expect(button(page, 'Check again')).toBeVisible();
+  await expect(button(page, 'Continue')).toHaveCount(0);
+});
 
 const upkeep = {
   ready: 'Share of all the ink drops counted by the printer itself.',

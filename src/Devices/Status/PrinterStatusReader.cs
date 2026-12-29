@@ -14,7 +14,7 @@ namespace PrinterApp.Devices.Status;
 /// <param name="ipp">Null when the device has no such service.</param>
 /// <param name="hp">Asked only when the printer stopped without a clear reason. Null for the other brands.</param>
 public sealed class PrinterStatusReader(
-    Uri? ipp, IPAddress? address, IppClientOptions? options = null, SnmpOptions? snmp = null, TimeProvider? clock = null, HpAlertsReader? hp = null)
+    Uri? ipp, IPAddress? address, IppClientOptions? options = null, SnmpOptions? snmp = null, TimeProvider? clock = null, HpStopReader? hp = null)
 {
     /// <param name="host">A name or an address; an IPv6 address is in brackets.</param>
     public static PrinterStatusReader For(string host, DiscoveredDevice device, ProbeOptions? options = null, SnmpOptions? snmp = null) => new(
@@ -45,7 +45,7 @@ public sealed class PrinterStatusReader(
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         limit.CancelAfter(TotalTimeout);
         var status = await ReadStandardAsync(limit.Token, cancellationToken);
-        return hp is not null && HpStop.IsUnclear(status) ? HpStop.Explain(status, await ReadHpAsync(hp, limit.Token, cancellationToken)) : status;
+        return hp is not null && HpStop.IsUnclear(status) ? await ExplainAsync(hp, status, limit.Token, cancellationToken) : status;
     }
 
     private async Task<PrinterStatus> ReadStandardAsync(CancellationToken limit, CancellationToken caller)
@@ -108,17 +108,17 @@ public sealed class PrinterStatusReader(
         }
     }
 
-    private static async Task<IReadOnlyList<string>> ReadHpAsync(HpAlertsReader hp, CancellationToken limit, CancellationToken caller)
+    private static async Task<PrinterStatus> ExplainAsync(HpStopReader hp, PrinterStatus status, CancellationToken limit, CancellationToken caller)
     {
         using var soon = CancellationTokenSource.CreateLinkedTokenSource(limit);
         soon.CancelAfter(HpTimeout);
         try
         {
-            return await hp.ReadStateAsync(soon.Token);
+            return await hp.ExplainAsync(status, soon.Token);
         }
         catch (OperationCanceledException) when (!caller.IsCancellationRequested)
         {
-            return [];
+            return status;
         }
     }
 

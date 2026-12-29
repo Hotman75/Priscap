@@ -82,6 +82,7 @@ export interface HealthCause {
   readonly severity: HealthSeverity;
   readonly isCertain: boolean;
   readonly subjects: readonly (number)[];
+  readonly canContinue: boolean;
 }
 
 export type HealthCauseKind = 'other' | 'paperEmpty' | 'paperLow' | 'paperJam' | 'feedFailure' | 'scanFeederBlocked' | 'paperMismatch' | 'sheetRequested' | 'trayMissing' | 'coverOpen' | 'supplyEmpty' | 'supplyLow' | 'supplyMissing' | 'supplyToConfirm' | 'wasteFull' | 'wasteAlmostFull' | 'wasteMissing' | 'outputFull' | 'outputAlmostFull' | 'partWorn' | 'partFailure' | 'tooHot' | 'preparing' | 'asleep' | 'memoryFull' | 'accessoryLow' | 'accessoryEmpty' | 'accessoryFull' | 'accessoryUnavailable' | 'paused' | 'holdingJobs' | 'shuttingDown' | 'offline' | 'wifiMissing';
@@ -502,6 +503,7 @@ export interface Commands {
   'printers.refresh': { request: PrinterReference; response: Record<string, never> };
   'printers.examine': { request: PrinterReference; response: Record<string, never> };
   'printers.identify': { request: PrinterReference; response: Record<string, never> };
+  'printers.continue': { request: PrinterReference; response: Record<string, never> };
   'printers.rename': { request: PrinterRenaming; response: Record<string, never> };
   'printers.remove': { request: PrinterReference; response: Record<string, never> };
   'printers.addFound': { request: PrinterReference; response: PrinterReference };
@@ -559,4 +561,4 @@ export interface Events {
   'pages.changed': DeskState;
 }
 
-export type ErrorCode = 'error.unexpected' | 'error.unknownCommand' | 'error.invalidRequest' | 'error.canceled' | 'error.storageFailed' | 'error.addressInvalid' | 'error.noAnswer' | 'error.nameNotFound' | 'error.notAPrinter' | 'error.certificateRefused' | 'error.printerGone' | 'error.cannotIdentify' | 'error.documentGone' | 'error.documentUnsupported' | 'error.documentDamaged' | 'error.documentTooLarge' | 'error.documentEmpty' | 'error.documentUnreadable' | 'error.documentNotOnDisk' | 'error.wrongPassword' | 'error.pagesNotUnderstood' | 'error.noSuchPage' | 'error.tooManyPages' | 'error.noPrintFormat' | 'error.alreadyPrinting' | 'error.printerBusy' | 'error.printerNotAccepting' | 'error.printNotAllowed' | 'error.printSettingsRefused' | 'error.printRefused' | 'error.alreadyScanning' | 'error.noScanner' | 'error.scanNotPossible' | 'error.pagesGone' | 'error.folderUnavailable' | 'error.diskFull';
+export type ErrorCode = 'error.unexpected' | 'error.unknownCommand' | 'error.invalidRequest' | 'error.canceled' | 'error.storageFailed' | 'error.addressInvalid' | 'error.noAnswer' | 'error.nameNotFound' | 'error.notAPrinter' | 'error.certificateRefused' | 'error.printerGone' | 'error.cannotIdentify' | 'error.cannotContinue' | 'error.documentGone' | 'error.documentUnsupported' | 'error.documentDamaged' | 'error.documentTooLarge' | 'error.documentEmpty' | 'error.documentUnreadable' | 'error.documentNotOnDisk' | 'error.wrongPassword' | 'error.pagesNotUnderstood' | 'error.noSuchPage' | 'error.tooManyPages' | 'error.noPrintFormat' | 'error.alreadyPrinting' | 'error.printerBusy' | 'error.printerNotAccepting' | 'error.printNotAllowed' | 'error.printSettingsRefused' | 'error.printRefused' | 'error.alreadyScanning' | 'error.noScanner' | 'error.scanNotPossible' | 'error.pagesGone' | 'error.folderUnavailable' | 'error.diskFull';

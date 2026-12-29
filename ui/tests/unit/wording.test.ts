@@ -13,7 +13,7 @@ const supplies: PrinterHealth['supplies'] = [
   { name: 'Tri', kind: 'ink', colors: ['#00FFFF', '#FF00FF', '#FFFF00'], percent: 5, state: 'low' },
   { name: 'Light Gray', kind: 'ink', colors: ['#C0C0C0'], percent: 5, state: 'low' },
 ];
-const cause = (part: Partial<HealthCause>): HealthCause => ({ kind: 'paperEmpty', severity: 'blocking', isCertain: true, subjects: [], ...part });
+const cause = (part: Partial<HealthCause>): HealthCause => ({ kind: 'paperEmpty', severity: 'blocking', isCertain: true, subjects: [], canContinue: false, ...part });
 const health = (state: PrinterHealth['state'], ...causes: HealthCause[]): PrinterHealth => ({ state, causes, trays, supplies, acceptsJobs: true });
 const printer = (value: PrinterHealth): PrinterCard => ({ id: '1', name: 'X', model: null, address: null, abilities: [], pictureUrl: null, hasInk: null, pause: null, health: value });
 
@@ -58,6 +58,8 @@ test('every other cause is told once, and none for a printer that no longer answ
 test('a cartridge without a name leaves no colon behind', () => {
   expect(describeCause(cause({ kind: 'supplyLow' }), health('ready'), t).title).toBe('A cartridge is almost empty.');
   expect(describeCause(cause({ kind: 'supplyToConfirm' }), health('stopped'), t).title).toBe('The printer is waiting for your OK. Cartridge almost empty.');
+  // Away from the printer's own page, the text sends there.
+  expect(describeCause(cause({ kind: 'supplyToConfirm', canContinue: true }), health('stopped'), t).text).toBe(t('cause.supplyToConfirm.elsewhere'));
   expect(describeCause(cause({ kind: 'supplyLow' }), health('ready'), translator('fr')).title).toBe('Cartouche presque vide.');
 });
 

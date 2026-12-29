@@ -12,6 +12,8 @@ public sealed record Scenario(string Name, string Description)
     public static Scenario Normal { get; } = new("normal", "Ready.");
     public static Scenario TrayEmpty { get; } = new("tray-empty", "Out of paper.");
     public static Scenario InkLow { get; } = new("ink-low", "Ink very low.");
+    /// <summary>Not to be chosen: a printer comes to it from the one above, once told to go on.</summary>
+    public static Scenario InkConfirmed { get; } = new("ink-confirmed", "Ink very low, and told to go on.");
     public static Scenario Jam { get; } = new("jam", "Paper jam.");
     public static Scenario FeederMisfeed { get; } = new("feeder-misfeed", "The scanner does not catch the sheets of its feeder.");
     public static Scenario Busy { get; } = new("busy", "Busy with another job.") { RefusesJobs = true };

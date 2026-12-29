@@ -86,6 +86,7 @@ public sealed class SimulatedDevice : IDisposable
         device.AddPrinter(model, timing, folder);
         device.AddScanner(ScannerModel.HpOfficejet5740(), timing,
             () => model.Attributes(Scenario.Normal, device.Port)["printer-dns-sd-name"][0].ToString());
+        device._routes.Add((request, _) => Task.FromResult(device.TakeConfirmation(request)));
         device._routes.Add((request, _) => Task.FromResult(HpLedmPages.Answer(request, device.Scenario, device.Port)));
         device._routes.Add((request, _) => Task.FromResult(HpPictures.Answer(request)));
         return device;
@@ -171,6 +172,15 @@ public sealed class SimulatedDevice : IDisposable
     private void Record(IdentifyRequest request)
     {
         lock (_identifications) _identifications.Add(request);
+    }
+
+    /// <summary>The port stays open: only what the device says changes.</summary>
+    private HttpResponse? TakeConfirmation(HttpRequest request)
+    {
+        if (!HpLedmPages.IsConfirmation(request, _scenario)) return null;
+        _scenario = Scenario.InkConfirmed;
+        PrintQueue?.Wake();
+        return new(200);
     }
 
     private async Task<HttpResponse> AnswerAsync(HttpRequest request, CancellationToken cancel)

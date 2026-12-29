@@ -31,7 +31,7 @@ internal sealed class HpPageReader(string host, IReadOnlyList<DiscoveredService>
             {
                 using var response = await client.GetAsync(new Uri($"http://{host}:{port}{path}"), HttpCompletionOption.ResponseHeadersRead, deadline.Token);
                 if (response.StatusCode == HttpStatusCode.OK && await BoundedContent.ReadAsync(response.Content, MaximumLength, deadline.Token) is { } page)
-                    return new(page, HasAnswered: true);
+                    return new(page, HasAnswered: true, port);
                 // Busy, it says nothing of what it knows.
                 if (response.StatusCode < HttpStatusCode.InternalServerError) hasAnswered = true;
                 else isUnsure = true;

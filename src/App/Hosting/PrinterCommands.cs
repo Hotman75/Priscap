@@ -14,6 +14,7 @@ internal static class PrinterCommands
         bridge.Handle(BridgeContract.RefreshPrinter, (printer, cancel) => Done(printers.RefreshAsync(printer.Id, cancel)));
         bridge.Handle(BridgeContract.ExaminePrinter, (printer, cancel) => Done(printers.ExamineAsync(printer.Id, cancel)));
         bridge.Handle(BridgeContract.IdentifyPrinter, (printer, cancel) => Done(printers.IdentifyAsync(printer.Id, cancel)));
+        bridge.Handle(BridgeContract.ContinuePrinter, (printer, cancel) => Done(printers.ContinueAsync(printer.Id, cancel)));
         bridge.Handle(BridgeContract.RenamePrinter, (change, _) => Done(() => printers.Rename(change.Id, change.Name)));
         bridge.Handle(BridgeContract.RemovePrinter, (printer, _) => Done(() => printers.Remove(printer.Id)));
         bridge.Handle(BridgeContract.ReadInkUse, (printer, cancel) => printers.ReadInkUseAsync(printer.Id, cancel));

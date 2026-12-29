@@ -1,4 +1,5 @@
 import { Copy, Droplet, Printer, ScanLine, Settings2, Smartphone, Wrench } from 'lucide-react';
+import { useState } from 'react';
 import type { PrinterCard } from '../../bridge';
 import { Button } from '../../design-system/components/Button';
 import { List, Row } from '../../design-system/components/List';
@@ -7,7 +8,7 @@ import type { Section } from '../navigation/sections';
 import { usePreferences } from '../preferences/preferences';
 import { usePrinters } from '../printers/printers';
 import { useAction } from '../printers/useAction';
-import { describePrinter, needsHelp, otherNotes } from '../printers/wording';
+import { blockingCause, describePrinter, needsHelp, otherNotes } from '../printers/wording';
 import '../../design-system/components/page.css';
 import './home-screen.css';
 import type { PrinterPage } from './pages';
@@ -26,7 +27,17 @@ export function HomeScreen({ printer, onNavigate, onOpen }: Props) {
   const { t } = usePreferences();
   const { bridge, hasMoved, dismissMoved, isRead, markRead } = usePrinters();
   const checking = useAction();
+  const resuming = useAction();
+  const [resumed, setResumed] = useState<string | null>(null);
   const { health, abilities } = printer;
+  const canContinue = blockingCause(health)?.canContinue === true;
+  // It stopped again: the next good news will be another one.
+  if (resumed === printer.id && !resuming.isRunning && needsHelp(health)) setResumed(null);
+  // It goes on after all, perhaps from its own screen: what failed before no longer matters.
+  if (resuming.failure && (health.state === 'ready' || health.state === 'busy')) resuming.forget();
+  const goOn = async () => {
+    if (await resuming.run(() => bridge.call('printers.continue', { id: printer.id }))) setResumed(printer.id);
+  };
   const { title, text } = describePrinter(printer, t);
   const notes = otherNotes(health, t).filter(({ cause }) => cause.severity === 'blocking' || !isRead(cause));
   // As long as the printer has not said what it can do, nothing is hidden.
@@ -39,7 +50,13 @@ export function HomeScreen({ printer, onNavigate, onOpen }: Props) {
           <Button onClick={dismissMoved}>{t('common.gotIt')}</Button>
         </Message>
       )}
+      {resumed === printer.id && !needsHelp(health) && (
+        <Message tone="ok" isBanner title={t('printer.resumed')}>
+          <Button onClick={() => setResumed(null)}>{t('common.gotIt')}</Button>
+        </Message>
+      )}
       {checking.failure && <Message isBanner text={t(checking.failure.code, checking.failure.parameters)} />}
+      {resuming.failure && <Message isBanner text={t(resuming.failure.code, resuming.failure.parameters)} />}
       {notes.map(({ cause, title, text }) => (
         <Message key={title} tone={tones[cause.severity]} isBanner title={title} text={text}>
           {cause.severity !== 'blocking' && <Button onClick={() => markRead(cause)}>{t('common.gotIt')}</Button>}
@@ -57,7 +74,12 @@ export function HomeScreen({ printer, onNavigate, onOpen }: Props) {
             <h1>{title}</h1>
             <p>{text}</p>
           </div>
-          {needsHelp(health) && (
+          {canContinue && (
+            <Button kind="main" disabled={resuming.isRunning} onClick={goOn}>
+              {t(resuming.isRunning ? 'printer.continuing' : 'printer.continue')}
+            </Button>
+          )}
+          {needsHelp(health) && !canContinue && (
             <Button
               kind="main"
               disabled={checking.isRunning}

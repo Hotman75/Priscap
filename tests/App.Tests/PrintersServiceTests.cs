@@ -211,6 +211,51 @@ public sealed class PrintersServiceTests : SimulatorTest
     }
 
     [Fact]
+    public async Task A_printer_that_waits_for_a_yes_goes_on_from_here()
+    {
+        var notes = new System.Collections.Concurrent.ConcurrentQueue<string>();
+        var service = Open(note: notes.Enqueue);
+        var device = Simulator.Devices.Single(d => d.Name == "hp");
+        await device.ChangeAsync(Scenario.InkLow);
+        var id = await service.AddAtAsync(AddressOf("hp"), Cancel);
+        await service.RefreshAsync(id, Cancel);
+        var cause = service.Current.Printers.Single().Health.Causes.Single(c => c.Kind == HealthCauseKind.SupplyToConfirm);
+        Assert.True(cause.CanContinue);
+
+        await Task.WhenAll(service.ContinueAsync(id, Cancel), service.ContinueAsync(id, Cancel));
+
+        Assert.Equal(Scenario.InkConfirmed, device.Scenario);
+        Assert.Equal(HealthState.Ready, service.Current.Printers.Single().Health.State);
+        Assert.Equal(["Printer write: continue with the cartridge CMY: sending", "Printer write: continue with the cartridge CMY: answered 200", "Printer write: continue with the cartridge CMY: Done"], notes);
+    }
+
+    [Fact]
+    public async Task Nothing_is_sent_to_a_printer_that_waits_for_nothing()
+    {
+        var notes = new System.Collections.Concurrent.ConcurrentQueue<string>();
+        var service = Open(note: notes.Enqueue);
+        await service.ContinueAsync(await service.AddAtAsync(AddressOf("hp"), Cancel), Cancel);
+        var other = await service.AddAtAsync(AddressOf("printer"), Cancel);
+        await service.ContinueAsync(other, Cancel);
+        // Another brand says that its ink is low too, and offers nothing.
+        await Simulator.Devices.Single(d => d.Name == "printer").ChangeAsync(Scenario.InkLow);
+        await service.RefreshAsync(other, Cancel);
+        Assert.DoesNotContain(service.Current.Printers.Single(p => p.Id == other).Health.Causes, c => c.CanContinue);
+        Assert.Empty(notes);
+    }
+
+    [Fact]
+    public async Task A_printer_that_went_silent_is_not_said_to_go_on()
+    {
+        var service = Open();
+        var device = Simulator.Devices.Single(d => d.Name == "hp");
+        await device.ChangeAsync(Scenario.InkLow);
+        var id = await service.AddAtAsync(AddressOf("hp"), Cancel);
+        await device.ChangeAsync(Scenario.Offline);
+        Assert.Equal(BridgeErrorCodes.NoAnswer, (await Assert.ThrowsAsync<BridgeException>(() => service.ContinueAsync(id, Cancel))).Code);
+    }
+
+    [Fact]
     public async Task A_long_pause_is_told_and_the_ink_is_remembered_when_the_printer_is_off()
     {
         var clock = new SetClock();
@@ -260,10 +305,10 @@ public sealed class PrintersServiceTests : SimulatorTest
 
     private string AddressOf(string name) => $"127.0.0.1:{Simulator.Devices.Single(d => d.Name == name).Port}";
 
-    private PrintersService Open(TimeProvider? clock = null)
+    private PrintersService Open(TimeProvider? clock = null, Action<string>? note = null)
     {
         var network = new DeviceNetwork(address => _probe(address), () => _announced, () => []);
-        var service = new PrintersService(new DataFolder(_folder.Root), _content, network, _ => { }, clock);
+        var service = new PrintersService(new DataFolder(_folder.Root), _content, network, _ => { }, clock, note);
         _open.Add(service);
         return service;
     }

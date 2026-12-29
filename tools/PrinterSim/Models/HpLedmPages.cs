@@ -4,7 +4,7 @@ using PrinterApp.PrinterSim.Scenarios;
 
 namespace PrinterApp.PrinterSim.Models;
 
-/// <summary>The recorded pages of the embedded web server of the HP printer, for reading only.</summary>
+/// <summary>The recorded pages of the embedded web server of the HP printer, and the only change it takes.</summary>
 internal static class HpLedmPages
 {
     private const string Status = "/DevMgmt/ProductStatusDyn.xml", Consumables = "/DevMgmt/ConsumableConfigDyn.xml";
@@ -35,13 +35,18 @@ internal static class HpLedmPages
 
     public static IReadOnlyCollection<string> Paths => Files.Keys;
 
+    /// <summary>What the real one was sent, and took: to go on with the color cartridge.</summary>
+    public static bool IsConfirmation(HttpRequest request, Scenario scenario) =>
+        scenario == Scenario.InkLow && request is { Method: "PUT", Path: Consumables }
+        && request.Body.Span.SequenceEqual(Encoding.UTF8.GetBytes(Recordings.ReadText("hp/ledm/ConsumableConfigDyn.acknowledge-request.xml")));
+
     /// <returns>Null if the path is not one of these pages.</returns>
     public static HttpResponse? Answer(HttpRequest request, Scenario scenario, int port)
     {
         if (!Files.TryGetValue(request.Path, out var file)) return null;
         if (!request.IsRead) return HttpResponse.MethodNotAllowed("GET, HEAD");
-        if (scenario == Scenario.InkLow && (request.Path is Status or Consumables))
-            file = file.Replace(".xml", ".ink-very-low.xml", StringComparison.Ordinal);
+        var state = scenario == Scenario.InkLow ? ".ink-very-low.xml" : scenario == Scenario.InkConfirmed ? ".ink-acknowledged.xml" : ".xml";
+        if (request.Path is Status or Consumables) file = file.Replace(".xml", state, StringComparison.Ordinal);
         var page = Recordings.Relocate(Recordings.ReadText($"hp/ledm/{file}"), port);
         if (request.Path == Status && Category(scenario) is { } category) page = WithCategory(page, category);
         return HttpResponse.Content("text/xml", Encoding.UTF8.GetBytes(page));

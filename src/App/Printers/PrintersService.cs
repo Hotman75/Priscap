@@ -35,6 +35,7 @@ public sealed class PrintersService : IDisposable
     private readonly LevelLedger _levels;
     private readonly InkObserver _inkObserver;
     private readonly TimeProvider _clock;
+    private readonly PrinterResumer _resumer;
 
     public PrinterSearch Search { get; }
 
@@ -47,7 +48,8 @@ public sealed class PrintersService : IDisposable
     /// <summary>Raised once the printer is no longer on the list: nothing of it must be kept.</summary>
     internal event Action<Guid>? Removed;
 
-    public PrintersService(DataFolder folder, ContentStore content, DeviceNetwork network, Action<Exception> report, TimeProvider? clock = null)
+    /// <param name="note">Told of what is changed in a printer, for the journal.</param>
+    public PrintersService(DataFolder folder, ContentStore content, DeviceNetwork network, Action<Exception> report, TimeProvider? clock = null, Action<string>? note = null)
     {
         _report = report;
         _registry = new(folder, report);
@@ -68,6 +70,7 @@ public sealed class PrintersService : IDisposable
         }
         var finder = network.Finder(report);
         _monitor = new(_registry, finder, report, _lifetime.Token);
+        _resumer = new(_monitor, note ?? (_ => { }));
         _inkObserver = new(_ink, _clock, _monitor.RecognizeAsync, id => _registry.Find(id) is not null, NotePages, new(_levels, _clock, ReadSuppliesAsync, async (printer, token) => (await UsageOf(printer, token)).Pages));
         _examiner = new(_registry, _pictures);
         _adder = new(_registry, finder, network.Probe);
@@ -128,6 +131,9 @@ public sealed class PrintersService : IDisposable
         var there = await _monitor.RecognizeAsync(printer.Id, cancellationToken) ?? throw new BridgeException(BridgeErrorCodes.NoAnswer);
         if (!await PrinterIdentifier.RunAsync(there, cancellationToken)) throw new BridgeException(BridgeErrorCodes.CannotIdentify);
     }
+
+    /// <summary>Tells the printer to go on, when it waits for that; done once it says that it does.</summary>
+    public Task ContinueAsync(string id, CancellationToken cancellationToken) => _resumer.RunAsync(Get(id).Id, cancellationToken);
 
     /// <summary>Where the ink of the printer went, as far as it tells.</summary>
     public async Task<InkUse> ReadInkUseAsync(string id, CancellationToken cancellationToken)

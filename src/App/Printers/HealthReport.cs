@@ -13,7 +13,7 @@ internal static class HealthReport
     public static PrinterHealth Of(PrinterStatus status) => new(
         Same<HealthState>(status.State),
         [.. status.Conditions.OrderByDescending(c => c.Severity).ThenByDescending(c => c.IsCertain).Select(c =>
-            new HealthCause(Same<HealthCauseKind>(c.Kind), Same<HealthSeverity>(c.Severity), c.IsCertain, c.Subjects))],
+            new HealthCause(Same<HealthCauseKind>(c.Kind), Same<HealthSeverity>(c.Severity), c.IsCertain, c.Subjects, c.CanContinue))],
         [.. status.Trays.Select(t => new PaperTray(t.Name, Same<PaperTrayState>(t.State), t.IsForPhotos))],
         [.. status.Supplies.Select(s => new PrinterSupply(s.Name, Same<PrinterSupplyKind>(s.Kind), s.Colors, s.Percent, Same<PrinterSupplyState>(s.State)))],
         status.AcceptsJobs ?? true);

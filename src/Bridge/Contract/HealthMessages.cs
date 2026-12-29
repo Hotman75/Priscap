@@ -10,7 +10,8 @@ public enum HealthState { Checking, Ready, Busy, Stopped, Unreachable, Unknown }
 
 /// <param name="IsCertain">False when the printer contradicts itself: to be worded as a possibility.</param>
 /// <param name="Subjects">Places in the list of trays or of supplies.</param>
-public sealed record HealthCause(HealthCauseKind Kind, HealthSeverity Severity, bool IsCertain, IReadOnlyList<int> Subjects);
+/// <param name="CanContinue">The printer offers to go on in spite of it, and the app can tell it to.</param>
+public sealed record HealthCause(HealthCauseKind Kind, HealthSeverity Severity, bool IsCertain, IReadOnlyList<int> Subjects, bool CanContinue = false);
 
 public enum HealthSeverity { Information, Attention, Blocking }
 

@@ -17,6 +17,8 @@ public static class BridgeErrorCodes
     /// <summary>The printer is no longer in the list.</summary>
     public const string PrinterGone = "error.printerGone";
     public const string CannotIdentify = "error.cannotIdentify";
+    /// <summary>It still waits for somebody to confirm on its own screen.</summary>
+    public const string CannotContinue = "error.cannotContinue";
 
     /// <summary>The document is no longer open.</summary>
     public const string DocumentGone = "error.documentGone";
@@ -58,7 +60,7 @@ public static class BridgeErrorCodes
     public static IReadOnlyList<string> All { get; } =
     [
         Unexpected, UnknownCommand, InvalidRequest, Canceled, StorageFailed,
-        AddressInvalid, NoAnswer, NameNotFound, NotAPrinter, CertificateRefused, PrinterGone, CannotIdentify,
+        AddressInvalid, NoAnswer, NameNotFound, NotAPrinter, CertificateRefused, PrinterGone, CannotIdentify, CannotContinue,
         DocumentGone, DocumentUnsupported, DocumentDamaged, DocumentTooLarge, DocumentEmpty, DocumentUnreadable, DocumentNotOnDisk, WrongPassword,
         PagesNotUnderstood, NoSuchPage, TooManyPages, NoPrintFormat, AlreadyPrinting,
         PrinterBusy, PrinterNotAccepting, PrintNotAllowed, PrintSettingsRefused, PrintRefused,

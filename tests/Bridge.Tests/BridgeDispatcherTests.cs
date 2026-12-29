@@ -22,6 +22,7 @@ public sealed class BridgeDispatcherTests : IDisposable
         Ignore(BridgeContract.ReadPrinters);
         Ignore(BridgeContract.SelectPrinter);
         Ignore(BridgeContract.RefreshPrinter);
+        Ignore(BridgeContract.ContinuePrinter);
         Ignore(BridgeContract.ExaminePrinter);
         Ignore(BridgeContract.IdentifyPrinter);
         Ignore(BridgeContract.RenamePrinter);

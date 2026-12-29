@@ -41,12 +41,13 @@ const mainCause = (health: PrinterHealth): HealthCause | undefined =>
   (situationOf(health) === 'ready' ? health.causes.find(({ severity }) => severity === 'attention') : undefined);
 
 /** An empty tray stops nothing as long as another one has paper. */
-function textsOf({ kind, severity, subjects }: HealthCause, { trays }: PrinterHealth): [TextKey, TextKey] {
+function textsOf({ kind, severity, subjects, canContinue }: HealthCause, { trays }: PrinterHealth): [TextKey, TextKey] {
   if (kind === 'paperEmpty' && severity !== 'blocking') {
     const isPhotoTray = subjects.length > 0 && subjects.every((place) => trays[place]?.isForPhotos);
     if (isPhotoTray) return ['cause.photoTrayEmpty', 'cause.photoTrayEmpty.do'];
     if (trays.length > 1) return ['cause.otherTrayEmpty', 'cause.otherTrayEmpty.do'];
   }
+  if (kind === 'supplyToConfirm' && canContinue) return ['cause.supplyToConfirm', 'cause.supplyToConfirm.elsewhere'];
   if (kind === 'partWorn' && severity === 'blocking') return ['cause.partWornOut', 'cause.partWornOut.do'];
   return [`cause.${kind}`, `cause.${kind}.do`];
 }
@@ -74,7 +75,11 @@ export const describeObstacle = (cause: HealthCause, health: PrinterHealth, t: T
 /** The big sentence of the home screen, and what to do. */
 export function describePrinter({ name, health }: PrinterCard, t: Translate): Wording {
   const blocking = blockingCause(health);
-  if (blocking) return describeCause(blocking, health, t);
+  if (blocking) {
+    const wording = describeCause(blocking, health, t);
+    // The button is right there.
+    return blocking.canContinue ? { ...wording, text: t('cause.supplyToConfirm.here') } : wording;
+  }
   const worry = mainCause(health);
   const situation = situationOf(health);
   const text = worry ? describeCause(worry, health, t).title : t(`printer.text.${situation}`);

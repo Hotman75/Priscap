@@ -83,5 +83,8 @@ public sealed record Condition(ConditionKind Kind, ConditionSeverity Severity, s
     /// <summary>The trays or the supplies concerned, by their place in the lists of the status. Empty when unknown.</summary>
     public IReadOnlyList<int> Subjects { get; init; } = [];
 
+    /// <summary>The printer itself offers to go on in spite of it, and the app can tell it to.</summary>
+    public bool CanContinue { get; init; }
+
     public override string ToString() => $"{Kind} ({Severity}{(IsCertain ? "" : ", unsure")})";
 }

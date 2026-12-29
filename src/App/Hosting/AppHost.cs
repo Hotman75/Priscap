@@ -44,7 +44,7 @@ public sealed class AppHost : IDisposable
         _icon = icon;
         Journal = journal;
         Settings = new SettingsService(folder, journal.Failure);
-        Printers = new PrintersService(folder, Content, network, journal.Failure);
+        Printers = new PrintersService(folder, Content, network, journal.Failure, note: journal.Information);
         Documents = new DocumentsService(files);
         Printing = new PrintService(Printers, Documents.Shelf, Content, journal.Failure);
         Work = new WorkService(WorkRoot(folder), folder, Documents.Shelf, Content, folders, journal.Failure);

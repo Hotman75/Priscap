@@ -55,6 +55,11 @@ public sealed class PrinterMonitor(PrinterRegistry registry, PrinterFinder finde
         return there;
     }
 
+    /// <summary>For what changes something in the printer: a doubt that is fine for a question is not here.</summary>
+    /// <returns>Null when the printer is nowhere, or when nothing proves that it is this one.</returns>
+    public async Task<RegisteredPrinter?> ConfirmAsync(Guid id, CancellationToken cancellationToken) =>
+        await RecognizeAsync(id, cancellationToken) is { } there && (await finder.CheckAsync(there, cancellationToken)).Status == FindStatus.Found ? there : null;
+
     private async Task<PrinterHealth> AskAsync(Guid id, Watch watch)
     {
         if (await RecognizeAsync(id, lifetime) is not { } printer || watch.ReaderOf(printer) is not { } reader) return HealthReport.Unreachable;

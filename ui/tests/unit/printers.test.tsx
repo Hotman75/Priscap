@@ -10,7 +10,7 @@ afterEach(() => (cleanup(), vi.useRealTimers(), vi.restoreAllMocks()));
 const list = (state: HealthState, selectedId = 'one', ...kinds: HealthCauseKind[]): PrinterList => ({
   printers: ['one', 'two'].map((id) => ({
     id, name: id, model: null, address: null, abilities: [], pictureUrl: null, hasInk: null, pause: null, 
-    health: { state, causes: kinds.map((kind) => ({ kind, severity: 'information', isCertain: true, subjects: [] })), trays: [], supplies: [], acceptsJobs: true },
+    health: { state, causes: kinds.map((kind) => ({ kind, severity: 'information', isCertain: true, canContinue: false, subjects: [] })), trays: [], supplies: [], acceptsJobs: true },
   })),
   selectedId,
 });
@@ -64,7 +64,7 @@ test('a printer found again is announced until it is dismissed, on its own scree
   expect(printers.hasMoved).toBe(false);
 });
 
-const cause = (kind: HealthCauseKind, ...subjects: number[]) => ({ kind, severity: 'information', isCertain: true, subjects }) as const;
+const cause = (kind: HealthCauseKind, ...subjects: number[]) => ({ kind, severity: 'information', isCertain: true, canContinue: false, subjects }) as const;
 
 test('what was read stays read until it is over', () => {
   const { send } = setUp(list('ready', 'one', 'coverOpen'));
