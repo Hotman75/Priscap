@@ -53,13 +53,17 @@ const scenarios: Readonly<Record<string, () => PrinterCard[]>> = {
   several: () => [officeJet, laser],
   moved: () => one(health('ready')),
   unreachable: () => one({ ...health('unreachable'), trays: [], supplies: [] }),
-  inkLow: () => one(health('ready', [{ kind: 'supplyLow', severity: 'attention', isCertain: true, subjects: [1], canContinue: false }], ink(10, 90))),
+  inkLow: () => one(health('ready', [{ kind: 'supplyLow', severity: 'attention', isCertain: true, subjects: [1], canContinue: false, message: null }], ink(10, 90))),
   refusing: () => one({ ...health('ready'), acceptsJobs: false }),
-  photoTrayEmpty: () => one(health('ready', [{ kind: 'paperEmpty', severity: 'information', isCertain: true, subjects: [1], canContinue: false }])),
-  inkToConfirm: () => one(health('stopped', [{ kind: 'supplyToConfirm', severity: 'blocking', isCertain: true, subjects: [1], canContinue: false }], ink(10, 90))),
-  inkToContinue: () => one(health('stopped', [{ kind: 'supplyToConfirm', severity: 'blocking', isCertain: true, subjects: [1], canContinue: true }], ink(10, 90))),
-  inkStuck: () => one(health('stopped', [{ kind: 'supplyToConfirm', severity: 'blocking', isCertain: true, subjects: [1], canContinue: true }], ink(10, 90))),
-  paperEmpty: () => one(health('stopped', [{ kind: 'paperEmpty', severity: 'blocking', isCertain: true, subjects: [0], canContinue: false }])),
+  photoTrayEmpty: () => one(health('ready', [{ kind: 'paperEmpty', severity: 'information', isCertain: true, subjects: [1], canContinue: false, message: null }])),
+  inkToConfirm: () => one(health('stopped', [{ kind: 'supplyToConfirm', severity: 'blocking', isCertain: true, subjects: [1], canContinue: false, message: null }], ink(10, 90))),
+  inkToContinue: () => one(health('stopped', [{ kind: 'supplyToConfirm', severity: 'blocking', isCertain: true, subjects: [1], canContinue: true, message: null }], ink(10, 90))),
+  inkStuck: () => one(health('stopped', [{ kind: 'supplyToConfirm', severity: 'blocking', isCertain: true, subjects: [1], canContinue: true, message: null }], ink(10, 90))),
+  paperEmpty: () => one(health('stopped', [{ kind: 'paperEmpty', severity: 'blocking', isCertain: true, subjects: [0], canContinue: false, message: null }])),
+  longMessage: () =>
+    one(health('stopped', [{ kind: 'other', severity: 'blocking', isCertain: false, subjects: [], canContinue: false, message: `http://device.example/${'0123456789'.repeat(17)}` }])),
+  unknownMessage: () =>
+    one(health('stopped', [{ kind: 'other', severity: 'blocking', isCertain: false, subjects: [], canContinue: false, message: 'Waste ink pad near end of life' }])),
   longPause: () => [{ ...officeJet, pause: { days: 47, isRead: false } }],
   referenceUnknown: () => one(health('ready', [], ink(10, 90))),
   referenceUnread: () => one(health('ready', [], ink(10, 90))),
@@ -153,7 +157,7 @@ export function fakePrinters(scenario: string | null, send: Send): PrinterHandle
     'printers.examine': () => ({}),
     'printers.identify': () => ({}),
     'printers.continue': ({ id }) => {
-      const goesOn = { health: health('ready', [{ kind: 'supplyLow', severity: 'attention', isCertain: true, subjects: [1], canContinue: false }], ink(10, 90)) };
+      const goesOn = { health: health('ready', [{ kind: 'supplyLow', severity: 'attention', isCertain: true, subjects: [1], canContinue: false, message: null }], ink(10, 90)) };
       if (scenario === 'inkStuck') {
         // Somebody confirms on the printer itself, a little later.
         timer = setTimeout(() => update(id, goesOn), 5000);

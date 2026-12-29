@@ -5,7 +5,7 @@ namespace PrinterApp.Devices.Status;
 /// <summary>Reads the state of a printer in its IPP attributes. Only those listed here are asked for.</summary>
 internal static class IppStatusReader
 {
-    private const string State = "printer-state", Reasons = "printer-state-reasons", Accepts = "printer-is-accepting-jobs",
+    private const string State = "printer-state", Reasons = "printer-state-reasons", Accepts = "printer-is-accepting-jobs", Words = "printer-state-message",
         Tray = "printer-input-tray", SupplyDetails = "printer-supply", SupplyNames = "printer-supply-description",
         Names = "marker-names", Colors = "marker-colors", Types = "marker-types",
         Low = "marker-low-levels", High = "marker-high-levels", Levels = "marker-levels";
@@ -13,7 +13,7 @@ internal static class IppStatusReader
     private const int MostItems = 32;
 
     public static IReadOnlyList<string> Attributes { get; } =
-        [State, Reasons, Accepts, Tray, SupplyDetails, SupplyNames, Names, Colors, Types, Low, High, Levels];
+        [State, Reasons, Accepts, Words, Tray, SupplyDetails, SupplyNames, Names, Colors, Types, Low, High, Levels];
 
     public static PrinterStatus Read(IppAttributes printer, DateTimeOffset now)
     {
@@ -30,6 +30,7 @@ internal static class IppStatusReader
         return new(state, ConditionReader.Read(state, ReadReasons(printer), trays, supplies), trays, supplies, now)
         {
             AcceptsJobs = printer.TryGetFirst(Accepts, out var accepts) ? accepts.AsBoolean() : null,
+            Message = DeviceWords.Message(Texts(printer, Words).FirstOrDefault()),
         };
     }
 

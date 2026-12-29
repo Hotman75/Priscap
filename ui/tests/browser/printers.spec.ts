@@ -24,6 +24,8 @@ const states = {
   fourInks: 'Your Brother HL-L2350DW is ready.',
   moved: 'Your HP Officejet 5740 is ready.',
   longPause: 'Your HP Officejet 5740 is ready.',
+  unknownMessage: 'Your printer needs something.',
+  longMessage: 'Your printer needs something.',
 };
 
 for (const [scenario, expected] of Object.entries(states)) {
@@ -84,6 +86,37 @@ for (const [locale, name, copy, copied] of [['en-US', 'What the app has sent', '
     });
   });
 }
+
+for (const [locale, open, name, copy, copied, back] of [
+  ['en-US', 'What to do', 'Your printer needs something', 'Copy the message', 'Copied', 'Back'],
+  ['fr-FR', 'Que faire ?', 'Votre imprimante demande quelque chose', 'Copier le message', 'Copié', 'Retour'],
+] as const) {
+  test.describe(name, () => {
+    test.use({ locale, colorScheme: locale === 'en-US' ? 'light' : 'dark', permissions: ['clipboard-read', 'clipboard-write'] });
+    test('a message that the app does not know is shown as it is, with what to try', async ({ page }) => {
+      await page.goto('/?printers=unknownMessage');
+      await button(page, open).click();
+      await expect(title(page)).toHaveText(name);
+      await expect(page.locator('.message')).toContainText('Waste ink pad near end of life');
+      await expect(page.locator('.row')).toHaveCount(2);
+      await expectNothingCut(page);
+      await expectAccessible(page);
+      await capture(page, `unknown-message-${locale}`);
+      await button(page, copy).click();
+      await expect(button(page, copied)).toBeVisible();
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('Waste ink pad near end of life');
+      await button(page, back).click();
+      await expect(button(page, open)).toBeVisible();
+    });
+  });
+}
+
+test('a message without any space stays inside its page', async ({ page }) => {
+  await page.goto('/?printers=longMessage');
+  await button(page, 'What to do').click();
+  await expect(page.locator('.message')).toContainText('0123456789');
+  await expectNothingCut(page);
+});
 
 test('without anything sent, the list is not offered', async ({ page }) => {
   await page.goto('/?printers=ready');

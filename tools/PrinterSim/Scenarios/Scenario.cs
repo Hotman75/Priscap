@@ -16,10 +16,12 @@ public sealed record Scenario(string Name, string Description)
     public static Scenario InkConfirmed { get; } = new("ink-confirmed", "Ink very low, and told to go on.");
     public static Scenario Jam { get; } = new("jam", "Paper jam.");
     public static Scenario FeederMisfeed { get; } = new("feeder-misfeed", "The scanner does not catch the sheets of its feeder.");
+    /// <summary>A stop that only this maker has a word for.</summary>
+    public static Scenario Unfamiliar { get; } = new("unfamiliar", "Waste ink pad near end of life.");
     public static Scenario Busy { get; } = new("busy", "Busy with another job.") { RefusesJobs = true };
     public static Scenario Offline { get; } = new("offline", "Switched off or unplugged from the network.") { IsOffline = true };
 
-    public static IReadOnlyList<Scenario> All { get; } = [Normal, TrayEmpty, InkLow, Jam, FeederMisfeed, Busy, Offline];
+    public static IReadOnlyList<Scenario> All { get; } = [Normal, TrayEmpty, InkLow, Jam, FeederMisfeed, Unfamiliar, Busy, Offline];
 
     public static Scenario? Find(string name) => All.FirstOrDefault(s => s.Name == name);
 }

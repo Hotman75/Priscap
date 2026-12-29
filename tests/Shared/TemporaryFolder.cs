@@ -12,6 +12,19 @@ internal sealed class TemporaryFolder : IDisposable
 
     public void Dispose()
     {
-        if (_root.IsValueCreated) Directory.Delete(Root, recursive: true);
+        if (!_root.IsValueCreated) return;
+        // What the test started may still be writing its last file.
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                Directory.Delete(Root, recursive: true);
+                return;
+            }
+            catch (IOException) when (attempt < 20)
+            {
+                Thread.Sleep(50);
+            }
+        }
     }
 }

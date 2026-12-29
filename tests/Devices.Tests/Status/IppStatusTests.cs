@@ -53,6 +53,30 @@ public sealed class IppStatusTests
     public void An_open_door_comes_before_the_paper_it_hides() =>
         Assert.Equal([ConditionKind.CoverOpen, ConditionKind.PaperEmpty], Read(Printer(5, "media-empty-error", "door-open-error")).Conditions.Select(c => c.Kind));
 
+    [Theory]
+    [InlineData("Waste ink pad near end of life.", "Waste ink pad near end of life")]
+    [InlineData("Service\r\n  required\t(E-51)", "Service required (E-51)")]
+    [InlineData("Call \u202Eecivres\u200B", "Call ecivres")] // marks that turn the text around
+    [InlineData("Call\U000E0041 \u06A9\u200C\u0645", "Call \u06A9\u200C\u0645")] // hidden letters go, what a language needs stays
+    [InlineData("Printer stopped.", null)]
+    [InlineData("Ready!", null)]
+    [InlineData(" ... ", null)]
+    [InlineData("", null)]
+    public void Its_own_sentence_is_kept_on_one_line_unless_it_tells_nothing(string said, string? expected) =>
+        Assert.Equal(expected, Read(Printer(5, "acme-odd-noise").Add("printer-state-message", Text(said))).Message);
+
+    [Fact]
+    public void A_sentence_without_end_is_cut_between_two_characters()
+    {
+        var message = Read(Printer(5, "other").Add("printer-state-message", Text(new string('a', 199) + "\U0001F5A8 and more"))).Message;
+
+        Assert.Equal(new string('a', 199) + "…", message);
+    }
+
+    [Fact]
+    public void Its_sentence_is_never_written_with_the_status() =>
+        Assert.DoesNotContain("Alice", Read(Printer(5, "other").Add("printer-state-message", Text("Held for Alice"))).ToString());
+
     [Fact]
     public void Different_words_of_the_printer_are_all_kept() =>
         Assert.Equal(["acme-odd-noise", "acme-smell"], Read(Printer(3, "acme-odd-noise", "acme-smell", "acme-smell")).Conditions.Select(c => c.Reason));

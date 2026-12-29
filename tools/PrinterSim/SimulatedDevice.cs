@@ -81,7 +81,7 @@ public sealed class SimulatedDevice : IDisposable
     /// <summary>A printer and scanner replayed from recordings of the real one.</summary>
     public static SimulatedDevice HpOfficejet5740(int port, SimulatorTiming timing, string? folder = null)
     {
-        var device = new SimulatedDevice("hp", port, Scenario.All, timing.ReopenedPort);
+        var device = new SimulatedDevice("hp", port, [.. Scenario.All.Where(s => s != Scenario.Unfamiliar)], timing.ReopenedPort);
         var model = new HpOfficejet5740Printer();
         device.AddPrinter(model, timing, folder);
         device.AddScanner(ScannerModel.HpOfficejet5740(), timing,
@@ -95,7 +95,7 @@ public sealed class SimulatedDevice : IDisposable
     /// <summary>A scanner with three sheets in its feeder. It has no ink.</summary>
     public static SimulatedDevice GenericScanner(int port, SimulatorTiming timing)
     {
-        var device = new SimulatedDevice("scanner", port, [.. Scenario.All.Where(s => s != Scenario.InkLow && s != Scenario.FeederMisfeed)], timing.ReopenedPort);
+        var device = new SimulatedDevice("scanner", port, [.. Scenario.All.Where(s => s != Scenario.InkLow && s != Scenario.FeederMisfeed && s != Scenario.Unfamiliar)], timing.ReopenedPort);
         device.AddScanner(ScannerModel.Generic(), timing, () => null);
         return device;
     }

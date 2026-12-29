@@ -2,7 +2,7 @@ import { type LucideIcon, Smartphone, Wrench } from 'lucide-react';
 import type { TextKey } from '../../locales/translate';
 
 /** The pages of the printer section. */
-export type PrinterPage = 'home' | 'add' | 'settings' | 'maintenance' | 'ink-prints' | 'sent' | ComingPage;
+export type PrinterPage = 'home' | 'add' | 'settings' | 'maintenance' | 'ink-prints' | 'sent' | 'message' | ComingPage;
 
 type ComingPage = 'troubleshooting' | 'phone';
 

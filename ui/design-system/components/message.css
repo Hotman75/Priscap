@@ -36,6 +36,7 @@
   flex: 1;
   gap: var(--space-1);
   min-width: 200px;
+  overflow-wrap: anywhere;
 }
 
 .message-actions {

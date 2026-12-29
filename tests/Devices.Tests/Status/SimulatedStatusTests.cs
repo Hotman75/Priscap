@@ -99,6 +99,16 @@ public sealed class SimulatedStatusTests : SimulatorTest
         Assert.DoesNotContain(status.Conditions, c => c.Kind is ConditionKind.Other or ConditionKind.SupplyLow);
     }
 
+    /// <summary>As recorded: it stops with nothing clear, and its IPP message is empty.</summary>
+    [Fact]
+    public async Task What_it_only_says_by_snmp_is_read_too()
+    {
+        using var talking = new SnmpResponder().With("1.3.6.1.2.1.43.18.1.1.2.1.1", 3).With("1.3.6.1.2.1.43.18.1.1.8.1.1", "Odd noise");
+
+        Assert.Equal("Odd noise", (await ReadAsync("hp", Scenario.InkLow, snmp: talking)).Message);
+        Assert.Null((await ReadAsync("hp", Scenario.TrayEmpty, snmp: talking)).Message);
+    }
+
     /// <summary>Its page takes the call and never answers.</summary>
     [Fact]
     public async Task A_page_that_stays_silent_changes_nothing_and_is_not_waited_for()
@@ -138,10 +148,19 @@ public sealed class SimulatedStatusTests : SimulatorTest
         Assert.Empty(status.Conditions);
     }
 
+    [Fact]
+    public async Task A_stop_without_a_known_cause_comes_with_the_words_of_the_printer()
+    {
+        var status = await ReadAsync("printer", Scenario.Unfamiliar);
+
+        Assert.Equal((PrinterState.Stopped, ConditionKind.Other), (status.State, status.Conditions[0].Kind));
+        Assert.Equal("Waste ink pad near end of life", status.Message);
+    }
+
     private static (ConditionKind Kind, ConditionSeverity Severity, bool IsCertain) First(PrinterStatus status) =>
         (status.Conditions[0].Kind, status.Conditions[0].Severity, status.Conditions[0].IsCertain);
 
-    private async Task<PrinterStatus> ReadAsync(string name, Scenario scenario, string? hpModel = null, int? hpPort = null)
+    private async Task<PrinterStatus> ReadAsync(string name, Scenario scenario, string? hpModel = null, int? hpPort = null, SnmpResponder? snmp = null)
     {
         var device = Simulator.Devices.Single(d => d.Name == name);
         await device.ChangeAsync(scenario);
@@ -149,7 +168,7 @@ public sealed class SimulatedStatusTests : SimulatorTest
         using var silent = new SnmpResponder { Lost = int.MaxValue };
         var address = new UriBuilder(device.Address) { Scheme = "ipp", Path = "ipp/print" }.Uri;
         var options = ServiceAddresses.IppOptions(new ProbeOptions { ConnectTimeout = TimeSpan.FromSeconds(2) });
-        return await new PrinterStatusReader(address, IPAddress.Loopback, options, silent.Options,
+        return await new PrinterStatusReader(address, IPAddress.Loopback, options, (snmp ?? silent).Options,
             hp: hpModel is null ? null : new(device.Address.Host, hpModel, [new(ServiceType.Escl, hpPort ?? device.Address.Port, null, DiscoveredService.NoText)])).ReadAsync(Cancel);
     }
 }

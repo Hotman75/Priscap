@@ -103,6 +103,7 @@ export interface HealthCause {
   readonly isCertain: boolean;
   readonly subjects: readonly (number)[];
   readonly canContinue: boolean;
+  readonly message: string | null;
 }
 
 export type HealthCauseKind = 'other' | 'paperEmpty' | 'paperLow' | 'paperJam' | 'feedFailure' | 'scanFeederBlocked' | 'paperMismatch' | 'sheetRequested' | 'trayMissing' | 'coverOpen' | 'supplyEmpty' | 'supplyLow' | 'supplyMissing' | 'supplyToConfirm' | 'wasteFull' | 'wasteAlmostFull' | 'wasteMissing' | 'outputFull' | 'outputAlmostFull' | 'partWorn' | 'partFailure' | 'tooHot' | 'preparing' | 'asleep' | 'memoryFull' | 'accessoryLow' | 'accessoryEmpty' | 'accessoryFull' | 'accessoryUnavailable' | 'paused' | 'holdingJobs' | 'shuttingDown' | 'offline' | 'wifiMissing';

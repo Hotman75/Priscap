@@ -15,7 +15,7 @@ internal sealed class GenericPrinter : IPrinterModel
 
     public TimeSpan PageTime => TimeSpan.FromSeconds(0.2);
 
-    public bool IsStoppedBy(Scenario scenario) => scenario == Scenario.TrayEmpty || scenario == Scenario.Jam;
+    public bool IsStoppedBy(Scenario scenario) => scenario == Scenario.TrayEmpty || scenario == Scenario.Jam || scenario == Scenario.Unfamiliar;
 
     public IppAttributes Attributes(Scenario scenario, int port)
     {
@@ -36,6 +36,11 @@ internal sealed class GenericPrinter : IPrinterModel
         {
             attributes.Add("printer-state", IppValue.Enum(PrinterStateValue.Stopped))
                 .Add("printer-state-reasons", IppValue.Keyword("media-jam-error"));
+        }
+        else if (scenario == Scenario.Unfamiliar)
+        {
+            attributes.Add("printer-state", IppValue.Enum(PrinterStateValue.Stopped))
+                .Add("printer-state-reasons", IppValue.Keyword("vendor-pad-counter-error"));
         }
         else if (scenario == Scenario.FeederMisfeed)
         {

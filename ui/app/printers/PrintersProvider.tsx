@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import type { Bridge, HealthCause, PrinterList } from '../../bridge';
 import { type Printers, PrintersContext } from './printers';
+import { isSilent } from './wording';
 
 const usualDelay = 30_000;
 /** Looking for a printer that is turned off asks the whole network: less often. */
@@ -9,15 +10,18 @@ const unreachableDelay = 120_000;
 type ReadCauses = ReadonlyMap<string, ReadonlySet<string>>;
 const none: ReadonlySet<string> = new Set();
 
-/** One for each thing the cause is about: a second cartridge that runs low is news. */
-const keysOf = ({ kind, subjects }: HealthCause) => (subjects.length > 0 ? subjects.map((place) => `${kind} ${place}`) : [kind]);
+/** One for each thing the cause is about: a second cartridge that runs low is news, and so is another message. */
+const keysOf = ({ kind, subjects, message }: HealthCause) =>
+  subjects.length > 0 ? subjects.map((place) => `${kind} ${place}`) : [message ? `${kind} ${message}` : kind];
 
 /** Forgets what is over. A printer that does not answer says nothing about it. */
 function stillThere(read: ReadCauses, { printers }: PrinterList): ReadCauses {
-  const kept = printers.map(({ id, health: { state, causes } }) => {
+  const kept = printers.map(({ id, health }) => {
     const known = read.get(id) ?? none;
-    const isSilent = state === 'checking' || state === 'unreachable' || (state === 'unknown' && causes.length === 0);
-    return [id, isSilent ? known : new Set(causes.flatMap(keysOf).filter((key) => known.has(key)))] as const;
+    const current = new Set(health.causes.flatMap(keysOf));
+    // Its words may be missing from one reading, and come back in the next.
+    const hasUnknown = health.causes.some(({ kind }) => kind === 'other');
+    return [id, isSilent(health) ? known : new Set([...known].filter((key) => current.has(key) || (hasUnknown && key.startsWith('other'))))] as const;
   });
   return new Map(kept);
 }

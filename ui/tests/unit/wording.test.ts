@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { describeCause, describePrinter, needsHelp, otherNotes, shortStatus, supplyName } from '../../app/printers/wording';
+import { describeCause, describePrinter, lastingMessage, needsHelp, otherNotes, shortStatus, supplyName, unknownMessage } from '../../app/printers/wording';
 import type { HealthCause, PrinterCard, PrinterHealth } from '../../bridge';
 import { translator } from '../../locales/translate';
 
@@ -13,7 +13,7 @@ const supplies: PrinterHealth['supplies'] = [
   { name: 'Tri', kind: 'ink', colors: ['#00FFFF', '#FF00FF', '#FFFF00'], percent: 5, state: 'low' },
   { name: 'Light Gray', kind: 'ink', colors: ['#C0C0C0'], percent: 5, state: 'low' },
 ];
-const cause = (part: Partial<HealthCause>): HealthCause => ({ kind: 'paperEmpty', severity: 'blocking', isCertain: true, subjects: [], canContinue: false, ...part });
+const cause = (part: Partial<HealthCause>): HealthCause => ({ kind: 'paperEmpty', severity: 'blocking', isCertain: true, subjects: [], canContinue: false, message: null, ...part });
 const health = (state: PrinterHealth['state'], ...causes: HealthCause[]): PrinterHealth => ({ state, causes, trays, supplies, acceptsJobs: true });
 const printer = (value: PrinterHealth): PrinterCard => ({ id: '1', name: 'X', model: null, address: null, abilities: [], pictureUrl: null, hasInk: null, pause: null, health: value });
 
@@ -59,7 +59,7 @@ test('a cartridge without a name leaves no colon behind', () => {
   expect(describeCause(cause({ kind: 'supplyLow' }), health('ready'), t).title).toBe('A cartridge is almost empty.');
   expect(describeCause(cause({ kind: 'supplyToConfirm' }), health('stopped'), t).title).toBe('The printer is waiting for your OK. Cartridge almost empty.');
   // Away from the printer's own page, the text sends there.
-  expect(describeCause(cause({ kind: 'supplyToConfirm', canContinue: true }), health('stopped'), t).text).toBe(t('cause.supplyToConfirm.elsewhere'));
+  expect(describeCause(cause({ kind: 'supplyToConfirm', canContinue: true, message: null }), health('stopped'), t).text).toBe(t('cause.supplyToConfirm.elsewhere'));
   expect(describeCause(cause({ kind: 'supplyLow' }), health('ready'), translator('fr')).title).toBe('Cartouche presque vide.');
 });
 
@@ -79,6 +79,28 @@ test('an empty photo tray and very low ink leave the printer ready, each one tol
   expect(describePrinter(printer(both), t)).toEqual({ title: 'Your X is ready.', text: 'A cartridge is almost empty: color.' });
   expect(otherNotes(both, t).map(({ title }) => title)).toEqual(['The photo tray is empty.']);
   expect([shortStatus(both, t), needsHelp(both)]).toEqual(['Ready', false]);
+});
+
+test('a message that we do not know is told in the words of the printer', () => {
+  const odd = health('stopped', cause({ kind: 'other', isCertain: false, message: 'Odd noise' }), cause({ kind: 'supplyLow', severity: 'attention', subjects: [1] }));
+  expect(describePrinter(printer(odd), t)).toEqual({ title: 'Your printer needs something.', text: 'The printer says: “Odd noise”.' });
+  expect([shortStatus(odd, t), unknownMessage(odd), needsHelp(odd)]).toEqual(['Needs something', 'Odd noise', true]);
+  expect(unknownMessage(health('stopped', cause({ kind: 'other', isCertain: false })))).toBeNull();
+});
+
+test('a message lasts until the printer is well again or stops for something known', () => {
+  const vague = cause({ kind: 'other', isCertain: false });
+  const last = (...of: Parameters<typeof health>) => lastingMessage(health(...of), 'Odd noise');
+  expect([last('unreachable'), last('checking'), last('unknown'), last('stopped', vague), last('stopped', cause({ kind: 'paperJam' }), vague)]).toEqual(Array(5).fill('Odd noise'));
+  expect(last('stopped', { ...vague, message: 'Odd smell' })).toBe('Odd smell');
+  expect([last('ready'), last('stopped', cause({ kind: 'paperJam' })), last('ready', { ...vague, severity: 'information' })]).toEqual([null, null, null]);
+});
+
+test('two unknown things are told once, and a printer that is ready stays so', () => {
+  const odd = (message: string | null) => cause({ kind: 'other', severity: 'attention', isCertain: false, message });
+  const ready = health('ready', odd('Odd noise'), odd(null));
+  expect(describePrinter(printer(ready), t)).toEqual({ title: 'Your X is ready.', text: 'The printer says: “Odd noise”.' });
+  expect(otherNotes(ready, t)).toEqual([]);
 });
 
 test('what is not certain is said to be so', () => {

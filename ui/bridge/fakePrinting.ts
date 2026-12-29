@@ -148,7 +148,7 @@ export function fakePrinting(scenario: string | null, dropped: ReadonlyMap<strin
           isStarted: false,
           obstacles: {
             state: 'stopped', acceptsJobs: true, supplies: [],
-            causes: [{ kind: 'paperEmpty', severity: 'blocking', isCertain: true, subjects: [0], canContinue: false }],
+            causes: [{ kind: 'paperEmpty', severity: 'blocking', isCertain: true, subjects: [0], canContinue: false, message: null }],
             trays: [{ name: 'Main', state: 'empty', isForPhotos: false }],
           },
           ignored: ['quality'],

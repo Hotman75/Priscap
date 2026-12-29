@@ -8,7 +8,7 @@ import type { Section } from '../navigation/sections';
 import { usePreferences } from '../preferences/preferences';
 import { usePrinters } from '../printers/printers';
 import { useAction } from '../printers/useAction';
-import { blockingCause, describePrinter, needsHelp, otherNotes } from '../printers/wording';
+import { blockingCause, describePrinter, needsHelp, otherNotes, unknownMessage } from '../printers/wording';
 import '../../design-system/components/page.css';
 import './home-screen.css';
 import type { PrinterPage } from './pages';
@@ -90,6 +90,7 @@ export function HomeScreen({ printer, onNavigate, onOpen }: Props) {
               {t(checking.isRunning ? 'printer.checking' : 'printer.checkAgain')}
             </Button>
           )}
+          {unknownMessage(health) && <Button onClick={() => onOpen('message')}>{t('message.open')}</Button>}
           {health.state !== 'unreachable' && <SupplyLevels supplies={health.supplies} />}
         </section>
         <div className="home-actions">

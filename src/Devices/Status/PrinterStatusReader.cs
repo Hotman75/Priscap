@@ -45,7 +45,9 @@ public sealed class PrinterStatusReader(
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         limit.CancelAfter(TotalTimeout);
         var status = await ReadStandardAsync(limit.Token, cancellationToken);
-        return hp is not null && HpStop.IsUnclear(status) ? await ExplainAsync(hp, status, limit.Token, cancellationToken) : status;
+        if (hp is not null && HpStop.IsUnclear(status)) status = await ExplainAsync(hp, status, limit.Token, cancellationToken);
+        if (!status.IsUnexplained || status.Message is not null || IsSnmpSilent) return status;
+        return status with { Message = await AskSnmpAsync(snmp => snmp.ReadAlertAsync(limit.Token), cancellationToken) };
     }
 
     private async Task<PrinterStatus> ReadStandardAsync(CancellationToken limit, CancellationToken caller)
@@ -82,12 +84,9 @@ public sealed class PrinterStatusReader(
     private async Task<PrinterStatus?> ReadSnmpAsync(PrinterStatus? known, CancellationToken limit, CancellationToken caller)
     {
         // Many printers have it turned off: asking each time would slow down every reading.
-        if (address is null || (known is not null && _clock.GetUtcNow() < _silentUntil)) return null;
-        SnmpReader? reader = null;
-        try
+        if (known is not null && IsSnmpSilent) return null;
+        return await AskSnmpAsync(async status =>
         {
-            reader = new SnmpReader(address, snmp);
-            var status = new SnmpStatusReader(reader, _clock);
             if (known is null or { State: PrinterState.Unknown })
             {
                 var read = await status.ReadAsync(limit);
@@ -96,6 +95,20 @@ public sealed class PrinterStatusReader(
             }
             var supplies = await status.ReadSuppliesAsync(limit);
             return supplies.Count > 0 && (known.Supplies.Count == 0 || supplies.Any(s => s.Percent is not null)) ? known.WithSupplies(supplies) : null;
+        }, caller);
+    }
+
+    private bool IsSnmpSilent => _clock.GetUtcNow() < _silentUntil;
+
+    /// <returns>Null when there was no usable answer.</returns>
+    private async Task<T?> AskSnmpAsync<T>(Func<SnmpStatusReader, Task<T?>> read, CancellationToken caller) where T : class
+    {
+        if (address is null) return null;
+        SnmpReader? reader = null;
+        try
+        {
+            reader = new SnmpReader(address, snmp);
+            return await read(new SnmpStatusReader(reader, _clock));
         }
         catch (Exception ex) when (ex is SnmpException or System.Net.Sockets.SocketException || (ex is OperationCanceledException && !caller.IsCancellationRequested))
         {

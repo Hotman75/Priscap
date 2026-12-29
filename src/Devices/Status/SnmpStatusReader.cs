@@ -8,9 +8,10 @@ using Column = IReadOnlyDictionary<string, SnmpValue>;
 internal sealed class SnmpStatusReader(SnmpReader reader, TimeProvider clock)
 {
     private const string Device = "1.3.6.1.2.1.25.3.2.1.5", Printer = "1.3.6.1.2.1.25.3.5.1",
-        TrayTable = "1.3.6.1.2.1.43.8.2.1", SupplyTable = "1.3.6.1.2.1.43.11.1.1", Colorant = "1.3.6.1.2.1.43.12.1.1.4";
+        TrayTable = "1.3.6.1.2.1.43.8.2.1", SupplyTable = "1.3.6.1.2.1.43.11.1.1", Colorant = "1.3.6.1.2.1.43.12.1.1.4",
+        AlertTable = "1.3.6.1.2.1.43.18.1.1";
 
-    private const int Receptacle = 4, Down = 5;
+    private const int Receptacle = 4, Down = 5, Critical = 3;
 
     private static readonly int[] TrayColumns = [3, 4, 5, 9, 10, 11, 13], SupplyColumns = [3, 4, 5, 6, 7, 8, 9];
 
@@ -55,6 +56,12 @@ internal sealed class SnmpStatusReader(SnmpReader reader, TimeProvider clock)
             : e + (device == Down || (state == PrinterState.Stopped && Stoppers.Contains(e)) ? "-error" : "-warning"));
         return new(state, ConditionReader.Read(state, reasons, trays, supplies), trays, supplies, clock.GetUtcNow());
     }
+
+    /// <summary>What the device writes about the first thing that stops it.</summary>
+    public async Task<string?> ReadAlertAsync(CancellationToken cancellationToken) =>
+        await ReadColumnsAsync([$"{AlertTable}.2", $"{AlertTable}.8"], cancellationToken) is [var severities, var texts]
+            ? texts.Where(t => Number(severities, t.Key) == Critical).Select(t => DeviceWords.Message(t.Value.Text)).FirstOrDefault(m => m is not null)
+            : null;
 
     public async Task<IReadOnlyList<Supply>> ReadSuppliesAsync(CancellationToken cancellationToken)
     {

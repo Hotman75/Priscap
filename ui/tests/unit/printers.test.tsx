@@ -10,7 +10,7 @@ afterEach(() => (cleanup(), vi.useRealTimers(), vi.restoreAllMocks()));
 const list = (state: HealthState, selectedId = 'one', ...kinds: HealthCauseKind[]): PrinterList => ({
   printers: ['one', 'two'].map((id) => ({
     id, name: id, model: null, address: null, abilities: [], pictureUrl: null, hasInk: null, pause: null, 
-    health: { state, causes: kinds.map((kind) => ({ kind, severity: 'information', isCertain: true, canContinue: false, subjects: [] })), trays: [], supplies: [], acceptsJobs: true },
+    health: { state, causes: kinds.map((kind) => ({ kind, severity: 'information', isCertain: true, canContinue: false, message: null, subjects: [] })), trays: [], supplies: [], acceptsJobs: true },
   })),
   selectedId,
 });
@@ -64,7 +64,7 @@ test('a printer found again is announced until it is dismissed, on its own scree
   expect(printers.hasMoved).toBe(false);
 });
 
-const cause = (kind: HealthCauseKind, ...subjects: number[]) => ({ kind, severity: 'information', isCertain: true, canContinue: false, subjects }) as const;
+const cause = (kind: HealthCauseKind, ...subjects: number[]) => ({ kind, severity: 'information', isCertain: true, canContinue: false, message: null, subjects }) as const;
 
 test('what was read stays read until it is over', () => {
   const { send } = setUp(list('ready', 'one', 'coverOpen'));
@@ -94,4 +94,21 @@ test('without a printer, nothing is asked', () => {
   act(() => void vi.advanceTimersByTime(300_000));
   expect(printers.selected).toBeNull();
   expect(call).not.toHaveBeenCalled();
+});
+
+test('another message of the printer is news again', () => {
+  setUp(list('ready'));
+  const says = (message: string) => ({ ...cause('other'), message });
+  act(() => printers.markRead(says('Odd noise')));
+  expect([printers.isRead(says('Odd noise')), printers.isRead(says('Odd smell'))]).toEqual([true, false]);
+});
+
+test('a message that was read stays so when one reading comes without it', () => {
+  const says = { ...cause('other'), message: 'Odd noise' };
+  const { send } = setUp(list('ready'));
+  act(() => printers.markRead(says));
+  send('printers.changed', list('ready', 'one', 'other'));
+  expect(printers.isRead(says)).toBe(true);
+  send('printers.changed', list('ready'));
+  expect(printers.isRead(says)).toBe(false);
 });

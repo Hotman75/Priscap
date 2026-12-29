@@ -11,7 +11,12 @@ public enum HealthState { Checking, Ready, Busy, Stopped, Unreachable, Unknown }
 /// <param name="IsCertain">False when the printer contradicts itself: to be worded as a possibility.</param>
 /// <param name="Subjects">Places in the list of trays or of supplies.</param>
 /// <param name="CanContinue">The printer offers to go on in spite of it, and the app can tell it to.</param>
-public sealed record HealthCause(HealthCauseKind Kind, HealthSeverity Severity, bool IsCertain, IReadOnlyList<int> Subjects, bool CanContinue = false);
+/// <param name="Message">The words of the printer itself, for a cause that the app does not know.</param>
+public sealed record HealthCause(HealthCauseKind Kind, HealthSeverity Severity, bool IsCertain, IReadOnlyList<int> Subjects, bool CanContinue = false, string? Message = null)
+{
+    /// <summary>Without the words of the printer, which may be private.</summary>
+    public override string ToString() => $"{Kind} ({Severity}{(IsCertain ? "" : ", unsure")})";
+}
 
 public enum HealthSeverity { Information, Attention, Blocking }
 

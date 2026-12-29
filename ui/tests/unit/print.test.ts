@@ -72,7 +72,7 @@ test('types and trays are named, even those of a vendor', () => {
 const run: PrintRun = {
   id: 'r', documentName: 'a.pdf', printerId: 'p', printerName: 'P', stage: 'printing', sent: 4, toSend: 4, printed: 1, toPrint: 4, pagesToPrint: 4, isHandedOver: true, cause: null, failure: null, ignored: [],
 };
-const jammed = { health: { state: 'stopped', acceptsJobs: true, trays: [], supplies: [], causes: [{ kind: 'paperJam', severity: 'blocking', isCertain: true, subjects: [], canContinue: false }] } } as unknown as PrinterCard;
+const jammed = { health: { state: 'stopped', acceptsJobs: true, trays: [], supplies: [], causes: [{ kind: 'paperJam', severity: 'blocking', isCertain: true, subjects: [], canContinue: false, message: null }] } } as unknown as PrinterCard;
 
 test('the page under way is told, and never one past the last', () => {
   expect(describeRun(run, undefined, t).title).toBe(t('print.run.progress', { number: '2', count: '4' }));
@@ -95,7 +95,7 @@ test('the app has to stay open until the printer has everything', () => {
 test('an empty tray that holds the print is not said to be replaced by another', () => {
   const tray = { name: '', state: 'empty', isForPhotos: false } as const;
   const health = { state: 'ready', acceptsJobs: true, supplies: [], trays: [tray, { ...tray, state: 'ready', isForPhotos: true }], causes: [] } as unknown as PrinterCard['health'];
-  const cause = { kind: 'paperEmpty', severity: 'attention', isCertain: true, subjects: [0], canContinue: false } as const;
+  const cause = { kind: 'paperEmpty', severity: 'attention', isCertain: true, subjects: [0], canContinue: false, message: null } as const;
   expect(describeObstacle(cause, health, t).title).toBe(t('cause.paperEmpty'));
 });
 

@@ -59,10 +59,24 @@ function textsOf({ kind, severity, subjects, canContinue }: HealthCause, { trays
   return [`cause.${kind}`, `cause.${kind}.do`];
 }
 
+/** What the printer writes itself about something that the app does not know. */
+export const unknownMessage = ({ state, causes }: PrinterHealth): string | null =>
+  state === 'unreachable' ? null : (causes.find(({ kind, message }) => kind === 'other' && message)?.message ?? null);
+
+/** Switched off, or not asked yet: this does not mean that what it said is over. */
+export const isSilent = ({ state, causes }: PrinterHealth): boolean =>
+  state === 'unreachable' || state === 'checking' || (state === 'unknown' && causes.length === 0);
+
+/** The message to go on showing: a reading without the words of the printer does not end what it asked for. */
+export const lastingMessage = (health: PrinterHealth, last: string | null): string | null =>
+  unknownMessage(health) ?? (isSilent(health) || health.causes.some(({ kind, severity }) => kind === 'other' && severity !== 'information') ? last : null);
+
 const isAboutSupplies = ({ kind }: HealthCause) =>
   kind === 'supplyEmpty' || kind === 'supplyLow' || kind === 'supplyMissing' || kind === 'supplyToConfirm';
 
 export function describeCause(cause: HealthCause, health: PrinterHealth, t: Translate): Wording {
+  // Its own words: nothing to doubt.
+  if (cause.kind === 'other' && cause.message) return { title: t('cause.message'), text: t('message.says', { message: cause.message }) };
   const [title, advice] = textsOf(cause, health);
   const text = cause.isCertain ? t(advice) : `${t(advice)} ${t('printer.uncertain')}`;
   if (!isAboutSupplies(cause)) return { title: t(title), text };
@@ -85,7 +99,8 @@ export function describePrinter({ name, health }: PrinterCard, t: Translate): Wo
   }
   const worry = mainCause(health);
   const situation = situationOf(health);
-  const text = worry ? describeCause(worry, health, t).title : t(`printer.text.${situation}`);
+  const wording = worry && describeCause(worry, health, t);
+  const text = wording ? (worry.message ? wording.text : wording.title) : t(`printer.text.${situation}`);
   return { title: t(`printer.title.${situation}`, { name }), text };
 }
 
@@ -97,11 +112,14 @@ export interface Note extends Wording {
 export function otherNotes(health: PrinterHealth, t: Translate): Note[] {
   if (health.state === 'unreachable') return [];
   const main = mainCause(health);
-  const told = new Set(main && [describeCause(main, health, t).title]);
+  // Two things that the app does not know are told once, with the words of the printer if there are any.
+  const keyOf = (cause: HealthCause) => (cause.kind === 'other' ? cause.kind : describeCause(cause, health, t).title);
+  const told = new Set(main && [keyOf(main)]);
   return health.causes.flatMap((cause) => {
     const wording = describeCause(cause, health, t);
-    if (told.has(wording.title)) return [];
-    told.add(wording.title);
+    const key = keyOf(cause);
+    if (told.has(key)) return [];
+    told.add(key);
     return { ...wording, cause };
   });
 }
@@ -111,5 +129,6 @@ export function shortStatus(health: PrinterHealth, t: Translate): string {
   const blocking = blockingCause(health);
   if (blocking?.kind === 'paperEmpty') return t('device.needsPaper');
   if (blocking?.kind === 'paperJam') return t('device.paperJam');
+  if (blocking?.kind === 'other' && blocking.message) return t('device.asks');
   return t(`device.${blocking ? 'stopped' : situationOf(health)}`);
 }

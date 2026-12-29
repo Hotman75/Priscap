@@ -8,7 +8,8 @@ namespace PrinterApp.Devices.Tests.Status;
 public sealed class SnmpStatusTests
 {
     private const string Printer = "1.3.6.1.2.1.25.3.5.1", Device = "1.3.6.1.2.1.25.3.2.1.5.1",
-        Trays = "1.3.6.1.2.1.43.8.2.1", Supplies = "1.3.6.1.2.1.43.11.1.1", Colorant = "1.3.6.1.2.1.43.12.1.1.4.1";
+        Trays = "1.3.6.1.2.1.43.8.2.1", Supplies = "1.3.6.1.2.1.43.11.1.1", Colorant = "1.3.6.1.2.1.43.12.1.1.4.1",
+        Alerts = "1.3.6.1.2.1.43.18.1.1";
 
     [Theory]
     [InlineData(3, 2, 0x00, PrinterState.Ready, null)]
@@ -97,6 +98,30 @@ public sealed class SnmpStatusTests
 
         Assert.Equal(PrinterState.Unknown, (await ReadAsync(responder)).State);
     }
+
+    [Theory]
+    [InlineData(0x00, "Fuser error 50.4")]
+    [InlineData(0x04, null)] // a jam: its words would add nothing
+    public async Task Its_first_critical_alert_is_read_when_the_cause_is_not_known(byte errors, string? expected)
+    {
+        using var responder = Answering(1, 5, errors);
+        AddAlert(responder, 1, severity: 4, "Toner is low");
+        AddAlert(responder, 2, severity: 3, "Fuser error 50.4");
+        AddAlert(responder, 3, severity: 3, "Something else");
+
+        Assert.Equal(expected, (await ReadAsync(responder)).Message);
+    }
+
+    [Fact]
+    public async Task An_alert_that_is_not_in_utf_8_is_readable()
+    {
+        using var responder = Answering(1, 5, 0).With($"{Alerts}.2.1.1", 3).With($"{Alerts}.8.1.1", System.Text.Encoding.Latin1.GetBytes("Capot arrière ouvert"));
+
+        Assert.Equal("Capot arrière ouvert", (await ReadAsync(responder)).Message);
+    }
+
+    private static void AddAlert(SnmpResponder responder, int row, int severity, string text) =>
+        responder.With($"{Alerts}.2.1.{row}", severity).With($"{Alerts}.8.1.{row}", text);
 
     private static SnmpResponder Answering(int activity, int device, byte errors) =>
         new SnmpResponder().With(Device, device).With($"{Printer}.1.1", activity).With($"{Printer}.2.1", [errors]);
