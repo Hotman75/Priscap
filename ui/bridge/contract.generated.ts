@@ -13,6 +13,26 @@ export interface AppSettings {
   readonly inkSaving: InkSavingChoice;
 }
 
+export interface CartridgeCost {
+  readonly cartridge: string;
+  readonly name: string;
+  readonly kind: PrinterSupplyKind;
+  readonly colors: readonly (string)[];
+  readonly pages: number | null;
+  readonly price: CartridgePrice | null;
+}
+
+export interface CartridgePrice {
+  readonly amount: number;
+  readonly currency: string;
+}
+
+export interface CartridgePricing {
+  readonly id: string;
+  readonly cartridge: string;
+  readonly amount: number | null;
+}
+
 export interface CartridgeUse {
   readonly colors: readonly (string)[];
   readonly upkeepPercent: number;
@@ -151,6 +171,12 @@ export interface OpenedDocument {
 }
 
 export type OrientationChoice = 'automatic' | 'portrait' | 'landscape';
+
+export interface PageCosts {
+  readonly currency: string;
+  readonly countsPages: boolean;
+  readonly cartridges: readonly (CartridgeCost)[];
+}
 
 export interface PageCrop {
   readonly desk: PageDesk;
@@ -511,6 +537,8 @@ export interface Commands {
   'printers.inkUse': { request: PrinterReference; response: InkUse };
   'printers.markPauseRead': { request: PrinterReference; response: Record<string, never> };
   'printers.remindOfPauses': { request: PauseReminder; response: Record<string, never> };
+  'printers.pageCosts': { request: PrinterReference; response: PageCosts };
+  'printers.setCartridgePrice': { request: CartridgePricing; response: PageCosts };
   'search.start': { request: SearchRequest; response: Record<string, never> };
   'search.stop': { request: Record<string, never>; response: Record<string, never> };
   'search.read': { request: Record<string, never>; response: SearchProgress };
@@ -555,6 +583,7 @@ export interface Events {
   'settings.changed': AppSettings;
   'printers.changed': PrinterList;
   'printers.foundAgain': PrinterReference;
+  'printers.pageCostsChanged': PrinterReference;
   'search.changed': SearchProgress;
   'print.changed': PrintActivity;
   'scan.changed': ScanActivity;

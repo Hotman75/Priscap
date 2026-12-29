@@ -82,7 +82,7 @@ public sealed class LevelLedgerTests : IDisposable
     }
 
     [Fact]
-    public void Only_ink_that_is_measured_counts_and_twin_cartridges_stay_apart()
+    public void Only_ink_and_toner_that_are_measured_count_and_twin_cartridges_stay_apart()
     {
         PrinterSupply[] supplies =
         [
@@ -90,8 +90,9 @@ public sealed class LevelLedgerTests : IDisposable
             Ink(40) with { Colors = ["#00FFFF", "#FF00FF"] },
         ];
         var levels = CartridgeLevel.Of(supplies);
-        Assert.Equal([new("#000000", 0, 70), new("#000000", 2, 60), new("#00FFFF#FF00FF", 0, 40)], levels);
-        Assert.Equal(["#00FFFF", "#FF00FF"], levels[2].ColorList);
+        Assert.Equal([new("#000000", 0, 70), new("#000000", 2, 60), new("#000000", 0, 50, PrinterSupplyKind.Toner), new("#00FFFF#FF00FF", 0, 40)], levels);
+        Assert.Equal(["#00FFFF", "#FF00FF"], levels[3].ColorList);
+        Assert.Equal(4, levels.Select(l => l.Key).Distinct().Count());
     }
 
     public void Dispose() => _folder.Dispose();

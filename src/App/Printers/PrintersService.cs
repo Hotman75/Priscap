@@ -33,17 +33,26 @@ public sealed class PrintersService : IDisposable
     private readonly PrintingPauses _pauses;
     private readonly InkLedger _ink;
     private readonly LevelLedger _levels;
+    private readonly CartridgePrices _prices;
+
+    /// <summary>The printers that were asked for their number of pages, and did not tell it.</summary>
+    private readonly ConcurrentDictionary<Guid, bool> _withoutCounter = [];
     private readonly InkObserver _inkObserver;
     private readonly TimeProvider _clock;
     private readonly PrinterResumer _resumer;
 
     public PrinterSearch Search { get; }
 
+    private PageCosting Costs { get; }
+
     /// <summary>Raised in order, one at a time.</summary>
     public event Action<PrinterList>? Changed;
 
     /// <summary>The printer had moved to another address.</summary>
     public event Action<Guid>? FoundAgain;
+
+    /// <summary>What a page costs may be told otherwise.</summary>
+    public event Action<Guid>? PageCostsChanged;
 
     /// <summary>Raised once the printer is no longer on the list: nothing of it must be kept.</summary>
     internal event Action<Guid>? Removed;
@@ -60,6 +69,9 @@ public sealed class PrintersService : IDisposable
         _clock = clock ?? TimeProvider.System;
         _ink = new(folder, report);
         _levels = new(folder, report);
+        _prices = new(folder, report);
+        Costs = new(_levels, _prices);
+        _levels.Changed += id => PageCostsChanged?.Invoke(id);
         // Printers that could not be read are not printers that were removed.
         if (!_registry.IsUnread)
         {
@@ -67,6 +79,7 @@ public sealed class PrintersService : IDisposable
             _reminders.KeepOnly(_registry.Printers.Select(p => p.Id));
             _ink.KeepOnly(_registry.Printers.Select(p => p.Id));
             _levels.KeepOnly(_registry.Printers.Select(p => p.Id));
+            _prices.KeepOnly(_registry.Printers.Select(p => p.Id));
         }
         var finder = network.Finder(report);
         _monitor = new(_registry, finder, report, _lifetime.Token);
@@ -112,7 +125,7 @@ public sealed class PrintersService : IDisposable
         if (_registry.Find(printer.Id) is { Capabilities.All.Count: 0 } && _plan.TryBegin(printer.Id))
             InBackground(() => ExamineAsync(printer.Id, _lifetime.Token));
         NoteInk(printer.Id);
-        if (_registry.Find(printer.Id) is { HasInk: true } && _pauses.TryBegin(printer.Id)) InBackground(() => CountAsync(printer.Id));
+        if (_registry.Find(printer.Id) is { HasInk: not null } && _pauses.TryBegin(printer.Id)) InBackground(() => CountAsync(printer.Id));
     }
 
     public async Task ExamineAsync(string id, CancellationToken cancellationToken)
@@ -146,13 +159,32 @@ public sealed class PrintersService : IDisposable
         {
             // The levels are read again for it: the answer does not wait.
             InBackground(() => _inkObserver.NoteAsync(printer, usage, at, _lifetime.Token));
-            var canEstimate = _levels.Knows(printer.Id) || usage.Pages is not null && CartridgeLevel.Of(_monitor.HealthOf(printer.Id).Supplies).Count > 0;
+            var canEstimate = _levels.KnowsInkOf(printer.Id) || usage.Pages is not null && CartridgeLevel.Of(_monitor.HealthOf(printer.Id).Supplies).Any(l => l.IsInk);
             return new([], null, canEstimate ? _levels.EstimateOf(printer.Id) : null);
         }
         // What was just read counts in what is told.
         await _inkObserver.NoteAsync(printer, usage, at, cancellationToken);
         return new([.. usage.Upkeep.Select(u => new CartridgeUse(u.Colors, u.Percent))], _ink.SummaryOf(printer.Id).ToWatch(_reminders.Of(printer.Id)));
     }
+
+    /// <summary>What a page costs with each cartridge, from what was already read of the printer.</summary>
+    public PageCosts ReadPageCosts(string id)
+    {
+        var printer = Get(id);
+        return CostsOf(printer.Id, _monitor.HealthOf(printer.Id).Supplies);
+    }
+
+    /// <param name="amount">Null to forget the price.</param>
+    /// <returns>The costs with that price.</returns>
+    public PageCosts SetCartridgePrice(string id, string cartridge, double? amount)
+    {
+        var printer = Get(id);
+        var supplies = _monitor.HealthOf(printer.Id).Supplies;
+        Saving(() => Costs.SetPrice(printer.Id, supplies, cartridge, amount));
+        return CostsOf(printer.Id, supplies);
+    }
+
+    private PageCosts CostsOf(Guid id, IReadOnlyList<PrinterSupply> supplies) => Costs.Of(id, supplies, _withoutCounter.GetValueOrDefault(id));
 
     /// <returns>Null when the printer is at work or did not answer, or when it is stopped: a cartridge may be out.</returns>
     private async Task<IReadOnlyList<PrinterSupply>?> ReadSuppliesAsync(Guid id, CancellationToken cancellationToken)
@@ -213,6 +245,8 @@ public sealed class PrintersService : IDisposable
         _reminders.Forget(printer.Id);
         _ink.Forget(printer.Id);
         _levels.Forget(printer.Id);
+        _prices.Forget(printer.Id);
+        _withoutCounter.TryRemove(printer.Id, out _);
         _pictures.Forget(printer.Id);
         Removed?.Invoke(printer.Id);
         Search.Announce();
@@ -278,8 +312,9 @@ public sealed class PrintersService : IDisposable
             var at = _clock.GetUtcNow();
             var usage = await UsageOf(printer, _lifetime.Token);
             pages = usage.Pages;
-            InBackground(() => _inkObserver.NoteAsync(printer, usage, at, _lifetime.Token));
-            if (pages is not null) NotePages(id, pages);
+            InBackground(() => _inkObserver.NoteWithLevelsAsync(printer, usage, at, _lifetime.Token));
+            // Toner does not dry: a pause costs nothing.
+            if (pages is not null && _registry.Find(id) is { HasInk: true }) NotePages(id, pages);
         }
         finally
         {
@@ -287,8 +322,16 @@ public sealed class PrintersService : IDisposable
         }
     }
 
-    private static Task<PrinterUsage> UsageOf(RegisteredPrinter printer, CancellationToken cancellationToken) =>
-        printer.UsageReader()?.ReadAsync(cancellationToken) ?? Task.FromResult(PrinterUsage.Unknown);
+    private async Task<PrinterUsage> UsageOf(RegisteredPrinter printer, CancellationToken cancellationToken)
+    {
+        var usage = printer.UsageReader() is { } reader ? await reader.ReadAsync(cancellationToken) : PrinterUsage.Unknown;
+        if (!usage.HasAnswered) return usage;
+        var isMissing = usage.Pages is null;
+        var wasMissing = _withoutCounter.GetValueOrDefault(printer.Id);
+        _withoutCounter[printer.Id] = isMissing;
+        if (isMissing != wasMissing) PageCostsChanged?.Invoke(printer.Id);
+        return usage;
+    }
 
     /// <summary>Remembered, for the times when the printer is off.</summary>
     private void NoteInk(Guid id)

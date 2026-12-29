@@ -1,11 +1,11 @@
 using PrinterApp.Bridge.Contract;
+using PrinterApp.Devices.Usage;
 using PrinterApp.Storage.Files;
 
 namespace PrinterApp.App.Ink;
 
 /// <summary>
-/// Keeps the ink levels and the number of pages of the printers that do not count their cleanings,
-/// on this machine only.
+/// Keeps the levels of ink and toner of the printers with their number of pages, on this machine only.
 /// </summary>
 public sealed class LevelLedger
 {
@@ -34,9 +34,17 @@ public sealed class LevelLedger
         Load();
     }
 
+    /// <summary>Raised once what is told of a printer may have changed.</summary>
+    internal event Action<Guid>? Changed;
+
     internal void Note(Guid printer, LevelReading reading)
     {
-        if (reading.Levels.Count == 0) return;
+        if (reading.Levels.Count > 0 && Keep(printer, reading)) Changed?.Invoke(printer);
+    }
+
+    /// <returns>False when nothing new was learned.</returns>
+    private bool Keep(Guid printer, LevelReading reading)
+    {
         lock (_gate)
         {
             RetryReading();
@@ -45,11 +53,12 @@ public sealed class LevelLedger
             known.RemoveAll(r => r.Until - reading.Until > Crossing);
             var last = known.LastOrDefault();
             // Readings may cross: one that began before the last is late.
-            if (last is not null && reading.Since < last.Until) return;
-            if (last?.IsSameAs(reading) == true)
+            if (last is not null && reading.Since < last.Until) return false;
+            var isSame = last?.IsSameAs(reading) == true;
+            if (last is not null && isSame)
             {
                 known[^1] = last with { Until = reading.Until };
-                if (_saved.TryGetValue(printer, out var saved) && reading.Until - saved < SaveAfter) return;
+                if (_saved.TryGetValue(printer, out var saved) && reading.Until - saved < SaveAfter) return false;
             }
             else
             {
@@ -58,13 +67,32 @@ public sealed class LevelLedger
             if (known.Count > _most) known.RemoveRange(0, known.Count - _most);
             _saved[printer] = reading.Until;
             Save();
+            return !isSame;
         }
     }
 
-    /// <summary>Whether its levels were ever kept.</summary>
-    internal bool Knows(Guid printer)
+    /// <summary>Whether levels of ink were ever kept for it.</summary>
+    internal bool KnowsInkOf(Guid printer)
     {
-        lock (_gate) return _readings.TryGetValue(printer, out var readings) && readings.Count > 0;
+        lock (_gate) return _readings.TryGetValue(printer, out var readings) && readings.Any(r => r.Levels.Any(l => l.IsInk));
+    }
+
+    /// <summary>What its pages were last counted with. Null when nothing was kept.</summary>
+    internal PageCounter? CounterOf(Guid printer)
+    {
+        lock (_gate) return _readings.TryGetValue(printer, out var readings) && readings.Count > 0 ? readings[^1].Counter : null;
+    }
+
+    /// <summary>The cartridges as they were last seen.</summary>
+    internal IReadOnlyList<CartridgeLevel> LastOf(Guid printer)
+    {
+        lock (_gate) return _readings.TryGetValue(printer, out var readings) && readings.Count > 0 ? readings[^1].Levels : [];
+    }
+
+    /// <summary>How many pages a full cartridge prints, by the key of the cartridge; without those not known yet.</summary>
+    internal IReadOnlyDictionary<string, int> YieldsOf(Guid printer)
+    {
+        lock (_gate) return CartridgeYield.Of(_readings.TryGetValue(printer, out var readings) ? readings : []);
     }
 
     internal InkEstimate EstimateOf(Guid printer)

@@ -25,6 +25,9 @@ public static class BridgeContract
     public static readonly Command<PrinterReference, Nothing> MarkPauseRead = new("printers.markPauseRead");
 
     public static readonly Command<PauseReminder, Nothing> RemindOfPauses = new("printers.remindOfPauses");
+    /// <summary>What a page costs, from the levels seen until now: the printer is not asked.</summary>
+    public static readonly Command<PrinterReference, PageCosts> ReadPageCosts = new("printers.pageCosts");
+    public static readonly Command<CartridgePricing, PageCosts> SetCartridgePrice = new("printers.setCartridgePrice");
     public static readonly Command<PrinterReference, PrinterReference> AddFoundPrinter = new("printers.addFound");
     public static readonly Command<TypedAddress, PrinterReference> AddPrinterAt = new("printers.addAt");
     public static readonly Command<SearchRequest, Nothing> StartSearch = new("search.start");
@@ -87,6 +90,8 @@ public static class BridgeContract
     public static readonly Event<PrinterList> PrintersChanged = new("printers.changed");
     /// <summary>The printer had moved to another address.</summary>
     public static readonly Event<PrinterReference> PrinterFoundAgain = new("printers.foundAgain");
+    /// <summary>What the pages of a printer cost is to be read again.</summary>
+    public static readonly Event<PrinterReference> PageCostsChanged = new("printers.pageCostsChanged");
     public static readonly Event<SearchProgress> SearchChanged = new("search.changed");
     public static readonly Event<PrintActivity> PrintChanged = new("print.changed");
     public static readonly Event<ScanActivity> ScanChanged = new("scan.changed");
@@ -96,7 +101,7 @@ public static class BridgeContract
     [
         AppInfo, ReportFailure, ReadSettings, SaveSettings,
         ReadPrinters, SelectPrinter, RefreshPrinter, ExaminePrinter, IdentifyPrinter, ContinuePrinter, RenamePrinter, RemovePrinter, AddFoundPrinter, AddPrinterAt,
-        ReadInkUse, MarkPauseRead, RemindOfPauses,
+        ReadInkUse, MarkPauseRead, RemindOfPauses, ReadPageCosts, SetCartridgePrice,
         StartSearch, StopSearch, ReadSearch,
         ChooseDocument, OpenDropped, UnlockDocument, JoinDocuments, CloseDocument,
         ReadPrintOffer, PreviewPrint, ReadInkGain, StartPrint, CancelPrint, ReadPrint, DismissPrint,
@@ -105,5 +110,5 @@ public static class BridgeContract
         ReadSaveFolder, ChooseSaveFolder, ReadUnfinished, ResumeUnfinished, DiscardUnfinished,
     ];
 
-    public static IReadOnlyList<EventDescriptor> Events { get; } = [SettingsChanged, PrintersChanged, PrinterFoundAgain, SearchChanged, PrintChanged, ScanChanged, PagesChanged];
+    public static IReadOnlyList<EventDescriptor> Events { get; } = [SettingsChanged, PrintersChanged, PrinterFoundAgain, PageCostsChanged, SearchChanged, PrintChanged, ScanChanged, PagesChanged];
 }

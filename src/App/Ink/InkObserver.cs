@@ -12,7 +12,7 @@ namespace PrinterApp.App.Ink;
 /// <param name="recognize">Gives the printer at its address of now, or null when it does not answer.</param>
 /// <param name="isKnown">Whether the printer was not removed.</param>
 /// <param name="counted">Receives the pages counted by the printer at each reading that is kept.</param>
-/// <param name="levels">For the printers that do not count their ink.</param>
+/// <param name="levels">Reads what is left in the cartridges.</param>
 internal sealed class InkObserver(InkLedger ledger, TimeProvider clock, Func<Guid, CancellationToken, Task<RegisteredPrinter?>> recognize, Func<Guid, bool> isKnown, Action<Guid, PageCount>? counted = null, InkLevelObserver? levels = null)
 {
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(1);
@@ -54,7 +54,7 @@ internal sealed class InkObserver(InkLedger ledger, TimeProvider clock, Func<Gui
         if (usage.Pages is not { } pages || IsDuringPrint(printer.Id, at)) return;
         if (usage is { Drops.Count: 0, Upkeep.Count: 0 })
         {
-            if (levels is not null) await levels.NoteAsync(printer, pages, at, () => !IsDuringPrint(printer.Id, at), () => isKnown(printer.Id), cancellationToken);
+            await NoteLevelsAsync(printer, usage, at, cancellationToken);
             return;
         }
         if (usage.Drops.Count == 0) return;
@@ -72,6 +72,19 @@ internal sealed class InkObserver(InkLedger ledger, TimeProvider clock, Func<Gui
         counted?.Invoke(printer.Id, pages);
         // Removed meanwhile: nothing of it is kept.
         if (!isKnown(printer.Id)) ledger.Forget(printer.Id);
+    }
+
+    /// <summary>The levels too, for the printers that count their ink: it takes longer, and nothing may wait for it.</summary>
+    public async Task NoteWithLevelsAsync(RegisteredPrinter printer, PrinterUsage usage, DateTimeOffset at, CancellationToken cancellationToken)
+    {
+        await NoteAsync(printer, usage, at, cancellationToken);
+        if (usage is not { Drops.Count: 0, Upkeep.Count: 0 }) await NoteLevelsAsync(printer, usage, at, cancellationToken);
+    }
+
+    private async Task NoteLevelsAsync(RegisteredPrinter printer, PrinterUsage usage, DateTimeOffset at, CancellationToken cancellationToken)
+    {
+        if (levels is null || usage.Pages is not { } pages || IsDuringPrint(printer.Id, at)) return;
+        await levels.NoteAsync(printer, pages, at, () => !IsDuringPrint(printer.Id, at), () => isKnown(printer.Id), cancellationToken);
     }
 
     private async Task ReadAsync(Guid id, CancellationToken cancellationToken)

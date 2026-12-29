@@ -1,5 +1,6 @@
 import { BridgeError } from './client';
 import type { FoundPrinter, InkEstimate, InkWatch, HealthCause, PrinterCard, PrinterHealth } from './contract.generated';
+import { fakePageCosts } from './fakePageCosts';
 import type { Handlers, Send } from './fakeCore';
 
 type PrinterHandlers = Pick<Handlers, Extract<keyof Handlers, `printers.${string}` | `search.${string}`>>;
@@ -62,6 +63,7 @@ const scenarios: Readonly<Record<string, () => PrinterCard[]>> = {
   inkCauses: () => one(health('ready')),
   inkTurnedOn: () => one(health('ready')),
   reminderStuck: () => one(health('ready')),
+  priceStuck: () => one(health('ready')),
   reminderAlone: () => one(health('ready')),
   levelsWatched: () => one(health('ready')),
   levelsEarly: () => one(health('ready')),
@@ -108,6 +110,7 @@ const estimates: Readonly<Record<string, InkEstimate>> = {
 /** The printers of the stand-in core. */
 export function fakePrinters(scenario: string | null, send: Send): PrinterHandlers {
   let watch: InkWatch = watches[scenario ?? ''] ?? { days: 9, daysLeft: 21, pages: 4, causes: [], tip: null, reminderDays: null };
+  const costs = fakePageCosts(scenario);
   let printers = (scenarios[scenario ?? 'ready'] ?? scenarios.ready!)();
   let selectedId = printers[0]?.id ?? null;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -160,6 +163,8 @@ export function fakePrinters(scenario: string | null, send: Send): PrinterHandle
       if (estimate) return { cartridges: [], watch: null, estimate };
       return { watch, estimate: null, cartridges: [{ colors: ['#00FFFF', '#FF00FF', '#FFFF00'], upkeepPercent: 52 }, { colors: ['#000000'], upkeepPercent: 35 }] };
     },
+    'printers.pageCosts': costs.read,
+    'printers.setCartridgePrice': ({ cartridge, amount }) => costs.setPrice(cartridge, amount),
     'printers.addFound': ({ id }) => add(network.find((printer) => printer.id === id)!),
     'printers.addAt': ({ address }) => {
       if (!/^[\d.]+$/.test(address)) throw new BridgeError('error.addressInvalid');

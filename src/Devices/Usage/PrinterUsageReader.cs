@@ -15,7 +15,10 @@ namespace PrinterApp.Devices.Usage;
 /// <param name="host">A name or an address; an IPv6 address is in brackets.</param>
 public sealed class PrinterUsageReader(string host, string? model, IReadOnlyList<DiscoveredService> services, ProbeOptions? options = null, SnmpOptions? snmp = null)
 {
-    private const string HpPage = "/DevMgmt/ProductUsageDyn.xml", PagesColumn = "1.3.6.1.2.1.43.10.2.1.4", UpTime = "printer-up-time";
+    private const string HpPage = "/DevMgmt/ProductUsageDyn.xml", PagesColumn = "1.3.6.1.2.1.43.10.2.1.4", UnitColumn = "1.3.6.1.2.1.43.10.2.1.3", UpTime = "printer-up-time";
+
+    /// <summary>In the standard, the unit of a counter of printed sides.</summary>
+    private const int Impressions = 7;
 
     private readonly ProbeOptions _options = options ?? new();
 
@@ -57,8 +60,10 @@ public sealed class PrinterUsageReader(string host, string? model, IReadOnlyList
         try
         {
             using var reader = new SnmpReader(address, snmp);
-            var counters = (await reader.ReadColumnAsync(PagesColumn, deadline.Token)).Select(c => c.Value.Number).OfType<int>().Where(n => n > 0).ToList();
-            return counters.Count > 0 ? new(counters.Sum(n => (long)n), PageCounter.Standard) : null;
+            var columns = await reader.ReadColumnsAsync([PagesColumn, UnitColumn], deadline.Token);
+            var counters = columns[0].Select(c => c.Value.Number).OfType<int>().Where(n => n > 0).ToList();
+            var isPages = columns[0].Count == 1 && columns[1].Select(u => u.Value.Number).ToList() is [Impressions];
+            return counters.Count > 0 ? new(counters.Sum(n => (long)n), isPages ? PageCounter.Impressions : PageCounter.Standard) : null;
         }
         catch (Exception ex) when (ex is SnmpException or SocketException or OperationCanceledException)
         {

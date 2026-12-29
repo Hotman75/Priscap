@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json.Serialization;
 using PrinterApp.Bridge.Contract;
 using PrinterApp.Devices.Usage;
@@ -21,13 +22,34 @@ internal sealed record LevelReading(DateTimeOffset Since, DateTimeOffset Until, 
 /// <param name="Colors">In the form #RRGGBB, one after the other: a text compares by its content.</param>
 /// <param name="Place">Among the cartridges of these colors, measured or not.</param>
 /// <param name="Percent">What is left.</param>
-internal sealed record CartridgeLevel(string Colors, int Place, int Percent)
+/// <param name="Kind">Ink or toner. Ink when it was not written: only ink used to be kept.</param>
+internal sealed record CartridgeLevel(string Colors, int Place, int Percent, PrinterSupplyKind Kind = PrinterSupplyKind.Ink)
 {
-    /// <summary>Only ink whose level is measured, and whose colors are known: the rest could not be named.</summary>
-    public static IReadOnlyList<CartridgeLevel> Of(IEnumerable<PrinterSupply> supplies) =>
-        [.. supplies.Where(s => s is { Kind: PrinterSupplyKind.Ink, Colors.Count: > 0 })
-            .GroupBy(s => string.Concat(s.Colors), (colors, same) => same.Select((s, place) => (s.Percent, Colors: colors, Place: place)))
-            .SelectMany(inks => inks).Where(i => i.Percent is not null).Select(i => new CartridgeLevel(i.Colors, i.Place, i.Percent!.Value))];
+    /// <summary>Only ink and toner whose level is measured, and whose colors are known: the rest could not be named.</summary>
+    public static IReadOnlyList<CartridgeLevel> Of(IEnumerable<PrinterSupply> supplies) => [.. NamedOf(supplies).Select(n => n.Level)];
+
+    /// <summary>The same, each with the name that the printer gives.</summary>
+    public static IEnumerable<(CartridgeLevel Level, string Name)> NamedOf(IEnumerable<PrinterSupply> supplies) =>
+        supplies.Where(s => s is { Kind: PrinterSupplyKind.Ink or PrinterSupplyKind.Toner, Colors.Count: > 0 })
+            .GroupBy(s => (s.Kind, Colors: string.Concat(s.Colors)), (same, all) => all.Select((s, place) => (Supply: s, same.Colors, Place: place)))
+            .SelectMany(all => all).Where(s => s.Supply.Percent is not null)
+            .Select(s => (new CartridgeLevel(s.Colors, s.Place, s.Supply.Percent!.Value, s.Supply.Kind), s.Supply.Name));
+
+    /// <summary>The cartridge itself, whatever is left in it.</summary>
+    [JsonIgnore]
+    public string Key => $"{Kind}{Colors}:{Place}";
+
+    /// <summary>The cartridge of a key, with no level. Null for what is not a key.</summary>
+    public static CartridgeLevel? OfKey(string key)
+    {
+        var (color, place) = (key.IndexOf('#', StringComparison.Ordinal), key.LastIndexOf(':'));
+        return color > 0 && place > color && Enum.TryParse<PrinterSupplyKind>(key[..color], out var kind) && int.TryParse(key[(place + 1)..], NumberStyles.None, CultureInfo.InvariantCulture, out var number)
+            ? new(key[color..place], number, 0, kind)
+            : null;
+    }
+
+    [JsonIgnore]
+    public bool IsInk => Kind == PrinterSupplyKind.Ink;
 
     [JsonIgnore]
     public IReadOnlyList<string> ColorList => [.. Colors.Split('#', StringSplitOptions.RemoveEmptyEntries).Select(c => $"#{c}")];

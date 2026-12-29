@@ -1,15 +1,19 @@
 import { useLocale } from 'react-aria-components';
+import { formatPrice, formatUnitCost } from './money';
 import { usePreferences } from './preferences';
 
 const megabyte = 1_000_000;
 
-/** Dates and sizes, written in the language of the interface. */
+/** Dates, sizes, counts and prices, written in the language of the interface. */
 export function useFormats() {
   const { locale } = useLocale();
   const { t } = usePreferences();
 
   return {
     day: (date: Date) => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long' }).format(date),
+    count: (value: number) => new Intl.NumberFormat(locale).format(value),
+    price: (amount: number, currency: string) => formatPrice(amount, currency, locale),
+    unitCost: (amount: number, currency: string) => formatUnitCost(amount, currency, locale),
     size: (bytes: number) => {
       const isLarge = bytes >= megabyte;
       const value = isLarge ? bytes / megabyte : Math.max(bytes / 1000, 1);

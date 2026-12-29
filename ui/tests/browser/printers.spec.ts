@@ -103,6 +103,49 @@ for (const [locale, name] of [['en-US', 'Ink and maintenance'], ['fr-FR', 'Encre
   });
 }
 
+test('the price of a cartridge gives the cost of a page', async ({ page }) => {
+  await page.goto('/?printers=ready');
+  await button(page, 'Ink and maintenance').click();
+  const costs = page.locator('.ink-costs > li');
+  await expect(costs.nth(1)).toContainText('About €0.10 per page');
+  await expect(costs.first()).not.toContainText('per page');
+  const field = page.getByLabel('Price of your cartridge: Color');
+  await field.fill('free');
+  await field.press('Enter');
+  await expect(page.getByRole('alert')).toHaveText('Type a price, such as €20.00.');
+  await expectNothingCut(page);
+  await expectAccessible(page);
+  await capture(page, 'maintenance-price-invalid');
+  await field.fill('27,50');
+  await field.press('Enter');
+  await expect(field).toHaveValue('€27.50');
+  await expect(costs.first()).toContainText('About €0.25 per page');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  // Leaving the field is enough, and an empty one forgets the price.
+  await field.fill('');
+  await field.blur();
+  await expect(costs.first()).not.toContainText('per page');
+});
+
+test('a price that cannot be kept says why, and stays typed', async ({ page }) => {
+  await page.goto('/?printers=priceStuck');
+  await button(page, 'Ink and maintenance').click();
+  const field = page.getByLabel('Price of your cartridge: Color');
+  await field.fill('30');
+  await field.press('Enter');
+  await expect(page.getByRole('alert')).toContainText('could not be saved');
+  await expect(field).toHaveValue('30');
+});
+
+test('a printer that does not count its pages says so, and twin cartridges are told apart', async ({ page }) => {
+  await page.goto('/?printers=pagesUncounted');
+  await button(page, 'Ink and maintenance').click();
+  await expect(page.locator('.ink-costs > li').first()).toContainText('does not say how many pages');
+  await expect(page.getByLabel('Price of your cartridge: Black 1')).toHaveValue('€20.00');
+  await expect(page.getByLabel('Price of your cartridge: Black 2')).toHaveValue('');
+  await expectNothingCut(page);
+});
+
 test('the advice against pauses can be reminded, then stopped', async ({ page }) => {
   await page.goto('/?printers=inkCauses');
   await button(page, 'Ink and maintenance').click();

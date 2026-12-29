@@ -39,7 +39,7 @@ internal static class IdleLoss
             if (!isSamePages) pagesSince = reading.Since;
             // The fall came at any moment since the reading before: that one must already be far from the page.
             var isIdle = isSamePages && i > 0 && readings[i - 1].Until - pagesSince >= Settling;
-            foreach (var level in reading.Levels)
+            foreach (var level in reading.Levels.Where(l => l.IsInk))
             {
                 var cartridge = level with { Percent = 0 };
                 if (!all.TryGetValue(cartridge, out var falls)) all[cartridge] = falls = new(level.Percent);

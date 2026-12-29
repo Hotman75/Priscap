@@ -17,7 +17,16 @@ public sealed record PrinterUsage(PageCount? Pages, IReadOnlyList<InkUpkeep> Upk
 /// <summary>Two counters of the same printer do not have to agree: only numbers of the same one are compared.</summary>
 public sealed record PageCount(long Number, PageCounter Counter);
 
-public enum PageCounter { Hp, Standard }
+public enum PageCounter
+{
+    Hp,
+
+    /// <summary>The standard counters added up: they may count sheets, lines or the passes of each color.</summary>
+    Standard,
+
+    /// <summary>The only standard counter of the printer, which it says to be in printed sides.</summary>
+    Impressions,
+}
 
 /// <summary>The share of the ink of a cartridge that went to cleaning rather than to paper, in drops: their sizes are not told.</summary>
 /// <param name="Colors">As #RRGGBB; empty when the name of the color is not known.</param>
