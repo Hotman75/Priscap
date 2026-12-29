@@ -602,6 +602,7 @@
   "scan.kept.other": "Vos {count} pages sont gardées.",
   "scan.kept.check": "La dernière page peut être abîmée. Regardez-la, et supprimez-la si elle est à refaire.",
   "scan.rollers": "Cela se répète ?",
+  "scan.rollers.again": "Incidents du chargeur ces 30 derniers jours : {count}",
   "scan.rollers.text": "Les rouleaux du chargeur sont peut-être sales. Éteignez et débranchez l’imprimante, ouvrez le capot du chargeur, puis essuyez les rouleaux avec un chiffon non pelucheux légèrement humidifié à l’eau. Laissez-les sécher avant de refermer.",
   "scan.rollers.meanwhile": "En attendant, numérisez depuis la vitre.",
   "scan.rollers.worn": "Si des rouleaux propres coincent encore, ils sont peut-être usés.",

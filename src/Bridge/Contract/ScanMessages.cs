@@ -39,8 +39,9 @@ public enum ScanProblem
 /// <param name="PagesRead">By this scan. They are on the desk, however it ends.</param>
 /// <param name="Problem">Only when the stage is "failed".</param>
 /// <param name="Code">The word of the scanner, for the details.</param>
+/// <param name="FeederIncidents">When the feeder failed: how many times it did lately, this one included. Otherwise zero.</param>
 public sealed record ScanRun(
-    string Id, PageDesk Desk, string PrinterId, string PrinterName, ScanSourceChoice Source, ScanStage Stage, int PagesRead, ScanProblem? Problem, string? Code);
+    string Id, PageDesk Desk, string PrinterId, string PrinterName, ScanSourceChoice Source, ScanStage Stage, int PagesRead, ScanProblem? Problem, string? Code, int FeederIncidents);
 
 /// <param name="Runs">For each desk, its scan in progress, or its last one until it is dismissed. One at most is in progress.</param>
 public sealed record ScanActivity(IReadOnlyList<ScanRun> Runs);

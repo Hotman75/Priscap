@@ -48,7 +48,7 @@ public sealed class AppHost : IDisposable
         Documents = new DocumentsService(files);
         Printing = new PrintService(Printers, Documents.Shelf, Content, journal.Failure);
         Work = new WorkService(WorkRoot(folder), folder, Documents.Shelf, Content, folders, journal.Failure);
-        Scanning = new ScanService(Printers, Work, journal.Failure);
+        Scanning = new ScanService(Printers, Work, folder, journal.Failure);
     }
 
     /// <summary>Starts answering the interface behind this transport.</summary>

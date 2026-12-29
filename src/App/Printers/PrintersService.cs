@@ -43,6 +43,9 @@ public sealed class PrintersService : IDisposable
     /// <summary>The printer had moved to another address.</summary>
     public event Action<Guid>? FoundAgain;
 
+    /// <summary>Raised once the printer is no longer on the list: nothing of it must be kept.</summary>
+    internal event Action<Guid>? Removed;
+
     public PrintersService(DataFolder folder, ContentStore content, DeviceNetwork network, Action<Exception> report, TimeProvider? clock = null)
     {
         _report = report;
@@ -185,6 +188,7 @@ public sealed class PrintersService : IDisposable
         _reminders.Forget(printer.Id);
         _ink.Forget(printer.Id);
         _pictures.Forget(printer.Id);
+        Removed?.Invoke(printer.Id);
         Search.Announce();
     }
 
@@ -281,6 +285,11 @@ public sealed class PrintersService : IDisposable
         printer.HasInk, printer.HasInk == true ? _pauses.Of(printer.Id) : null);
 
     internal RegisteredPrinter Find(string id) => Get(id);
+
+    internal bool IsKnown(Guid id) => _registry.Find(id) is not null;
+
+    /// <summary>Null when the list could not be read: nothing says then that a printer is gone.</summary>
+    internal IReadOnlyList<Guid>? KnownIds => _registry.IsUnread ? null : [.. _registry.Printers.Select(p => p.Id)];
 
     /// <summary>The printer, after making sure that the device at its address is the right one.</summary>
     internal async Task<RegisteredPrinter> RecognizeAsync(string id, CancellationToken cancellationToken) =>

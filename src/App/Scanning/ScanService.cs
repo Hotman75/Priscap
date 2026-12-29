@@ -9,6 +9,7 @@ using PrinterApp.Devices.Status;
 using PrinterApp.Devices.Registry;
 using PrinterApp.Scanning;
 using PrinterApp.Scanning.Escl;
+using PrinterApp.Storage.Files;
 
 namespace PrinterApp.App.Scanning;
 
@@ -18,14 +19,18 @@ public sealed class ScanService : IDisposable
     private readonly PrintersService _printers;
     private readonly WorkService _work;
     private readonly ScanRunner _runner;
+    private readonly FeederIncidents _incidents;
     private readonly ScanTiming? _timing;
     private readonly Action<Exception> _report;
 
-    internal ScanService(PrintersService printers, WorkService work, Action<Exception> report, ScanTiming? timing = null)
+    internal ScanService(PrintersService printers, WorkService work, DataFolder folder, Action<Exception> report, ScanTiming? timing = null, TimeProvider? clock = null)
     {
         (_printers, _work, _report, _timing) = (printers, work, report, timing);
         _runner = new(report);
+        _incidents = new(folder, clock ?? TimeProvider.System, report);
         work.IsReceiving = _runner.IsFilling;
+        printers.Removed += _incidents.Forget;
+        if (printers.KnownIds is { } known) _incidents.KeepOnly(known);
     }
 
     internal event Action<ScanActivity>? Changed
@@ -62,7 +67,7 @@ public sealed class ScanService : IDisposable
             var source = order.Choices.Source ?? await FindSourceAsync(scanner, capabilities, cancellationToken);
             var ticket = ScanTicketBuilder.Build(ScanOrders.Settings(order.Choices, source), capabilities) ?? throw new BridgeException(BridgeErrorCodes.ScanNotPossible);
             cancellationToken.ThrowIfCancellationRequested();
-            _runner.Start(new(scanner, ticket, desk, order.DocumentName, tidies: order.Desk == PageDesk.Scan, isFromFeeder: source != ScanSourceChoice.Glass, Diagnosis(printer), _report), order.Desk, order.PrinterId, printer.Name, source);
+            _runner.Start(new(scanner, ticket, desk, order.DocumentName, tidies: order.Desk == PageDesk.Scan, isFromFeeder: source != ScanSourceChoice.Glass, Diagnosis(printer), _report), order.Desk, order.PrinterId, printer.Name, source, run => Remember(printer.Id, run));
         }
         catch
         {
@@ -75,7 +80,26 @@ public sealed class ScanService : IDisposable
 
     internal void Dismiss(PageDesk desk) => _runner.Dismiss(desk);
 
-    public void Dispose() => _runner.Dispose();
+    public void Dispose()
+    {
+        _printers.Removed -= _incidents.Forget;
+        _runner.Dispose();
+    }
+
+    /// <returns>How many times the feeder failed lately when it has just done so, otherwise zero.</returns>
+    private int Remember(Guid printer, ScanRun ended)
+    {
+        if (ended.Source == ScanSourceChoice.Glass || !_printers.IsKnown(printer)) return 0;
+        if (ended is { Stage: ScanStage.Failed, Problem: ScanProblem.FeederJam or ScanProblem.FeederMisfeed })
+        {
+            var count = _incidents.Add(printer, ended.PagesRead);
+            // Removed meanwhile: nothing of it is kept.
+            if (!_printers.IsKnown(printer)) _incidents.Forget(printer);
+            return count;
+        }
+        _incidents.AddGood(printer, ended.PagesRead);
+        return 0;
+    }
 
     private async Task<CapabilitySet> CapabilitiesAsync(string printerId, CancellationToken cancellationToken)
     {

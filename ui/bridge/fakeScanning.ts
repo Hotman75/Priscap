@@ -139,15 +139,16 @@ class FakeDesk {
 
 /**
  * @param scenario "feeder": sheets wait there. "jam": the second one gets stuck. "blank": the second page is empty.
- * "stuck": the second sheet stopped moving while it was read.
+ * "worn": the second one gets stuck, as others did before. "stuck": the second sheet stopped moving while it was read.
  * "photo": a frame is suggested. "unfinished": a scan was left behind. "none": no scanner.
  */
 export function fakeScanning(scenario: string | null, send: Send): ScanningHandlers {
   const desks: Record<PageDesk, FakeDesk> = { scan: new FakeDesk('scan', send), copy: new FakeDesk('copy', send) };
   let run: ScanRun | null = null;
   const runs: Partial<Record<PageDesk, ScanRun>> = {};
-  let feeder: FeederContent = scenario === 'feeder' || scenario === 'jam' || scenario === 'blank' || scenario === 'stuck' ? 'loaded' : 'empty';
-  let isJammed = scenario === 'jam';
+  const isWorn = scenario === 'worn';
+  let feeder: FeederContent = scenario === 'feeder' || scenario === 'jam' || isWorn || scenario === 'blank' || scenario === 'stuck' ? 'loaded' : 'empty';
+  let isJammed = scenario === 'jam' || isWorn;
   let folder = 'Documents';
   let unfinished = scenario === 'unfinished' ? [{ id: 'left', name: 'Scan 27 December', pageCount: 2 }] : [];
   let count = 0;
@@ -174,7 +175,7 @@ export function fakeScanning(scenario: string | null, send: Send): ScanningHandl
       if (run.stage === 'stopping') return set({ ...run, stage: 'stopped' });
       if (isJammed && run.pagesRead === 1) {
         isJammed = false;
-        return set({ ...run, stage: 'failed', problem: 'feederJam' satisfies ScanProblem, code: 'ScannerAdfJam' });
+        return set({ ...run, stage: 'failed', problem: 'feederJam' satisfies ScanProblem, code: 'ScannerAdfJam', feederIncidents: isWorn ? 3 : 1 });
       }
       desks[run.desk].receive(name, nextPage());
       const isLast = left === 1;
@@ -203,7 +204,7 @@ export function fakeScanning(scenario: string | null, send: Send): ScanningHandl
       if (isActive()) throw new BridgeError('error.alreadyScanning');
       const source: ScanSourceChoice = choices.source ?? (feeder === 'loaded' ? 'feeder' : 'glass');
       const id = `scan-${++count}`;
-      set({ id, desk, printerId, printerName: 'HP OfficeJet 5740', source, stage: 'scanning', pagesRead: 0, problem: null, code: null });
+      set({ id, desk, printerId, printerName: 'HP OfficeJet 5740', source, stage: 'scanning', pagesRead: 0, problem: null, code: null, feederIncidents: 0 });
       if (source !== 'glass' && feeder !== 'loaded') setTimeout(() => run && set({ ...run, stage: 'failed', problem: 'feederEmpty', code: 'ScannerAdfEmpty' }), 100);
       else read(id, documentName, source === 'glass' ? 1 : 3);
       return {};

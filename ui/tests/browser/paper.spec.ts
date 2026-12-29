@@ -79,6 +79,13 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await expect(page.locator('.pages .message-banner')).toHaveCount(0);
       });
 
+      test('a feeder that keeps failing', async ({ page }) => {
+        await open(page, 'scan', 'worn');
+        await start(page).click();
+        await expect(page.locator('details[open]')).toBeVisible({ timeout: 10_000 });
+        await check(page, `scan-worn-${colorScheme}-${locale}`);
+      });
+
       test('every state of a copy', async ({ page }) => {
         const look = (name: string) => check(page, `copy-${name}-${colorScheme}-${locale}`);
         await open(page, 'copy');
@@ -107,6 +114,17 @@ test('a scan is resumed after a jam, and its first page is kept', async ({ page 
   await button(page, 'Resume').click();
   await expect(button(page, 'Save as PDF')).toBeVisible({ timeout: 10_000 });
   expect(await thumbnails(page).count()).toBeGreaterThan(1);
+});
+
+test('a feeder that keeps failing shows how to clean it', async ({ page }) => {
+  await open(page, 'scan', 'jam');
+  await start(page).click();
+  await expect(page.getByText('Does it keep happening?')).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText('The feeder rollers may be dirty.')).toBeHidden();
+  await open(page, 'scan', 'worn');
+  await start(page).click();
+  await expect(page.getByText('Feeder trouble in the last 30 days: 3 times')).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText('The feeder rollers may be dirty.')).toBeVisible();
 });
 
 test('a page joins the others, is turned, deleted and brought back', async ({ page }) => {

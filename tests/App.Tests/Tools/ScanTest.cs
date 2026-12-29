@@ -30,7 +30,7 @@ public abstract class ScanTest : SimulatorTest
         Printers = new(data, Content, new DeviceNetwork(address => new AddressSource(address), () => [], () => []), _ => { });
         Documents = new(new NoPicker());
         Work = StartWork();
-        Scanning = new(Printers, Work, _reported.Enqueue);
+        Scanning = StartScanning();
         Scanning.Changed += activity => _told.Enqueue(activity.Runs is [.., var last] ? last : null);
         Work.Changed += _shown.Enqueue;
     }
@@ -68,6 +68,9 @@ public abstract class ScanTest : SimulatorTest
     /// <summary>As the app does when it starts again.</summary>
     protected WorkService StartWork() =>
         new(Path.Combine(_folder.Root, "work"), new(Path.Combine(_folder.Root, "data")), Documents.Shelf, Content, System, _reported.Enqueue);
+
+    protected ScanService StartScanning(TimeProvider? clock = null) =>
+        new(Printers, Work, new(Path.Combine(_folder.Root, "data")), _reported.Enqueue, clock: clock);
 
     protected Task ChangeAsync(string device, string scenario) => Simulator.Devices.Single(d => d.Name == device).ChangeAsync(Scenario.Find(scenario)!);
 

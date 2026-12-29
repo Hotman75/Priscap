@@ -21,6 +21,9 @@ const spoiling: ReadonlySet<ScanRun['problem']> = new Set<ScanRun['problem']>(['
 /** What worn or dirty rollers do. */
 const feeding: ReadonlySet<ScanRun['problem']> = new Set<ScanRun['problem']>(['feederJam', 'feederMisfeed']);
 
+/** From then on it is no accident any more: what to do shows without being asked for. */
+const REPEATED = 2;
+
 /** Why a scan ended early, what to do, and what is left of it. */
 export function ScanTrouble({ run, pageCount, hasGlass, t, children }: Props) {
   if (!run.problem && (run.stage !== 'stopped' || pageCount === 0)) return null;
@@ -35,8 +38,8 @@ export function ScanTrouble({ run, pageCount, hasGlass, t, children }: Props) {
       {pageCount > 0 && run.pagesRead > 0 && spoiling.has(run.problem) && <p>{t('scan.kept.check')}</p>}
       {children && <div className="run-actions">{children}</div>}
       {feeding.has(run.problem) && (
-        <details className="disclosure">
-          <summary>{t('scan.rollers')}</summary>
+        <details key={`rollers-${run.id}`} className="disclosure" open={run.feederIncidents >= REPEATED}>
+          <summary>{run.feederIncidents >= REPEATED ? t('scan.rollers.again', { count: String(run.feederIncidents) }) : t('scan.rollers')}</summary>
           <p>{t('scan.rollers.text')}</p>
           {hasGlass && <p>{t('scan.rollers.meanwhile')}</p>}
           <p>{t('scan.rollers.worn')}</p>

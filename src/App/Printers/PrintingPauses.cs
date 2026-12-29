@@ -34,7 +34,7 @@ public sealed class PrintingPauses
     {
         (_clock, _report, _reminderOf) = (clock, report, reminderOf ?? (_ => null));
         _file = new(folder.PathOf("printing-pauses.json"), FormatVersion, report);
-        _counts = (_file.Read() ?? []).DistinctBy(c => c.Printer).ToDictionary(c => c.Printer);
+        _counts = (_file.Read() ?? []).Where(c => c is not null).DistinctBy(c => c.Printer).ToDictionary(c => c.Printer);
     }
 
     /// <returns>Null when the printer printed lately, or when nothing says that it did not.</returns>
@@ -123,6 +123,7 @@ public sealed class PrintingPauses
         if (!_file.IsUnread) return;
         foreach (var stored in _file.Read() ?? [])
         {
+            if (stored is null) continue;
             if (!_counts.TryGetValue(stored.Printer, out var seen)) _counts[stored.Printer] = stored;
             // Nothing was printed in the meantime: the pause began before.
             else if ((seen.Pages, seen.Counter) == (stored.Pages, stored.Counter)) _counts[stored.Printer] = stored with { LastSeen = seen.LastSeen };

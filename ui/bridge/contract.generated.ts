@@ -406,6 +406,7 @@ export interface ScanRun {
   readonly pagesRead: number;
   readonly problem: ScanProblem | null;
   readonly code: string | null;
+  readonly feederIncidents: number;
 }
 
 export type ScanSizeChoice = 'automatic' | 'a4' | 'letter' | 'whole';

@@ -47,14 +47,15 @@ internal sealed class ScanRunner(Action<Exception> report) : IDisposable
     }
 
     /// <param name="task">Disposed at the end of the scan.</param>
-    public void Start(ScanTask task, PageDesk desk, string printerId, string printerName, ScanSourceChoice source)
+    /// <param name="remember">Given how the scan ended, tells how many times the feeder failed lately.</param>
+    public void Start(ScanTask task, PageDesk desk, string printerId, string printerName, ScanSourceChoice source, Func<ScanRun, int> remember)
     {
         lock (_gate)
         {
             if (_closing.IsCancellationRequested) throw new BridgeException(BridgeErrorCodes.Canceled);
             var cancel = _cancel = new();
-            Set(new(Guid.NewGuid().ToString("N"), desk, printerId, printerName, source, ScanStage.Scanning, 0, null, null));
-            _running = Task.Run(() => RunAsync(task, cancel));
+            Set(new(Guid.NewGuid().ToString("N"), desk, printerId, printerName, source, ScanStage.Scanning, 0, null, null, 0));
+            _running = Task.Run(() => RunAsync(task, cancel, remember));
         }
     }
 
@@ -87,7 +88,7 @@ internal sealed class ScanRunner(Action<Exception> report) : IDisposable
         _running.Wait(ClosingPatience);
     }
 
-    private async Task RunAsync(ScanTask task, CancellationTokenSource cancel)
+    private async Task RunAsync(ScanTask task, CancellationTokenSource cancel, Func<ScanRun, int> remember)
     {
         Func<ScanRun, ScanRun> end;
         try
@@ -110,17 +111,33 @@ internal sealed class ScanRunner(Action<Exception> report) : IDisposable
             if (!_closing.IsCancellationRequested) report(ex);
         }
         task.Dispose();
+        // Writes a file: not under the lock, which the interface may be waiting for.
+        var incidents = Latest() is { } read ? Remembered(remember, end(read)) : 0;
         lock (_gate)
         {
             _cancel = null;
             if (_run is { } last)
             {
-                var ended = end(last);
+                var ended = end(last) with { FeederIncidents = incidents };
                 // Asked during the last page: whoever wanted to stop must not see things go on by themselves.
                 Set(ended.Stage == ScanStage.Done && cancel.IsCancellationRequested ? ended with { Stage = ScanStage.Stopped } : ended);
             }
         }
         cancel.Dispose();
+    }
+
+    /// <summary>Whatever happens there, the scan has to end.</summary>
+    private int Remembered(Func<ScanRun, int> remember, ScanRun ended)
+    {
+        try
+        {
+            return remember(ended);
+        }
+        catch (Exception ex)
+        {
+            report(ex);
+            return 0;
+        }
     }
 
     private Func<ScanRun, ScanRun> EndOf(Exception ex, bool isStopping)
@@ -144,6 +161,11 @@ internal sealed class ScanRunner(Action<Exception> report) : IDisposable
 
     private static Func<ScanRun, ScanRun> Failed(ScanProblem problem, string? code = null) =>
         run => run with { Stage = ScanStage.Failed, Problem = problem, Code = code };
+
+    private ScanRun? Latest()
+    {
+        lock (_gate) return _run;
+    }
 
     private void Count(int pages)
     {

@@ -72,6 +72,23 @@ public sealed class ScanServiceTests : ScanTest
     }
 
     [Fact]
+    public async Task Remembers_from_one_start_to_the_next_that_the_feeder_fails_again()
+    {
+        using var device = SimulatedDevice.GenericAllInOne(0, Fast);
+        await device.StartAsync(Scenario.FeederMisfeed);
+        var printer = await Printers.AddAtAsync($"{device.Address.Host}:{device.Port}", Cancel);
+        Assert.Equal(1, (await ScanAsync(printer)).FeederIncidents);
+        Assert.Equal(0, (await ScanAsync(printer, source: ScanSourceChoice.Glass)).FeederIncidents);
+
+        using var next = StartScanning(new SetClock { Now = DateTimeOffset.UtcNow.AddHours(1) });
+        await next.StartAsync(new(PageDesk.Scan, printer, Usual with { Source = ScanSourceChoice.Feeder }, "Scan of today"), Cancel);
+        await UntilAsync(() => next.Current.Runs is [{ Stage: ScanStage.Failed }]);
+
+        Assert.Equal(2, next.Current.Runs[0].FeederIncidents);
+        Assert.Empty(Reported);
+    }
+
+    [Fact]
     public async Task Uses_the_glass_when_the_feeder_is_empty_and_adds_to_the_same_document()
     {
         var printer = await AddPrinterAsync("hp");

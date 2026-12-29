@@ -602,6 +602,7 @@
   "scan.kept.other": "Your {count} pages are kept.",
   "scan.kept.check": "The last page may be damaged. Look at it, and delete it if it needs to be done again.",
   "scan.rollers": "Does it keep happening?",
+  "scan.rollers.again": "Feeder trouble in the last 30 days: {count} times",
   "scan.rollers.text": "The feeder rollers may be dirty. Turn the printer off and unplug it, open the feeder cover, and wipe the rollers with a lint-free cloth, slightly damp with water. Let them dry before closing it.",
   "scan.rollers.meanwhile": "Until then, scan from the glass.",
   "scan.rollers.worn": "If clean rollers still jam, they may be worn.",
