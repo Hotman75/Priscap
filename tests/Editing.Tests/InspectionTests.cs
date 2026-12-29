@@ -203,6 +203,33 @@ public sealed class InspectionTests : EditingTest
         Assert.False(Inspect(sheet).IsStuck);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void A_sheet_that_stopped_on_bare_paper_is_told_too(int noise) =>
+        Assert.True(Inspect(new PaperSheet().Write(150, 160, 940, 2).StopAt(260, noise)).IsStuck);
+
+    [Theory]
+    [InlineData(246)]
+    [InlineData(255)]
+    public void A_short_letter_is_not_a_stopped_sheet(byte paper) =>
+        Assert.False(Inspect(new PaperSheet(paper).Write(150, 160, 940, 6)).IsStuck);
+
+    [Fact]
+    public void Nor_is_a_short_letter_that_the_scanner_whitened_behind_a_dirty_glass()
+    {
+        var sheet = new PaperSheet().Fill(0, 0, 1240, 1754, 255);
+        for (var x = 0; x < 1240; x += 4) sheet.Fill(x, 0, 2, 1754, 251);
+        Assert.False(Inspect(sheet.Write(150, 160, 940, 6)).IsStuck);
+    }
+
+    /// <summary>Past its foot, some scanners read their own backing, which does not move.</summary>
+    [Theory]
+    [InlineData(252)]
+    [InlineData(238)]
+    public void A_sheet_shorter_than_the_page_is_not_a_stopped_sheet(byte backing) =>
+        Assert.False(Inspect(new PaperSheet().Write(150, 160, 940, 6).Fill(0, 874, 1240, 1, backing, 3).StopAt(874, 0)).IsStuck);
+
     [Fact]
     public void On_the_glass_no_sheet_can_stop() =>
         Assert.False(Inspect(new PaperSheet().Write(150, 160, 940, 38).StopAt(300), isFromFeeder: false).IsStuck);

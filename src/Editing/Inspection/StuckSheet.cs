@@ -25,7 +25,7 @@ internal static class StuckSheet
 
     /// <summary>
     /// A stopped line of text leaves many stripes. The rules of a table, or a few grains of dust on the reading glass, leave fewer.
-    /// A sheet that stopped between two lines leaves none, and one that stopped on a photo a few wide ones: neither is told.
+    /// A sheet that stopped between two lines leaves none: see <see cref="StillGrain"/>. One that stopped on a photo leaves a few wide ones, and is not told.
     /// </summary>
     private const int FewestStripes = 12;
 

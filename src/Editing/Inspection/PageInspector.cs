@@ -43,7 +43,7 @@ public static class PageInspector
         var look = Look(document, page, 0, cancellation);
         if (look.Map is not { } map) return PageFindings.None;
         // Its stripes would pass for a picture to cut out.
-        if (mayBeStuck && StuckSheet.IsSeen(look.Gray, map)) return PageFindings.None with { IsStuck = true };
+        if (mayBeStuck && (StuckSheet.IsSeen(look.Gray, map) || StillGrain.IsSeen(look.Gray, map, look.Edge))) return PageFindings.None with { IsStuck = true };
         if (map.FindBounds() is null) return PageFindings.None with { IsBlank = true };
 
         var slant = SlantFinder.Find(map, cancellation) is { } lean && Math.Abs(lean) >= SmallestSlant ? -lean : 0;
