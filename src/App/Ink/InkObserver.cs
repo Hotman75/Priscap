@@ -12,7 +12,8 @@ namespace PrinterApp.App.Ink;
 /// <param name="recognize">Gives the printer at its address of now, or null when it does not answer.</param>
 /// <param name="isKnown">Whether the printer was not removed.</param>
 /// <param name="counted">Receives the pages counted by the printer at each reading that is kept.</param>
-internal sealed class InkObserver(InkLedger ledger, TimeProvider clock, Func<Guid, CancellationToken, Task<RegisteredPrinter?>> recognize, Func<Guid, bool> isKnown, Action<Guid, PageCount>? counted = null)
+/// <param name="levels">For the printers that do not count their ink.</param>
+internal sealed class InkObserver(InkLedger ledger, TimeProvider clock, Func<Guid, CancellationToken, Task<RegisteredPrinter?>> recognize, Func<Guid, bool> isKnown, Action<Guid, PageCount>? counted = null, InkLevelObserver? levels = null)
 {
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(1);
 
@@ -49,7 +50,13 @@ internal sealed class InkObserver(InkLedger ledger, TimeProvider clock, Func<Gui
     /// <param name="at">When the reading of the counters began.</param>
     public async Task NoteAsync(RegisteredPrinter printer, PrinterUsage usage, DateTimeOffset at, CancellationToken cancellationToken)
     {
-        if (usage is not { Pages: { } pages, Drops.Count: > 0 } || IsDuringPrint(printer.Id, at)) return;
+        if (usage.Pages is not { } pages || IsDuringPrint(printer.Id, at)) return;
+        if (usage is { Drops.Count: 0, Upkeep.Count: 0 })
+        {
+            if (levels is not null) await levels.NoteAsync(printer, pages, at, () => !IsDuringPrint(printer.Id, at), () => isKnown(printer.Id), cancellationToken);
+            return;
+        }
+        if (usage.Drops.Count == 0) return;
         TimeSpan? upTime = null;
         try
         {

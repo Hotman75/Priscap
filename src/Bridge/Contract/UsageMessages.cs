@@ -7,7 +7,13 @@ public sealed record PrinterPause(int Days, bool IsRead);
 
 /// <param name="Cartridges">Empty when the printer does not say where its ink goes.</param>
 /// <param name="Watch">Null when the printer does not say where its ink goes.</param>
-public sealed record InkUse(IReadOnlyList<CartridgeUse> Cartridges, InkWatch? Watch);
+/// <param name="Estimate">When it does not, but gives its levels and counts its pages.</param>
+public sealed record InkUse(IReadOnlyList<CartridgeUse> Cartridges, InkWatch? Watch, InkEstimate? Estimate = null);
+
+/// <summary>What the levels of any printer say of its cleanings: how much they fell while no page was printed.</summary>
+/// <param name="DaysLeft">Before it can be told; zero when it can.</param>
+/// <param name="Cartridges">Empty as long as the levels did not fall enough.</param>
+public sealed record InkEstimate(int DaysLeft, IReadOnlyList<CartridgeUse> Cartridges);
 
 /// <summary>What the counters of a printer, read around its prints and at rest, say of its cleanings.</summary>
 /// <param name="Days">How long it has been watched.</param>
@@ -29,5 +35,5 @@ public sealed record InkTip(InkCause Cause, int Percent, int? Days);
 public sealed record PauseReminder(string Id, int? Days);
 
 /// <param name="Colors">As #RRGGBB; empty when they are not known.</param>
-/// <param name="UpkeepPercent">The share of the drops that went to cleaning, from the counters of the printer.</param>
+/// <param name="UpkeepPercent">The share of the ink that went to cleaning: of the drops counted by the printer, or of the fall of the level in an estimate.</param>
 public sealed record CartridgeUse(IReadOnlyList<string> Colors, int UpkeepPercent);

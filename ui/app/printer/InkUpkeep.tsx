@@ -1,13 +1,21 @@
 import { useEffect, useState } from 'react';
-import type { InkUse } from '../../bridge';
+import type { InkEstimate, InkUse } from '../../bridge';
 import { Button } from '../../design-system/components/Button';
 import { PageGroup } from '../../design-system/components/Page';
+import type { Translate } from '../../locales/translate';
 import { usePreferences } from '../preferences/preferences';
+import { counted } from '../print/wording';
 import { usePrinters } from '../printers/printers';
 import { supplyName } from '../printers/wording';
 import { InkCauses } from './InkCauses';
 import { InkTip } from './InkTip';
 import { ShareBars } from './ShareBars';
+
+/** The printer does not count the ink of its cleanings: its levels are compared with its pages. */
+function estimateNote({ daysLeft, cartridges }: InkEstimate, t: Translate) {
+  if (daysLeft > 0) return `${t('ink.estimate.how')} ${counted('ink.watching.left', daysLeft, t)}`;
+  return t(cartridges.length > 0 ? 'ink.estimate.source' : 'ink.estimate.early');
+}
 
 /** Where the ink that never reached the paper went, when the printer tells it, and what would spare it. */
 export function InkUpkeep({ printerId }: { printerId: string }) {
@@ -28,6 +36,13 @@ export function InkUpkeep({ printerId }: { printerId: string }) {
 
   const retry = () => (setHasFailed(false), setAttempt(attempt + 1));
   const watch = use?.watch;
+  const cartridges = use?.estimate?.cartridges ?? use?.cartridges ?? [];
+  const source = () => {
+    if (hasFailed) return t('ink.upkeep.noAnswer');
+    if (!use) return t('ink.upkeep.reading');
+    if (use.estimate) return estimateNote(use.estimate, t);
+    return t(cartridges.length > 0 ? 'ink.upkeep.source' : 'ink.upkeep.unknown');
+  };
   const remind = (days: number | null) =>
     bridge
       .call('printers.remindOfPauses', { id: printerId, days })
@@ -36,11 +51,11 @@ export function InkUpkeep({ printerId }: { printerId: string }) {
   const total = (
     <PageGroup title={t('ink.upkeep')}>
       <p>{t('ink.upkeep.why')}</p>
-      {use && use.cartridges.length > 0 && (
-        <ShareBars shares={use.cartridges.map(({ colors, upkeepPercent }) => ({ name: supplyName({ name: '', kind: 'ink', colors }, t), percent: upkeepPercent }))} />
+      {cartridges.length > 0 && (
+        <ShareBars shares={cartridges.map(({ colors, upkeepPercent }) => ({ name: supplyName({ name: '', kind: 'ink', colors }, t), percent: upkeepPercent }))} />
       )}
       <p className="page-note" role="status">
-        {t(hasFailed ? 'ink.upkeep.noAnswer' : !use ? 'ink.upkeep.reading' : use.cartridges.length > 0 ? 'ink.upkeep.source' : 'ink.upkeep.unknown')}
+        {source()}
       </p>
       {hasFailed && <Button onClick={retry}>{t('print.retry')}</Button>}
     </PageGroup>

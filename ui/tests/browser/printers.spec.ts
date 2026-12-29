@@ -46,6 +46,9 @@ const upkeep = {
   levelsUnknown: 'This printer does not give its levels.',
   countersSilent: 'The printer did not answer.',
   fourInks: 'Toner does not dry',
+  levelsWatched: 'About 18 more days to know.',
+  levelsEarly: 'The levels have not dropped enough yet',
+  levelsCompared: 'share of the drop in ink level that came while no page was printed',
   unreachable: 'Your HP Officejet 5740 is not responding.',
 };
 
@@ -59,7 +62,7 @@ for (const [locale, name] of [['en-US', 'Ink and maintenance'], ['fr-FR', 'Encre
         await expect(title(page)).toHaveText(name);
         if (locale === 'en-US') await expect(page.locator('main')).toContainText(expected);
         // Only ink dries.
-        await expect(page.locator('.ink-advice')).toHaveCount(['ready', 'inkCauses', 'inkTurnedOn', 'countersSilent', 'unreachable'].includes(scenario) ? 1 : 0);
+        await expect(page.locator('.ink-advice')).toHaveCount(['ready', 'inkCauses', 'inkTurnedOn', 'countersSilent', 'unreachable', 'levelsWatched', 'levelsEarly', 'levelsCompared'].includes(scenario) ? 1 : 0);
         await expectNothingCut(page);
         await expectAccessible(page);
         await capture(page, `maintenance-${scenario}-${locale}`);

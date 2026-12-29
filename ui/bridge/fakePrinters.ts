@@ -1,5 +1,5 @@
 import { BridgeError } from './client';
-import type { FoundPrinter, InkWatch, HealthCause, PrinterCard, PrinterHealth } from './contract.generated';
+import type { FoundPrinter, InkEstimate, InkWatch, HealthCause, PrinterCard, PrinterHealth } from './contract.generated';
 import type { Handlers, Send } from './fakeCore';
 
 type PrinterHandlers = Pick<Handlers, Extract<keyof Handlers, `printers.${string}` | `search.${string}`>>;
@@ -60,6 +60,9 @@ const scenarios: Readonly<Record<string, () => PrinterCard[]>> = {
   inkTurnedOn: () => one(health('ready')),
   reminderStuck: () => one(health('ready')),
   reminderAlone: () => one(health('ready')),
+  levelsWatched: () => one(health('ready')),
+  levelsEarly: () => one(health('ready')),
+  levelsCompared: () => one(health('ready')),
   countersSilent: () => one(health('ready')),
   fourInks: () => [
     {
@@ -90,6 +93,13 @@ const watches: Readonly<Record<string, InkWatch>> = {
   inkTurnedOn: { days: 60, daysLeft: 0, pages: 12, causes: [{ cause: 'turnedOn', percent: 100 }], tip: { cause: 'turnedOn', percent: 100, days: null }, reminderDays: null },
   reminderStuck: { days: 40, daysLeft: 0, pages: 20, causes: [{ cause: 'printAfterRest', percent: 60 }], tip: { cause: 'printAfterRest', percent: 60, days: 10 }, reminderDays: 6 },
   reminderAlone: { days: 40, daysLeft: 0, pages: 20, causes: [{ cause: 'print', percent: 60 }], tip: null, reminderDays: 6 },
+};
+
+/** For a printer that does not count the ink of its cleanings. */
+const estimates: Readonly<Record<string, InkEstimate>> = {
+  levelsWatched: { daysLeft: 18, cartridges: [] },
+  levelsEarly: { daysLeft: 0, cartridges: [] },
+  levelsCompared: { daysLeft: 0, cartridges: [{ colors: ['#00FFFF', '#FF00FF', '#FFFF00'], upkeepPercent: 38 }, { colors: ['#000000'], upkeepPercent: 0 }] },
 };
 
 /** The printers of the stand-in core. */
@@ -133,8 +143,10 @@ export function fakePrinters(scenario: string | null, send: Send): PrinterHandle
     },
     'printers.inkUse': ({ id }) => {
       if (scenario === 'countersSilent') throw new BridgeError('error.noAnswer');
-      if (id !== officeJet.id) return { cartridges: [], watch: null };
-      return { watch, cartridges: [{ colors: ['#00FFFF', '#FF00FF', '#FFFF00'], upkeepPercent: 52 }, { colors: ['#000000'], upkeepPercent: 35 }] };
+      if (id !== officeJet.id) return { cartridges: [], watch: null, estimate: null };
+      const estimate = estimates[scenario ?? ''];
+      if (estimate) return { cartridges: [], watch: null, estimate };
+      return { watch, estimate: null, cartridges: [{ colors: ['#00FFFF', '#FF00FF', '#FFFF00'], upkeepPercent: 52 }, { colors: ['#000000'], upkeepPercent: 35 }] };
     },
     'printers.addFound': ({ id }) => add(network.find((printer) => printer.id === id)!),
     'printers.addAt': ({ address }) => {

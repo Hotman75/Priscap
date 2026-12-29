@@ -32,6 +32,7 @@ public sealed class PrintersService : IDisposable
     private readonly PauseReminders _reminders;
     private readonly PrintingPauses _pauses;
     private readonly InkLedger _ink;
+    private readonly LevelLedger _levels;
     private readonly InkObserver _inkObserver;
     private readonly TimeProvider _clock;
 
@@ -56,16 +57,18 @@ public sealed class PrintersService : IDisposable
         _pauses = new(folder, clock ?? TimeProvider.System, report, _reminders.Of);
         _clock = clock ?? TimeProvider.System;
         _ink = new(folder, report);
+        _levels = new(folder, report);
         // Printers that could not be read are not printers that were removed.
         if (!_registry.IsUnread)
         {
             _pauses.KeepOnly(_registry.Printers.Select(p => p.Id));
             _reminders.KeepOnly(_registry.Printers.Select(p => p.Id));
             _ink.KeepOnly(_registry.Printers.Select(p => p.Id));
+            _levels.KeepOnly(_registry.Printers.Select(p => p.Id));
         }
         var finder = network.Finder(report);
         _monitor = new(_registry, finder, report, _lifetime.Token);
-        _inkObserver = new(_ink, _clock, _monitor.RecognizeAsync, id => _registry.Find(id) is not null, NotePages);
+        _inkObserver = new(_ink, _clock, _monitor.RecognizeAsync, id => _registry.Find(id) is not null, NotePages, new(_levels, _clock, ReadSuppliesAsync, async (printer, token) => (await UsageOf(printer, token)).Pages));
         _examiner = new(_registry, _pictures);
         _adder = new(_registry, finder, network.Probe);
         Search = new(network, _registry, report);
@@ -133,9 +136,24 @@ public sealed class PrintersService : IDisposable
         var at = _clock.GetUtcNow();
         var usage = await UsageOf(printer, cancellationToken);
         if (!usage.HasAnswered) throw new BridgeException(BridgeErrorCodes.NoAnswer);
+        if (usage.Upkeep.Count == 0)
+        {
+            // The levels are read again for it: the answer does not wait.
+            InBackground(() => _inkObserver.NoteAsync(printer, usage, at, _lifetime.Token));
+            var canEstimate = _levels.Knows(printer.Id) || usage.Pages is not null && CartridgeLevel.Of(_monitor.HealthOf(printer.Id).Supplies).Count > 0;
+            return new([], null, canEstimate ? _levels.EstimateOf(printer.Id) : null);
+        }
         // What was just read counts in what is told.
         await _inkObserver.NoteAsync(printer, usage, at, cancellationToken);
-        return new([.. usage.Upkeep.Select(u => new CartridgeUse(u.Colors, u.Percent))], usage.Upkeep.Count == 0 ? null : _ink.SummaryOf(printer.Id).ToWatch(_reminders.Of(printer.Id)));
+        return new([.. usage.Upkeep.Select(u => new CartridgeUse(u.Colors, u.Percent))], _ink.SummaryOf(printer.Id).ToWatch(_reminders.Of(printer.Id)));
+    }
+
+    /// <returns>Null when the printer is at work or did not answer, or when it is stopped: a cartridge may be out.</returns>
+    private async Task<IReadOnlyList<PrinterSupply>?> ReadSuppliesAsync(Guid id, CancellationToken cancellationToken)
+    {
+        await _monitor.RefreshAsync(id).WaitAsync(cancellationToken);
+        var health = _monitor.HealthOf(id);
+        return health.State is HealthState.Busy or HealthState.Stopped or HealthState.Unreachable or HealthState.Checking ? null : health.Supplies;
     }
 
     /// <summary>To dispose before the print starts. Null for a printer without ink.</summary>
@@ -187,6 +205,7 @@ public sealed class PrintersService : IDisposable
         _pauses.Forget(printer.Id);
         _reminders.Forget(printer.Id);
         _ink.Forget(printer.Id);
+        _levels.Forget(printer.Id);
         _pictures.Forget(printer.Id);
         Removed?.Invoke(printer.Id);
         Search.Announce();

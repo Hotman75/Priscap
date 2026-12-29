@@ -97,6 +97,11 @@ export interface InkCauseShare {
   readonly percent: number;
 }
 
+export interface InkEstimate {
+  readonly daysLeft: number;
+  readonly cartridges: readonly (CartridgeUse)[];
+}
+
 export type InkSavingChoice = 'none' | 'balanced' | 'strong';
 
 export interface InkTip {
@@ -108,6 +113,7 @@ export interface InkTip {
 export interface InkUse {
   readonly cartridges: readonly (CartridgeUse)[];
   readonly watch: InkWatch | null;
+  readonly estimate: InkEstimate | null;
 }
 
 export interface InkWatch {
