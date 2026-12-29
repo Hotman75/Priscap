@@ -1,4 +1,4 @@
-import { Copy, Droplet, Printer, ScanLine, Settings2, Smartphone, Wrench } from 'lucide-react';
+import { Copy, Droplet, History, Printer, ScanLine, Settings2, Smartphone, Wrench } from 'lucide-react';
 import { useState } from 'react';
 import type { PrinterCard } from '../../bridge';
 import { Button } from '../../design-system/components/Button';
@@ -14,6 +14,7 @@ import './home-screen.css';
 import type { PrinterPage } from './pages';
 import { PrinterPicture } from './PrinterPicture';
 import { SupplyLevels } from './SupplyLevels';
+import { useSent } from './useSent';
 
 const tones = { blocking: 'blocked', attention: 'warning', information: 'info' } as const;
 
@@ -30,6 +31,7 @@ export function HomeScreen({ printer, onNavigate, onOpen }: Props) {
   const resuming = useAction();
   const [resumed, setResumed] = useState<string | null>(null);
   const { health, abilities } = printer;
+  const hasSent = useSent(printer.id, health, resuming.isRunning).length > 0;
   const canContinue = blockingCause(health)?.canContinue === true;
   // It stopped again: the next good news will be another one.
   if (resumed === printer.id && !resuming.isRunning && needsHelp(health)) setResumed(null);
@@ -125,6 +127,7 @@ export function HomeScreen({ printer, onNavigate, onOpen }: Props) {
               <Row icon={Droplet} title={t('printer.maintenance')} onPress={() => onOpen('maintenance')} />
               <Row icon={Wrench} title={t('printer.troubleshooting')} onPress={() => onOpen('troubleshooting')} />
               <Row icon={Smartphone} title={t('printer.phone')} onPress={() => onOpen('phone')} />
+              {hasSent && <Row icon={History} title={t('sent.title')} onPress={() => onOpen('sent')} />}
             </List>
           </section>
         </div>

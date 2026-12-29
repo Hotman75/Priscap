@@ -35,6 +35,7 @@ public sealed class PrintersService : IDisposable
     private readonly InkLedger _ink;
     private readonly LevelLedger _levels;
     private readonly CartridgePrices _prices;
+    private readonly SentLog _sent;
 
     /// <summary>The printers that were asked for their number of pages, and did not tell it.</summary>
     private readonly ConcurrentDictionary<Guid, bool> _withoutCounter = [];
@@ -71,6 +72,7 @@ public sealed class PrintersService : IDisposable
         _ink = new(folder, report);
         _levels = new(folder, report);
         _prices = new(folder, report);
+        _sent = new(folder, _clock, id => _registry.Find(id) is not null, report);
         Costs = new(_levels, _prices);
         _levels.Changed += id => PageCostsChanged?.Invoke(id);
         // Printers that could not be read are not printers that were removed.
@@ -81,10 +83,11 @@ public sealed class PrintersService : IDisposable
             _ink.KeepOnly(_registry.Printers.Select(p => p.Id));
             _levels.KeepOnly(_registry.Printers.Select(p => p.Id));
             _prices.KeepOnly(_registry.Printers.Select(p => p.Id));
+            _sent.KeepOnly([.. _registry.Printers.Select(p => p.Id)]);
         }
         var finder = network.Finder(report);
         _monitor = new(_registry, finder, report, _lifetime.Token);
-        _resumer = new(_monitor, note ?? (_ => { }));
+        _resumer = new(_monitor, _sent, _clock, note ?? (_ => { }));
         _inkObserver = new(_ink, _clock, _monitor.RecognizeAsync, id => _registry.Find(id) is not null, NotePages, new(_levels, _clock, ReadSuppliesAsync, async (printer, token) => (await UsageOf(printer, token)).Pages));
         _examiner = new(_registry, _pictures);
         _adder = new(_registry, finder, network.Probe);
@@ -148,6 +151,9 @@ public sealed class PrintersService : IDisposable
 
     /// <summary>Tells the printer to go on, when it waits for that; done once it says that it does.</summary>
     public Task ContinueAsync(string id, CancellationToken cancellationToken) => _resumer.RunAsync(Get(id).Id, cancellationToken);
+
+    /// <summary>What was sent to the printer to change something in it.</summary>
+    public SentActions ReadSent(string id) => _sent.Of(Get(id).Id);
 
     /// <summary>Where the ink of the printer went, as far as it tells.</summary>
     public async Task<InkUse> ReadInkUseAsync(string id, CancellationToken cancellationToken)
@@ -259,6 +265,7 @@ public sealed class PrintersService : IDisposable
         _ink.Forget(printer.Id);
         _levels.Forget(printer.Id);
         _prices.Forget(printer.Id);
+        _sent.Forget(printer.Id);
         _withoutCounter.TryRemove(printer.Id, out _);
         _pictures.Forget(printer.Id);
         Removed?.Invoke(printer.Id);

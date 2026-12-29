@@ -14,11 +14,12 @@ internal sealed class HpInkConfirmation(string host, string? model, IReadOnlyLis
     public async Task<bool> IsOfferedAsync(CancellationToken cancellationToken) => (await ReadAsync(cancellationToken)).Waiting.Count > 0;
 
     /// <param name="note">Told of each write.</param>
+    /// <param name="sent">Told of each write that leaves, then of what came of it.</param>
     /// <returns>False when the printer did not answer; true does not mean that it goes on.</returns>
-    public async Task<bool> ContinueAsync(Action<string> note, CancellationToken cancellationToken)
+    public async Task<bool> ContinueAsync(Action<string> note, Action<PrinterWrite, WriteOutcome> sent, CancellationToken cancellationToken)
     {
         var (hasAnswered, waiting) = await ReadAsync(cancellationToken);
-        var writer = new PrinterWriter(host, services, _options, note);
+        var writer = new PrinterWriter(host, services, _options, note, sent);
         foreach (var label in waiting) await writer.SendAsync(PrinterWrite.ContinueWithCartridge(label), cancellationToken);
         return hasAnswered;
     }

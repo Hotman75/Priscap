@@ -227,6 +227,12 @@ public sealed class PrintersServiceTests : SimulatorTest
         Assert.Equal(Scenario.InkConfirmed, device.Scenario);
         Assert.Equal(HealthState.Ready, service.Current.Printers.Single().Health.State);
         Assert.Equal(["Printer write: continue with the cartridge CMY: sending", "Printer write: continue with the cartridge CMY: answered 200", "Printer write: continue with the cartridge CMY: Done"], notes);
+        // Two presses at once are one action, and it is still known at the next start.
+        foreach (var one in new[] { service, Open() })
+        {
+            var sent = Assert.Single(one.ReadSent(id).Actions);
+            Assert.Equal((SentActionKind.ContinueWithCartridge, SentResult.Accepted, 3), (sent.Kind, sent.Result, sent.Colors.Count));
+        }
     }
 
     [Fact]
@@ -242,6 +248,7 @@ public sealed class PrintersServiceTests : SimulatorTest
         await service.RefreshAsync(other, Cancel);
         Assert.DoesNotContain(service.Current.Printers.Single(p => p.Id == other).Health.Causes, c => c.CanContinue);
         Assert.Empty(notes);
+        Assert.All(service.Current.Printers, p => Assert.Empty(service.ReadSent(p.Id).Actions));
     }
 
     [Fact]

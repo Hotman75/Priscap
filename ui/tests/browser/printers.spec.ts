@@ -50,6 +50,8 @@ test('a printer that waits for a yes goes on from here, and says so', async ({ p
   await expectAccessible(page);
   await button(page, 'Got it').first().click();
   await expect(page.getByText('It’s going again.')).toHaveCount(0);
+  await button(page, 'What the app has sent').click();
+  await expect(page.locator('.row')).toContainText(['Accepted by the printer, checked']);
 });
 
 test('a yes that was not enough is told, with what to do', async ({ page }) => {
@@ -63,6 +65,30 @@ test('a yes that was not enough is told, with what to do', async ({ page }) => {
   await page.clock.runFor(5000);
   await expect(title(page)).toHaveText('Your HP Officejet 5740 is ready.');
   await expect(page.getByText('Confirm on the printer’s own screen.')).toHaveCount(0);
+});
+
+for (const [locale, name, copy, copied] of [['en-US', 'What the app has sent', 'Copy the list', 'Copied'], ['fr-FR', 'Ce que l’application a envoyé', 'Copier la liste', 'Copié']] as const) {
+  test.describe(name, () => {
+    test.use({ locale, colorScheme: locale === 'en-US' ? 'light' : 'dark', permissions: ['clipboard-read', 'clipboard-write'] });
+    test('each action is listed with what came of it, and can be copied', async ({ page }) => {
+      await page.goto('/?printers=sentActions');
+      await button(page, name).click();
+      await expect(title(page)).toHaveText(name);
+      await expect(page.locator('.row')).toHaveCount(4);
+      await expectNothingCut(page);
+      await expectAccessible(page);
+      await capture(page, `sent-${locale}`);
+      await button(page, copy).click();
+      await expect(button(page, copied)).toBeVisible();
+      expect((await page.evaluate(() => navigator.clipboard.readText())).split('\n')).toHaveLength(4);
+    });
+  });
+}
+
+test('without anything sent, the list is not offered', async ({ page }) => {
+  await page.goto('/?printers=ready');
+  await expect(button(page, 'Ink and maintenance')).toBeVisible();
+  await expect(button(page, 'What the app has sent')).toHaveCount(0);
 });
 
 test('without an offer to go on, there is no such button', async ({ page }) => {

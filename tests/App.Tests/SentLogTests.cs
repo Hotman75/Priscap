@@ -1,0 +1,122 @@
+using PrinterApp.App.Printers;
+using PrinterApp.App.Tests.Tools;
+using PrinterApp.Bridge.Contract;
+using PrinterApp.Devices.Writing;
+using PrinterApp.Storage.Files;
+using PrinterApp.Tests;
+
+namespace PrinterApp.App.Tests;
+
+public sealed class SentLogTests : IDisposable
+{
+    private static readonly Guid Printer = Guid.NewGuid();
+
+    private readonly TemporaryFolder _folder = new();
+    private readonly SetClock _clock = new();
+    private readonly HashSet<Guid> _kept = [Printer];
+
+    public void Dispose() => _folder.Dispose();
+
+    [Fact]
+    public void An_action_is_kept_seven_days_and_the_latest_comes_first()
+    {
+        var log = Open();
+        log.Put(Printer, Sent(SentResult.Accepted));
+        _clock.Now += TimeSpan.FromDays(6);
+        log.Put(Printer, Sent(SentResult.NotResumed));
+        Assert.Equal([SentResult.NotResumed, SentResult.Accepted], Results(Open()));
+        _clock.Now += TimeSpan.FromDays(2);
+        Assert.Equal([SentResult.NotResumed], Results(log));
+        Assert.Equal([SentResult.NotResumed], Results(Open()));
+    }
+
+    [Fact]
+    public void What_came_of_an_action_replaces_what_was_written_before_the_answer()
+    {
+        var log = Open();
+        var sent = Sent(SentResult.Unknown);
+        log.Put(Printer, sent);
+        Assert.Equal([SentResult.Unknown], Results(Open()));
+        log.Put(Printer, sent with { Result = SentResult.Accepted });
+        Assert.Equal([SentResult.Accepted], Results(Open()));
+    }
+
+    [Fact]
+    public void Nothing_is_kept_of_a_printer_that_was_removed()
+    {
+        var log = Open();
+        log.Put(Printer, Sent(SentResult.Accepted));
+        _kept.Clear();
+        log.Forget(Printer);
+        // The answer of the printer may come after.
+        log.Put(Printer, Sent(SentResult.Accepted));
+        Assert.Empty(Results(log));
+        Assert.Empty(Results(Open()));
+    }
+
+    [Fact]
+    public void What_was_sent_while_the_file_was_locked_is_written_down_after()
+    {
+        var gone = Guid.NewGuid();
+        _kept.Add(gone);
+        var before = Open();
+        before.Put(Printer, Sent(SentResult.Accepted));
+        before.Put(gone, Sent(SentResult.Accepted));
+
+        SentLog log;
+        using (File.Open(_folder["sent-actions.json"], FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            log = Open(_ => { });
+            _clock.Now += TimeSpan.FromHours(1);
+            log.Put(Printer, Sent(SentResult.NotResumed));
+            log.Forget(gone);
+            Assert.Equal([SentResult.NotResumed], Results(log));
+        }
+        Assert.Equal([SentResult.NotResumed, SentResult.Accepted], Results(log));
+        var next = Open();
+        Assert.Equal([SentResult.NotResumed, SentResult.Accepted], Results(next));
+        Assert.Empty(next.Of(gone).Actions);
+    }
+
+    [Fact]
+    public void A_log_that_cannot_be_saved_or_read_stops_nothing()
+    {
+        var reports = new List<Exception>();
+        Directory.CreateDirectory(_folder["sent-actions.json.tmp"]);
+        var log = Open(reports.Add);
+        log.Put(Printer, Sent(SentResult.Accepted));
+        Assert.Equal([SentResult.Accepted], Results(log));
+        Assert.Single(reports);
+        Directory.Delete(_folder["sent-actions.json.tmp"]);
+
+        File.WriteAllText(_folder["sent-actions.json"], "{ cut");
+        Assert.Empty(Results(Open(reports.Add)));
+        Assert.Equal(2, reports.Count);
+    }
+
+    [Theory]
+    [InlineData(nameof(WriteOutcome.Unverified), null, SentResult.Unknown)]
+    [InlineData(nameof(WriteOutcome.Unverified), true, SentResult.Accepted)]
+    [InlineData(nameof(WriteOutcome.Done), false, SentResult.NotResumed)]
+    [InlineData(nameof(WriteOutcome.NotTaken), true, SentResult.Accepted)]
+    [InlineData(nameof(WriteOutcome.DoneWithOtherChanges), true, SentResult.AcceptedWithOtherChanges)]
+    [InlineData(nameof(WriteOutcome.DoneWithOtherChanges), false, SentResult.AcceptedWithOtherChanges)]
+    public void What_the_printer_does_in_the_end_decides(string outcome, bool? hasGoneOn, SentResult expected)
+    {
+        var log = Open();
+        var attempt = new SentAttempt(log, Printer, _clock);
+        var write = PrinterWrite.ContinueWithCartridge("CMY");
+        attempt.Note(write, WriteOutcome.Unverified);
+        attempt.Note(write, Enum.Parse<WriteOutcome>(outcome));
+        attempt.Conclude(hasGoneOn);
+        Assert.Equal([expected], Results(log));
+    }
+
+    private SentLog Open(Action<Exception> report) => new(new DataFolder(_folder.Root), _clock, _kept.Contains, report);
+
+    private SentLog Open() => new(new DataFolder(_folder.Root), _clock, _kept.Contains, ex => Assert.Fail(ex.ToString()));
+
+    private SentRecord Sent(SentResult result) => new(Guid.NewGuid(), _clock.Now, SentActionKind.ContinueWithCartridge, ["#000000"], result);
+
+    private static IEnumerable<SentResult> Results(SentLog log) => log.Of(Printer).Actions.Select(a => a.Result);
+}

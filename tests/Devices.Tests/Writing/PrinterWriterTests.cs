@@ -13,6 +13,7 @@ public sealed class PrinterWriterTests : IDisposable
 {
     private readonly HttpListener _server = new();
     private readonly List<string> _requests = [], _notes = [];
+    private readonly List<WriteOutcome> _sent = [];
     private readonly int _port;
     private volatile bool _isOver;
     private string _page = Page("ink-very-low");
@@ -84,9 +85,10 @@ public sealed class PrinterWriterTests : IDisposable
     private async Task SendAsync(WriteOutcome expected, int puts, Action onPut, bool isAnswerLost = false, CancellationToken? token = null)
     {
         var serving = ServeAsync(onPut, isAnswerLost);
-        var writer = new PrinterWriter("127.0.0.1", [new(ServiceType.Escl, _port, null, DiscoveredService.NoText)], new ProbeOptions(), _notes.Add);
+        var writer = new PrinterWriter("127.0.0.1", [new(ServiceType.Escl, _port, null, DiscoveredService.NoText)], new ProbeOptions(), _notes.Add, (_, result) => _sent.Add(result));
         var outcome = await writer.SendAsync(PrinterWrite.ContinueWithCartridge("CMY"), token ?? Cancel);
         _isOver = true;
+        Assert.Equal(puts == 0 ? [] : [WriteOutcome.Unverified, expected], _sent);
         _server.Stop();
         await serving;
 

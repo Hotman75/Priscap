@@ -491,6 +491,21 @@ export interface SearchRequest {
   readonly isWide: boolean;
 }
 
+export interface SentAction {
+  readonly at: number;
+  readonly kind: SentActionKind;
+  readonly colors: readonly (string)[];
+  readonly result: SentResult;
+}
+
+export type SentActionKind = 'continueWithCartridge';
+
+export interface SentActions {
+  readonly actions: readonly (SentAction)[];
+}
+
+export type SentResult = 'unknown' | 'accepted' | 'acceptedWithOtherChanges' | 'notResumed';
+
 export type SidesChoice = 'oneSided' | 'twoSidedLongEdge' | 'twoSidedShortEdge';
 
 export interface SupplyReferences {
@@ -562,6 +577,7 @@ export interface Commands {
   'printers.remove': { request: PrinterReference; response: Record<string, never> };
   'printers.addFound': { request: PrinterReference; response: PrinterReference };
   'printers.addAt': { request: TypedAddress; response: PrinterReference };
+  'printers.sent': { request: PrinterReference; response: SentActions };
   'printers.inkUse': { request: PrinterReference; response: InkUse };
   'printers.inkOfPrints': { request: PrinterReference; response: InkOfPrints };
   'printers.markPauseRead': { request: PrinterReference; response: Record<string, never> };

@@ -6,6 +6,7 @@ import { HomeScreen } from './HomeScreen';
 import { InkPrintsScreen } from './InkPrintsScreen';
 import { MaintenanceScreen } from './MaintenanceScreen';
 import { comingPages, type PrinterPage } from './pages';
+import { SentScreen } from './SentScreen';
 import { SettingsScreen } from './SettingsScreen';
 
 interface Props {
@@ -28,6 +29,8 @@ export function PrinterSection({ page, onOpen, onNavigate }: Props) {
       return <MaintenanceScreen key={selected.id} printer={selected} onBack={goHome} onOpenPrints={() => onOpen('ink-prints')} />;
     case 'ink-prints':
       return <InkPrintsScreen key={selected.id} printerId={selected.id} onBack={() => onOpen('maintenance')} />;
+    case 'sent':
+      return <SentScreen key={selected.id} printer={selected} onBack={goHome} />;
     default:
       return <PlaceholderScreen {...comingPages[page]} onBack={goHome} />;
   }

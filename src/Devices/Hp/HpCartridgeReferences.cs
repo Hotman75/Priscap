@@ -7,8 +7,6 @@ namespace PrinterApp.Devices.Hp;
 /// <param name="host">A name or an address; an IPv6 address is in brackets.</param>
 public sealed class HpCartridgeReferences(string host, string? model, IReadOnlyList<DiscoveredService> services, ProbeOptions? options = null)
 {
-    private static readonly Dictionary<char, string> Colors = new() { ['K'] = "#000000", ['C'] = "#00FFFF", ['M'] = "#FF00FF", ['Y'] = "#FFFF00" };
-
     /// <returns>Nothing known for another brand, which is not asked, or when it does not tell.</returns>
     public async Task<CartridgeReferences> ReadAsync(CancellationToken cancellationToken)
     {
@@ -18,7 +16,7 @@ public sealed class HpCartridgeReferences(string host, string? model, IReadOnlyL
     }
 
     internal static IReadOnlyList<CartridgeReference> In(ReadOnlyMemory<byte> page) =>
-        [.. HpCartridgesPage.Sold(page).Select(s => new CartridgeReference([.. s.Label.Select(c => Colors[c])], s.Number is null ? null : $"HP {s.Number}", s.IsSubscribed))];
+        [.. HpCartridgesPage.Sold(page).Select(s => new CartridgeReference(HpCartridgesPage.ColorsOf(s.Label), s.Number is null ? null : $"HP {s.Number}", s.IsSubscribed))];
 }
 
 /// <param name="HasAnswered">Whether what is missing is surely not given by the printer.</param>

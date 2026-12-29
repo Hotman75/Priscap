@@ -4,11 +4,10 @@ import type { PrinterCard, SupplyReferences, SupplyToBuy } from '../../bridge';
 import { Button } from '../../design-system/components/Button';
 import { Message } from '../../design-system/components/Message';
 import type { Translate } from '../../locales/translate';
+import { useClipboard } from '../clipboard/useClipboard';
 import { usePreferences } from '../preferences/preferences';
 import { usePrinters } from '../printers/printers';
 import { isToReplace, supplyName, supplyNames } from '../printers/wording';
-
-const shownFor = 3000;
 
 /** Each reference goes with its cartridge, unless there is only one: the wrong one would be bought. */
 const linesOf = (supplies: readonly SupplyToBuy[], t: Translate) =>
@@ -31,7 +30,7 @@ export function PlanCartridge({ printer }: { printer: PrinterCard }) {
   const { bridge } = usePrinters();
   const [read, setRead] = useState<SupplyReferences>();
   const [attempt, setAttempt] = useState(0);
-  const [copy, setCopy] = useState<'done' | 'failed'>();
+  const { state: copy, put, forget } = useClipboard();
   const { id } = printer;
   // Read again when another cartridge gets low, not at each reading of the levels.
   const key = printer.health.supplies
@@ -41,8 +40,8 @@ export function PlanCartridge({ printer }: { printer: PrinterCard }) {
 
   useEffect(() => {
     setRead(undefined);
-    setCopy(undefined);
-  }, [bridge, id, key]);
+    forget();
+  }, [bridge, id, key, forget]);
 
   useEffect(() => {
     if (!key) return;
@@ -55,38 +54,27 @@ export function PlanCartridge({ printer }: { printer: PrinterCard }) {
     return () => void (isShown = false);
   }, [bridge, id, key, attempt]);
 
-  useEffect(() => {
-    if (copy !== 'done') return;
-    const timer = setTimeout(() => setCopy(undefined), shownFor);
-    return () => clearTimeout(timer);
-  }, [copy]);
-
   if (!key || !read || read.toBuy.length === 0) return null;
   const { toBuy, hasAnswered } = read;
   const references = toBuy.flatMap(({ reference }) => reference ?? []);
   const copied = toBuy.length === 1 ? references.join() : linesOf(toBuy, t).join(', ');
-  const put = () =>
-    navigator.clipboard.writeText(copied).then(
-      () => setCopy('done'),
-      () => setCopy('failed'),
-    );
   const text = textOf(read, t);
-  const failure = t('ink.plan.copyFailed');
+  const failure = t('common.copyFailed');
   const names = supplyNames(toBuy.map(({ supply }) => supply), t);
 
   return (
     <>
       <Message isQuiet title={`${t(`ink.plan.${toBuy.length > 1 ? 'other' : 'one'}`)} ${names}.`} text={copy === 'failed' ? `${text} ${failure}` : text}>
         {references.length > 0 && (
-          <Button onClick={() => void put()}>
+          <Button onClick={() => void put(copied)}>
             <Copy size={18} aria-hidden />
-            {t(copy === 'done' ? 'ink.plan.copied' : `ink.plan.copy.${references.length > 1 ? 'other' : 'one'}`)}
+            {t(copy === 'done' ? 'common.copied' : `ink.plan.copy.${references.length > 1 ? 'other' : 'one'}`)}
           </Button>
         )}
         {references.length < toBuy.length && !hasAnswered && <Button onClick={() => setAttempt((count) => count + 1)}>{t('print.retry')}</Button>}
       </Message>
       <p className="for-screen-readers" role="status">
-        {copy === 'done' ? t('ink.plan.copied') : copy === 'failed' ? failure : ''}
+        {copy === 'done' ? t('common.copied') : copy === 'failed' ? failure : ''}
       </p>
     </>
   );

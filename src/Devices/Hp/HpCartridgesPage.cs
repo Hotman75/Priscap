@@ -12,6 +12,11 @@ internal static class HpCartridgesPage
         Number = "ConsumableSelectibilityNumber", Subscription = "IsSubscription",
         Actions = "ConsumableStateAvailableActions", Supported = "SupportedActions", Action = "ConsumableStateAction";
 
+    private static readonly Dictionary<char, string> Colors = new() { ['K'] = "#000000", ['C'] = "#00FFFF", ['M'] = "#FF00FF", ['Y'] = "#FFFF00" };
+
+    /// <returns>In the form #RRGGBB.</returns>
+    public static IReadOnlyList<string> ColorsOf(string label) => [.. label.Select(c => Colors[c])];
+
     /// <summary>A few letters of ink, and nothing that could change the form they are put in.</summary>
     public static bool IsLabel(string? label) => label is { Length: >= 1 and <= 4 } && label.All("CMYK".Contains) && label.Distinct().Count() == label.Length;
 

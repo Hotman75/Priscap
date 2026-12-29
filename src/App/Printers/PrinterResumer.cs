@@ -7,7 +7,7 @@ namespace PrinterApp.App.Printers;
 
 /// <summary>Makes a printer that waits for a "Continue" go on, and only says so once the printer does.</summary>
 /// <param name="note">Told of what is sent to the printer.</param>
-internal sealed class PrinterResumer(PrinterMonitor monitor, Action<string> note)
+internal sealed class PrinterResumer(PrinterMonitor monitor, SentLog log, TimeProvider clock, Action<string> note)
 {
     /// <summary>The first reading may have begun before the change, and the printer takes a moment.</summary>
     private const int Readings = 6;
@@ -29,15 +29,20 @@ internal sealed class PrinterResumer(PrinterMonitor monitor, Action<string> note
         try
         {
             var printer = await monitor.ConfirmAsync(id, CancellationToken.None) ?? throw new BridgeException(BridgeErrorCodes.NoAnswer);
+            var sent = new SentAttempt(log, id, clock);
             var ink = new HpInkConfirmation(printer.Hosts.First(), printer.Identity.Model, printer.Services);
-            if (!await ink.ContinueAsync(note, CancellationToken.None)) throw new BridgeException(BridgeErrorCodes.NoAnswer);
+            if (!await ink.ContinueAsync(note, sent.Note, CancellationToken.None)) throw new BridgeException(BridgeErrorCodes.NoAnswer);
             for (var i = 0; i < Readings; i++)
             {
                 if (i > 0) await Task.Delay(BetweenReadings);
                 await monitor.RefreshAsync(id);
-                if (HasGoneOn(monitor.HealthOf(id))) return;
+                if (!HasGoneOn(monitor.HealthOf(id))) continue;
+                sent.Conclude(hasGoneOn: true);
+                return;
             }
-            throw new BridgeException(monitor.HealthOf(id).State == HealthState.Stopped ? BridgeErrorCodes.CannotContinue : BridgeErrorCodes.NoAnswer);
+            var isStopped = monitor.HealthOf(id).State == HealthState.Stopped;
+            sent.Conclude(isStopped ? false : null);
+            throw new BridgeException(isStopped ? BridgeErrorCodes.CannotContinue : BridgeErrorCodes.NoAnswer);
         }
         finally
         {

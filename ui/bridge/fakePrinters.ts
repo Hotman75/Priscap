@@ -1,6 +1,7 @@
 import { BridgeError } from './client';
 import type { FoundPrinter, InkEstimate, InkWatch, HealthCause, PrinterCard, PrinterHealth } from './contract.generated';
 import { fakeInkOfPrints } from './fakeInkOfPrints';
+import { fakeSentActions } from './fakeSentActions';
 import { fakePageCosts } from './fakePageCosts';
 import type { Handlers, Send } from './fakeCore';
 
@@ -116,6 +117,7 @@ const estimates: Readonly<Record<string, InkEstimate>> = {
 export function fakePrinters(scenario: string | null, send: Send): PrinterHandlers {
   let watch: InkWatch = watches[scenario ?? ''] ?? { days: 9, daysLeft: 21, pages: 4, causes: [], tip: null, reminderDays: null };
   const costs = fakePageCosts(scenario);
+  const sent = fakeSentActions(scenario);
   let printers = (scenarios[scenario ?? 'ready'] ?? scenarios.ready!)();
   let selectedId = printers[0]?.id ?? null;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -155,8 +157,10 @@ export function fakePrinters(scenario: string | null, send: Send): PrinterHandle
       if (scenario === 'inkStuck') {
         // Somebody confirms on the printer itself, a little later.
         timer = setTimeout(() => update(id, goesOn), 5000);
+        sent.add('notResumed');
         throw new BridgeError('error.cannotContinue');
       }
+      sent.add('accepted');
       return update(id, goesOn);
     },
     'printers.rename': ({ id, name }) => update(id, { name }),
@@ -167,6 +171,7 @@ export function fakePrinters(scenario: string | null, send: Send): PrinterHandle
       watch = { ...watch, reminderDays: days };
       return {};
     },
+    'printers.sent': ({ id }) => (id === officeJet.id ? sent.read() : { actions: [] }),
     'printers.inkUse': ({ id }) => {
       if (scenario === 'countersSilent') throw new BridgeError('error.noAnswer');
       if (id !== officeJet.id) return { cartridges: [], watch: null, estimate: null };

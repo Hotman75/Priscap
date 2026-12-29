@@ -12,7 +12,8 @@ namespace PrinterApp.Devices.Writing;
 /// </summary>
 /// <param name="host">A name or an address; an IPv6 address is in brackets.</param>
 /// <param name="note">Told of each write that was sent or refused, in words that hold nothing private.</param>
-internal sealed class PrinterWriter(string host, IReadOnlyList<DiscoveredService> services, ProbeOptions options, Action<string> note)
+/// <param name="sent">Told of each write just before it leaves, as <see cref="WriteOutcome.Unverified"/>, then of what came of it; never of one that was not tried.</param>
+internal sealed class PrinterWriter(string host, IReadOnlyList<DiscoveredService> services, ProbeOptions options, Action<string> note, Action<PrinterWrite, WriteOutcome>? sent = null)
 {
     /// <summary>The printer answers before its own page follows.</summary>
     private const int Readings = 4;
@@ -36,8 +37,16 @@ internal sealed class PrinterWriter(string host, IReadOnlyList<DiscoveredService
         if (!write.IsOffered(before)) return WriteOutcome.NotOffered;
 
         note($"Printer write: {write.Name}: sending");
+        sent?.Invoke(write, WriteOutcome.Unverified);
         // What the printer says to it proves little, and may be lost: only its page tells.
         note($"Printer write: {write.Name}: {await PutAsync(write, answer.Port)}");
+        var outcome = await CheckAsync(write, before);
+        sent?.Invoke(write, outcome);
+        return outcome;
+    }
+
+    private async Task<WriteOutcome> CheckAsync(PrinterWrite write, ReadOnlyMemory<byte> before)
+    {
         var outcome = WriteOutcome.Unverified;
         for (var i = 0; i < Readings; i++)
         {
