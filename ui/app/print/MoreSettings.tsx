@@ -37,7 +37,7 @@ export function MoreSettings({ desk, offer, choices, onClose, t }: Props) {
 
   return (
     <section
-      className="more-settings"
+      className="more-settings scroll-hint"
       aria-label={t('print.moreSettings')}
       onKeyDown={(event) => event.key === 'Escape' && onClose()}
     >

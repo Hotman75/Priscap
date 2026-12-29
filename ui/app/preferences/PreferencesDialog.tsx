@@ -18,7 +18,7 @@ interface Props {
 export function PreferencesDialog({ info, isOpen, onClose }: Props) {
   return (
     <ModalOverlay className="preferences-overlay" isOpen={isOpen} onOpenChange={onClose} isDismissable>
-      <Modal className="preferences">
+      <Modal className="preferences scroll-hint">
         <PreferencesForm info={info} onClose={onClose} />
       </Modal>
     </ModalOverlay>

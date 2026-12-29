@@ -158,6 +158,8 @@
   "cause.paperJam.do": "Retirez-le doucement à deux mains, puis refermez tout.",
   "cause.feedFailure": "Le papier n’est pas entraîné.",
   "cause.feedFailure.do": "Retirez-le, égalisez la pile, puis remettez-le.",
+  "cause.scanFeederBlocked": "Le chargeur du scanner est bloqué.",
+  "cause.scanFeederBlocked.do": "Ouvrez son capot, retirez les feuilles doucement, puis refermez-le.",
   "cause.paperMismatch": "Le papier du bac n’est pas celui attendu.",
   "cause.paperMismatch.do": "Mettez le bon papier, ou choisissez-en un autre à l’impression.",
   "cause.sheetRequested": "L’imprimante attend une feuille.",

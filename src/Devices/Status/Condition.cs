@@ -12,6 +12,9 @@ public enum ConditionKind
     /// <summary>The sheet did not come in.</summary>
     FeedFailure,
 
+    /// <summary>The sheets to scan are stuck, or do not come in.</summary>
+    ScanFeederBlocked,
+
     /// <summary>The paper in the tray is not the one that was asked for.</summary>
     PaperMismatch,
 

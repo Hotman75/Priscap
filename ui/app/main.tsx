@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { connect } from '../bridge';
 import '../design-system/tokens.css';
 import '../design-system/base.css';
+import '../design-system/components/scroll-hint.css';
 import { App } from './App';
 import { FailureBoundary } from './failure/FailureBoundary';
 import { FailureScreen } from './failure/FailureScreen';

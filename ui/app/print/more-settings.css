@@ -1,4 +1,8 @@
 .more-settings {
+  --scroll-gap: var(--space-3);
+  --scroll-inset: var(--space-4);
+  --scroll-top: var(--space-4);
+  --scroll-bottom: var(--space-4);
   position: absolute;
   inset: 0 auto 0 0;
   z-index: 2;

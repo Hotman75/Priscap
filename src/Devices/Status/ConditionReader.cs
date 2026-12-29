@@ -3,8 +3,6 @@ namespace PrinterApp.Devices.Status;
 /// <summary>Turns the reasons given by a printer into conditions, without believing them blindly.</summary>
 internal static class ConditionReader
 {
-    private const string Report = "-report", Warning = "-warning", Error = "-error";
-
     /// <summary>Not a word of the printer: it stopped without saying why.</summary>
     private const string Unexplained = "stopped";
 
@@ -37,12 +35,15 @@ internal static class ConditionReader
     /// <returns>Null when the reason tells nothing to the user.</returns>
     private static Condition? Parse(string reason, bool isStopped)
     {
-        var (word, severity) = reason switch
+        var parts = ReasonParts.Of(reason);
+        var word = parts.Word;
+        var severity = parts.Severity switch
         {
-            _ when reason.EndsWith(Report, StringComparison.Ordinal) => (reason[..^Report.Length], ConditionSeverity.Information),
-            _ when reason.EndsWith(Warning, StringComparison.Ordinal) => (reason[..^Warning.Length], ConditionSeverity.Attention),
-            _ when reason.EndsWith(Error, StringComparison.Ordinal) => (reason[..^Error.Length], isStopped ? ConditionSeverity.Blocking : ConditionSeverity.Attention),
-            _ => (reason, isStopped ? ConditionSeverity.Blocking : ConditionSeverity.Information),
+            ReasonParts.Report => ConditionSeverity.Information,
+            ReasonParts.Warning => ConditionSeverity.Attention,
+            ReasonParts.Error => isStopped ? ConditionSeverity.Blocking : ConditionSeverity.Attention,
+            _ when isStopped => ConditionSeverity.Blocking,
+            _ => parts.IsFailure ? ConditionSeverity.Attention : ConditionSeverity.Information,
         };
         if (severity == ConditionSeverity.Blocking && ReasonWords.IsForecast(word)) severity = ConditionSeverity.Attention;
         return ReasonWords.Meaning(word) is { } kind ? new(kind, severity, reason) { IsCertain = kind != ConditionKind.Other } : null;

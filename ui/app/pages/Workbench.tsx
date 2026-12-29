@@ -23,7 +23,7 @@ export function Workbench({ title, actions, start, note, stageLabel, stage, chil
           <h1 title={title}>{title}</h1>
           {actions}
         </header>
-        <div className="print-panel-body">{children}</div>
+        <div className="print-panel-body scroll-hint">{children}</div>
         {start && (
           <footer>
             {start}

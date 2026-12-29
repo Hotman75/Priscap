@@ -1,3 +1,4 @@
+using System.Text;
 using PrinterApp.PrinterSim.Scenarios;
 
 namespace PrinterApp.PrinterSim.Models;
@@ -34,6 +35,14 @@ internal sealed record ScannerModel(string Version, ReadOnlyMemory<byte> Capabil
             // The faults of the printing side do not change the scanner.
             RecordedStatus = s => s == Scenario.Busy || s == Scenario.FeederMisfeed ? default(ReadOnlyMemory<byte>?) : status,
         };
+    }
+
+    /// <summary>The generic scanner as a part of the generic printer: one device gives one UUID.</summary>
+    public static ScannerModel OfGenericPrinter()
+    {
+        var alone = Generic();
+        var text = Encoding.UTF8.GetString(alone.Capabilities.Span);
+        return alone with { Capabilities = Encoding.UTF8.GetBytes(text.Replace("0000000000a3</scan:UUID>", "0000000000a1</scan:UUID>", StringComparison.Ordinal)) };
     }
 
     public static ScannerModel Generic() => new("2.63", Recordings.Read("generic/generic-scanner.xml"))

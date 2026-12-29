@@ -69,6 +69,15 @@ public sealed class SimulatedDevice : IDisposable
         return device;
     }
 
+    /// <summary>A printer with a scanner, of no particular brand: it only speaks the standard protocols.</summary>
+    public static SimulatedDevice GenericAllInOne(int port, SimulatorTiming timing, string? folder = null)
+    {
+        var device = new SimulatedDevice("all-in-one", port, Scenario.All, timing.ReopenedPort);
+        device.AddPrinter(new GenericPrinter(), timing, folder);
+        device.AddScanner(ScannerModel.OfGenericPrinter(), timing, () => null);
+        return device;
+    }
+
     /// <summary>A printer and scanner replayed from recordings of the real one.</summary>
     public static SimulatedDevice HpOfficejet5740(int port, SimulatorTiming timing, string? folder = null)
     {

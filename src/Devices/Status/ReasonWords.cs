@@ -147,6 +147,16 @@ internal static class ReasonWords
         ("-opened", ConditionKind.CoverOpen),
     ];
 
+    /// <summary>The feeder of the scanner. Its sheets are originals: nothing is wrong with the paper to print on.</summary>
+    private const string ScanPath = "scan-media-path-";
+
+    private static readonly (string Event, ConditionKind Kind)[] ScanEvents =
+    [
+        ("-jam", ConditionKind.ScanFeederBlocked),
+        ("-feed-error", ConditionKind.ScanFeederBlocked),
+        ("-pick-roller-failure", ConditionKind.ScanFeederBlocked),
+    ];
+
     /// <summary>The first that fits wins.</summary>
     private static readonly (string Event, ConditionKind Kind)[] Events =
     [
@@ -202,6 +212,7 @@ internal static class ReasonWords
         if (Exact.TryGetValue(word, out var kind)) return kind;
         if (Silent.Contains(word) || SilentEvents.Any(e => EndsWith(word, e))) return null;
         if (Finishers.Any(f => word.StartsWith(f, StringComparison.Ordinal)) && Find(FinisherEvents, word) is { } finishing) return finishing;
+        if (word.StartsWith(ScanPath, StringComparison.Ordinal) && Find(ScanEvents, word) is { } scanning) return scanning;
         return Find(Events, word) ?? Find(LastEvents, word) ?? ConditionKind.Other;
     }
 

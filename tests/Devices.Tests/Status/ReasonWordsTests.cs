@@ -29,10 +29,27 @@ public class ReasonWordsTests
     [InlineData("input-media-tray-feed-error", ConditionKind.FeedFailure)]
     [InlineData("marker-waste-toner-receptacle-almost-full", ConditionKind.WasteAlmostFull)]
     [InlineData("marker-unrecoverable-failure", ConditionKind.PartFailure)]
-    [InlineData("scan-media-path-output-jam", ConditionKind.PaperJam)]
+    [InlineData("scan-media-path-output-jam", ConditionKind.ScanFeederBlocked)]
+    [InlineData("scan-media-path-input-feed-error", ConditionKind.ScanFeederBlocked)]
+    [InlineData("scan-media-path-pick-roller-failure", ConditionKind.ScanFeederBlocked)]
+    [InlineData("scan-media-path-output-full", ConditionKind.OutputFull)]
     [InlineData("storage-full", ConditionKind.MemoryFull)]
     [InlineData("never-heard-of", ConditionKind.Other)]
     public void The_event_tells_what_matters(string word, ConditionKind expected) => Assert.Equal(expected, ReasonWords.Meaning(word));
+
+    [Theory]
+    [InlineData("input-media-tray-feed-error", ConditionKind.FeedFailure, ConditionSeverity.Attention)]
+    [InlineData("input-media-tray-feed-error-error", ConditionKind.FeedFailure, ConditionSeverity.Attention)]
+    [InlineData("media-path-input-feed-error-warning", ConditionKind.FeedFailure, ConditionSeverity.Attention)]
+    [InlineData("scan-media-path-input-feed-error", ConditionKind.ScanFeederBlocked, ConditionSeverity.Attention)]
+    [InlineData("bander-unrecoverable-storage-error", ConditionKind.PartFailure, ConditionSeverity.Attention)]
+    [InlineData("input-media-tray-feed-error-report", ConditionKind.FeedFailure, ConditionSeverity.Information)]
+    [InlineData("media-empty-error", ConditionKind.PaperEmpty, ConditionSeverity.Attention)]
+    public void A_word_that_ends_like_a_severity_is_kept_whole(string reason, ConditionKind kind, ConditionSeverity severity)
+    {
+        var condition = Assert.Single(ConditionReader.Read(PrinterState.Ready, [reason], [], []));
+        Assert.Equal((kind, severity), (condition.Kind, condition.Severity));
+    }
 
     [Theory]
     [InlineData("cover-closed")]

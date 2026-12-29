@@ -5,6 +5,7 @@ using PrinterApp.Bridge.Messaging;
 using PrinterApp.Devices;
 using PrinterApp.Devices.Capabilities;
 using PrinterApp.Devices.Hp;
+using PrinterApp.Devices.Status;
 using PrinterApp.Devices.Registry;
 using PrinterApp.Scanning;
 using PrinterApp.Scanning.Escl;
@@ -88,7 +89,8 @@ public sealed class ScanService : IDisposable
             ? new(address, _timing) : throw new BridgeException(BridgeErrorCodes.NoScanner);
 
     private static FeederDiagnosis? Diagnosis(RegisteredPrinter printer) =>
-        printer.Hosts.FirstOrDefault() is { } host ? new(new HpAlertsReader(host, printer.Identity.Model, printer.Services).ReadAsync) : null;
+        printer.Hosts.FirstOrDefault() is { } host
+            ? new([new PrinterReasonsReader(host, printer.Services).ReadAsync, new HpAlertsReader(host, printer.Identity.Model, printer.Services).ReadAsync]) : null;
 
     /// <summary>The feeder when it holds sheets. Also when it is blocked: the scan then says what is wrong, instead of an empty glass.</summary>
     private static async Task<ScanSourceChoice> FindSourceAsync(IScanner scanner, CapabilitySet capabilities, CancellationToken cancellationToken)

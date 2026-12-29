@@ -9,6 +9,12 @@ public sealed class FeederDiagnosisTests
     [InlineData(ScanError.FeederMisfeed, "scannerAdfMispick")]
     [InlineData(ScanError.FeederOpen, "scannerAdfMispick", "scannerAdfDoorOpen")]
     [InlineData(ScanError.FeederJam, "scannerAdfDoorOpen", "scannerAdfMispick", "scannerAdfJam")]
+    [InlineData(ScanError.FeederJam, "scan-media-path-input-feed-error", "scan-media-path-jam")]
+    [InlineData(ScanError.FeederJam, "scan-media-path-input-jam")]
+    [InlineData(ScanError.FeederJam, "scan-media-path-output-jam")]
+    [InlineData(ScanError.FeederJam, "scan-media-path-output-feed-error")]
+    [InlineData(ScanError.FeederMisfeed, "scan-media-path-input-feed-error")]
+    [InlineData(ScanError.FeederMisfeed, "scan-media-path-pick-roller-failure")]
     public async Task Names_what_must_be_dealt_with_first(ScanError expected, params string[] alerts) =>
         Assert.Equal(expected, (await ExplainAsync(new(ScanError.Failed), alerts)).Error);
 
@@ -34,7 +40,7 @@ public sealed class FeederDiagnosisTests
         var error = new ScanException(ScanError.Failed);
 
         Assert.Same(error, await ExplainAsync(error));
-        Assert.Same(error, await ExplainAsync(error, "genuineHP", "inPowerSave"));
+        Assert.Same(error, await ExplainAsync(error, "genuineHP", "inPowerSave", "media-jam", "media-path-jam"));
     }
 
     [Fact]
@@ -42,14 +48,19 @@ public sealed class FeederDiagnosisTests
     {
         var error = new ScanException(ScanError.Failed);
 
-        Assert.Same(error, await new FeederDiagnosis(NeverAsync, TimeSpan.FromMilliseconds(50)).ExplainAsync(error, TestContext.Current.CancellationToken));
+        Assert.Same(error, await new FeederDiagnosis([NeverAsync], TimeSpan.FromMilliseconds(50)).ExplainAsync(error, TestContext.Current.CancellationToken));
     }
+
+    [Fact]
+    public async Task A_slow_source_does_not_lose_what_another_says() =>
+        Assert.Equal(ScanError.FeederMisfeed, (await new FeederDiagnosis([NeverAsync, _ => Task.FromResult<IReadOnlyList<string>>(["scannerAdfMispick"])], TimeSpan.FromMilliseconds(50))
+            .ExplainAsync(new(ScanError.Failed), TestContext.Current.CancellationToken)).Error);
 
     [Fact]
     public async Task Stops_when_the_user_stops()
     {
         using var user = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        var explaining = new FeederDiagnosis(NeverAsync).ExplainAsync(new(ScanError.Failed), user.Token);
+        var explaining = new FeederDiagnosis([_ => Task.FromResult<IReadOnlyList<string>>(["scannerAdfJam"]), NeverAsync]).ExplainAsync(new(ScanError.Failed), user.Token);
 
         await user.CancelAsync();
 
@@ -57,7 +68,7 @@ public sealed class FeederDiagnosisTests
     }
 
     private static Task<ScanException> ExplainAsync(ScanException error, params string[] alerts) =>
-        new FeederDiagnosis(_ => Task.FromResult<IReadOnlyList<string>>(alerts)).ExplainAsync(error, TestContext.Current.CancellationToken);
+        new FeederDiagnosis([_ => Task.FromResult<IReadOnlyList<string>>(alerts)]).ExplainAsync(error, TestContext.Current.CancellationToken);
 
     private static async Task<IReadOnlyList<string>> NeverAsync(CancellationToken cancellationToken)
     {

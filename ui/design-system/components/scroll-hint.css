@@ -1,0 +1,51 @@
+/*
+ * A shadow at the edge where a panel goes on. The panel sets --scroll-gap and --scroll-inset
+ * when it has a gap or a padding, --scroll-top and --scroll-bottom: a sticky child stops at the padding. It must not be a grid: a sticky child would stay in its row.
+ */
+.scroll-hint {
+  container-type: scroll-state;
+}
+
+.scroll-hint::before,
+.scroll-hint::after {
+  content: "";
+  position: sticky;
+  z-index: 1;
+  display: block;
+  flex: none;
+  height: var(--scroll-hint);
+  margin-inline: calc(-1 * var(--scroll-inset));
+  opacity: 0;
+  pointer-events: none;
+}
+
+.scroll-hint::before {
+  top: calc(-1 * var(--scroll-top));
+  margin-bottom: calc(-1 * (var(--scroll-hint) + var(--scroll-gap)));
+  background: radial-gradient(farthest-side at 50% 0, var(--shadow-scroll), transparent);
+}
+
+.scroll-hint::after {
+  bottom: calc(-1 * var(--scroll-bottom));
+  margin-top: calc(-1 * (var(--scroll-hint) + var(--scroll-gap)));
+  background: radial-gradient(farthest-side at 50% 100%, var(--shadow-scroll), transparent);
+}
+
+@container scroll-state(scrollable: top) {
+  .scroll-hint::before {
+    opacity: 1;
+  }
+}
+
+@container scroll-state(scrollable: bottom) {
+  .scroll-hint::after {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .scroll-hint::before,
+  .scroll-hint::after {
+    transition: opacity var(--duration) var(--ease);
+  }
+}

@@ -84,7 +84,7 @@ export interface HealthCause {
   readonly subjects: readonly (number)[];
 }
 
-export type HealthCauseKind = 'other' | 'paperEmpty' | 'paperLow' | 'paperJam' | 'feedFailure' | 'paperMismatch' | 'sheetRequested' | 'trayMissing' | 'coverOpen' | 'supplyEmpty' | 'supplyLow' | 'supplyMissing' | 'wasteFull' | 'wasteAlmostFull' | 'wasteMissing' | 'outputFull' | 'outputAlmostFull' | 'partWorn' | 'partFailure' | 'tooHot' | 'preparing' | 'asleep' | 'memoryFull' | 'accessoryLow' | 'accessoryEmpty' | 'accessoryFull' | 'accessoryUnavailable' | 'paused' | 'holdingJobs' | 'shuttingDown' | 'offline' | 'wifiMissing';
+export type HealthCauseKind = 'other' | 'paperEmpty' | 'paperLow' | 'paperJam' | 'feedFailure' | 'scanFeederBlocked' | 'paperMismatch' | 'sheetRequested' | 'trayMissing' | 'coverOpen' | 'supplyEmpty' | 'supplyLow' | 'supplyMissing' | 'wasteFull' | 'wasteAlmostFull' | 'wasteMissing' | 'outputFull' | 'outputAlmostFull' | 'partWorn' | 'partFailure' | 'tooHot' | 'preparing' | 'asleep' | 'memoryFull' | 'accessoryLow' | 'accessoryEmpty' | 'accessoryFull' | 'accessoryUnavailable' | 'paused' | 'holdingJobs' | 'shuttingDown' | 'offline' | 'wifiMissing';
 
 export type HealthSeverity = 'information' | 'attention' | 'blocking';
 

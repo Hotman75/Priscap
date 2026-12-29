@@ -1,6 +1,8 @@
 using PrinterApp.App.Tests.Tools;
 using PrinterApp.Bridge.Contract;
 using PrinterApp.Bridge.Messaging;
+using PrinterApp.PrinterSim;
+using PrinterApp.PrinterSim.Scenarios;
 
 namespace PrinterApp.App.Tests;
 
@@ -49,6 +51,19 @@ public sealed class ScanServiceTests : ScanTest
     {
         var printer = await AddPrinterAsync("hp");
         await ChangeAsync("hp", "feeder-misfeed");
+
+        var run = await ScanAsync(printer);
+
+        Assert.Equal((ScanStage.Failed, ScanSourceChoice.Feeder, ScanProblem.FeederMisfeed, 0), (run.Stage, run.Source, run.Problem, run.PagesRead));
+        Assert.Empty(Reported);
+    }
+
+    [Fact]
+    public async Task Tells_that_the_feeder_did_not_catch_the_sheets_for_any_brand()
+    {
+        using var device = SimulatedDevice.GenericAllInOne(0, Fast);
+        await device.StartAsync(Scenario.FeederMisfeed);
+        var printer = await Printers.AddAtAsync($"{device.Address.Host}:{device.Port}", Cancel);
 
         var run = await ScanAsync(printer);
 

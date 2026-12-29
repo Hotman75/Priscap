@@ -37,6 +37,10 @@ internal sealed class GenericPrinter : IPrinterModel
             attributes.Add("printer-state", IppValue.Enum(PrinterStateValue.Stopped))
                 .Add("printer-state-reasons", IppValue.Keyword("media-jam-error"));
         }
+        else if (scenario == Scenario.FeederMisfeed)
+        {
+            attributes.Add("printer-state-reasons", IppValue.Keyword("scan-media-path-input-feed-error"));
+        }
         else if (scenario == Scenario.InkLow)
         {
             attributes.Add("printer-state-reasons", IppValue.Keyword("marker-supply-low-warning"))

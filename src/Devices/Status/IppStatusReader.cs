@@ -27,12 +27,13 @@ internal static class IppStatusReader
         var trays = ReadTrays(printer);
         var supplies = ReadMarkers(printer);
         if (supplies.Count == 0) supplies = ReadSupplies(printer);
-        var reasons = Texts(printer, Reasons).OfType<string>();
-        return new(state, ConditionReader.Read(state, reasons, trays, supplies), trays, supplies, now)
+        return new(state, ConditionReader.Read(state, ReadReasons(printer), trays, supplies), trays, supplies, now)
         {
             AcceptsJobs = printer.TryGetFirst(Accepts, out var accepts) ? accepts.AsBoolean() : null,
         };
     }
+
+    public static IEnumerable<string> ReadReasons(IppAttributes printer) => Texts(printer, Reasons).OfType<string>();
 
     private static List<TrayStatus> ReadTrays(IppAttributes printer)
     {

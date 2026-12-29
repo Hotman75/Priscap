@@ -53,6 +53,24 @@ for (const colorScheme of ['light', 'dark'] as const) {
   }
 }
 
+test('a shadow tells that the settings go on under the button', async ({ page }) => {
+  await openDocument(page);
+  const panel = page.locator('.print-panel-body');
+  const shadows = () =>
+    panel.evaluate((e) => ['::before', '::after'].map((side) => Number(getComputedStyle(e, side).opacity)));
+  await expect.poll(shadows).toEqual([0, 1]);
+  // The shadows take no room: the first setting stays where the padding puts it, and the last one too.
+  const edges = await panel.evaluate((e) => {
+    e.scrollTop = e.scrollHeight;
+    const [box, last, style] = [e.getBoundingClientRect(), e.lastElementChild!.getBoundingClientRect(), getComputedStyle(e)];
+    const first = e.firstElementChild!.getBoundingClientRect().top + e.scrollTop - box.top;
+    return { top: first - parseFloat(style.paddingTop), bottom: box.bottom - last.bottom - parseFloat(style.paddingBottom) };
+  });
+  expect(Math.abs(edges.top)).toBeLessThan(1.5);
+  expect(Math.abs(edges.bottom)).toBeLessThan(1.5);
+  await expect.poll(shadows).toEqual([1, 0]);
+});
+
 test('two sides are shown side by side, and a page can be left out', async ({ page }) => {
   await openDocument(page);
   await page.getByLabel('Pages', { exact: true }).fill('1-3');

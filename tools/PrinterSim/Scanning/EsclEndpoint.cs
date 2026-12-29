@@ -60,7 +60,7 @@ internal sealed class EsclEndpoint(ScannerModel model, ScanQueue queue, Func<Sce
         if (state != "Idle") return TryAgain("The scanner is not available.", seconds: 5);
         var fromFeeder = settings.Source == ScanSource.Feeder;
         if (fromFeeder && feeder != "ScannerAdfLoaded") return HttpResponse.Text(409, $"Feeder: {feeder}.");
-        if (queue.Create(settings, fromFeeder ? model.FeederPages : 1) is not { } job) return TryAgain("Another scan is running.", seconds: 5);
+        if (queue.Create(settings, !fromFeeder ? 1 : scenario() == Scenario.FeederMisfeed ? 0 : model.FeederPages) is not { } job) return TryAgain("Another scan is running.", seconds: 5);
         var path = $"{Jobs}/{job.Id}";
         return new(201) { Headers = [("Location", model.GivesAbsoluteLocation ? new Uri(address(), path).ToString() : path)] };
     }

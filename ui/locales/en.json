@@ -158,6 +158,8 @@
   "cause.paperJam.do": "Pull it out gently with both hands, then close everything.",
   "cause.feedFailure": "The paper is not going in.",
   "cause.feedFailure.do": "Take it out, straighten the stack, then put it back.",
+  "cause.scanFeederBlocked": "The feeder of the scanner is blocked.",
+  "cause.scanFeederBlocked.do": "Open its cover, take the sheets out gently, then close it.",
   "cause.paperMismatch": "The paper in the tray is not the expected one.",
   "cause.paperMismatch.do": "Put in the right paper, or choose another one when printing.",
   "cause.sheetRequested": "The printer is waiting for a sheet.",

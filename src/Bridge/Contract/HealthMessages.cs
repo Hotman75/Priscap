@@ -16,7 +16,7 @@ public enum HealthSeverity { Information, Attention, Blocking }
 
 public enum HealthCauseKind
 {
-    Other, PaperEmpty, PaperLow, PaperJam, FeedFailure, PaperMismatch, SheetRequested, TrayMissing, CoverOpen,
+    Other, PaperEmpty, PaperLow, PaperJam, FeedFailure, ScanFeederBlocked, PaperMismatch, SheetRequested, TrayMissing, CoverOpen,
     SupplyEmpty, SupplyLow, SupplyMissing, WasteFull, WasteAlmostFull, WasteMissing, OutputFull, OutputAlmostFull,
     PartWorn, PartFailure, TooHot, Preparing, Asleep, MemoryFull, AccessoryLow, AccessoryEmpty, AccessoryFull, AccessoryUnavailable,
     Paused, HoldingJobs, ShuttingDown, Offline, WifiMissing,

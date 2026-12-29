@@ -88,7 +88,7 @@ export function PrintScreen({ desk, onAddPrinter, onHelp }: Props) {
             </button>
           )}
         </header>
-        <div className="print-panel-body">
+        <div className="print-panel-body scroll-hint">
           {file.opening.isRunning && <Progress text={t('print.opening')} />}
           {file.opening.failure && <Message text={t(file.opening.failure.code, file.opening.failure.parameters)} />}
           {file.skipped.length > 0 && <Message text={t('print.skipped', { names: file.skipped.join(', ') })} />}

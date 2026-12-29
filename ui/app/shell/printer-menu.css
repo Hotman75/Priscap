@@ -1,4 +1,7 @@
 .printer-menu {
+  --scroll-inset: 6px;
+  --scroll-top: 6px;
+  --scroll-bottom: 6px;
   inset: 58px var(--window-buttons) auto auto;
   width: 340px;
   max-height: calc(100vh - 70px);

@@ -41,7 +41,7 @@ export function PrinterMenu({ selected, onChoose, onAdd }: Props) {
       <div
         ref={menu}
         id="printer-menu"
-        className="printer-menu"
+        className="printer-menu scroll-hint"
         role="group"
         aria-label={t('device.choose')}
         popover="auto"

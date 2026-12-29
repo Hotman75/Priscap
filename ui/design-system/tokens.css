@@ -99,6 +99,12 @@
   --zoom: 1;
   --window-buttons: calc(138px / var(--zoom));
   --shadow: 0 1px 2px rgb(0 0 0/.08), 0 18px 44px -14px rgb(0 0 0/.32);
+  --shadow-scroll: light-dark(rgb(0 0 0/.26), rgb(0 0 0/.7));
+  --scroll-hint: 14px;
+  --scroll-gap: 0px;
+  --scroll-inset: 0px;
+  --scroll-top: 0px;
+  --scroll-bottom: 0px;
   --shadow-chosen: 0 1px 3px rgb(0 0 0/.22);
   --duration: .16s;
   --ease: cubic-bezier(.23, 1, .32, 1);
