@@ -70,6 +70,17 @@ test('an empty tray is only a lack of paper when it stops the printer', () => {
   expect(title({ subjects: [0], severity: 'information' })).toBe('One of the trays is empty.');
 });
 
+test('an empty photo tray and very low ink leave the printer ready, each one told once', () => {
+  const both = health(
+    'ready',
+    cause({ kind: 'supplyLow', severity: 'attention', subjects: [1] }),
+    cause({ severity: 'information', subjects: [1] }),
+  );
+  expect(describePrinter(printer(both), t)).toEqual({ title: 'Your X is ready.', text: 'A cartridge is almost empty: color.' });
+  expect(otherNotes(both, t).map(({ title }) => title)).toEqual(['The photo tray is empty.']);
+  expect([shortStatus(both, t), needsHelp(both)]).toEqual(['Ready', false]);
+});
+
 test('what is not certain is said to be so', () => {
   expect(describeCause(cause({ isCertain: false }), health('stopped'), t).text).toContain('may be wrong');
 });
