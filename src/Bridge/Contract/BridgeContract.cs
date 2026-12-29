@@ -25,6 +25,8 @@ public static class BridgeContract
     public static readonly Command<PrinterReference, Nothing> MarkPauseRead = new("printers.markPauseRead");
 
     public static readonly Command<PauseReminder, Nothing> RemindOfPauses = new("printers.remindOfPauses");
+    /// <summary>What to buy for the cartridges that are almost empty. The printer may be asked.</summary>
+    public static readonly Command<PrinterReference, SupplyReferences> ReadSupplyReferences = new("printers.supplyReferences");
     /// <summary>What a page costs, from the levels seen until now: the printer is not asked.</summary>
     public static readonly Command<PrinterReference, PageCosts> ReadPageCosts = new("printers.pageCosts");
     public static readonly Command<CartridgePricing, PageCosts> SetCartridgePrice = new("printers.setCartridgePrice");
@@ -101,7 +103,7 @@ public static class BridgeContract
     [
         AppInfo, ReportFailure, ReadSettings, SaveSettings,
         ReadPrinters, SelectPrinter, RefreshPrinter, ExaminePrinter, IdentifyPrinter, ContinuePrinter, RenamePrinter, RemovePrinter, AddFoundPrinter, AddPrinterAt,
-        ReadInkUse, MarkPauseRead, RemindOfPauses, ReadPageCosts, SetCartridgePrice,
+        ReadInkUse, MarkPauseRead, RemindOfPauses, ReadSupplyReferences, ReadPageCosts, SetCartridgePrice,
         StartSearch, StopSearch, ReadSearch,
         ChooseDocument, OpenDropped, UnlockDocument, JoinDocuments, CloseDocument,
         ReadPrintOffer, PreviewPrint, ReadInkGain, StartPrint, CancelPrint, ReadPrint, DismissPrint,

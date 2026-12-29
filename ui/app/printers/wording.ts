@@ -25,6 +25,13 @@ export function supplyName(supply: Pick<PrinterSupply, 'name' | 'kind' | 'colors
 
 export const hasSupplyLevel = ({ kind }: PrinterSupply) => kind === 'ink' || kind === 'toner';
 
+/** Almost empty, or empty. */
+export const isToReplace = (supply: PrinterSupply) => hasSupplyLevel(supply) && (supply.state === 'low' || supply.state === 'empty');
+
+/** To follow a colon. */
+export const supplyNames = (supplies: readonly PrinterSupply[], t: Translate): string =>
+  supplies.map((supply) => (inkKey(supply) ? supplyName(supply, t).toLowerCase() : supplyName(supply, t))).join(', ');
+
 /** The most serious cause that stops the printer, if any. */
 export const blockingCause = ({ state, causes }: PrinterHealth): HealthCause | undefined =>
   state === 'unreachable' || state === 'checking' ? undefined : causes.find(({ severity }) => severity === 'blocking');
@@ -59,13 +66,9 @@ export function describeCause(cause: HealthCause, health: PrinterHealth, t: Tran
   const [title, advice] = textsOf(cause, health);
   const text = cause.isCertain ? t(advice) : `${t(advice)} ${t('printer.uncertain')}`;
   if (!isAboutSupplies(cause)) return { title: t(title), text };
-  const names = cause.subjects.flatMap((place) => {
-    const supply = health.supplies[place];
-    if (!supply) return [];
-    return inkKey(supply) ? supplyName(supply, t).toLowerCase() : supplyName(supply, t);
-  });
+  const names = supplyNames(cause.subjects.flatMap((place) => health.supplies[place] ?? []), t);
   // Those titles end with a colon, for the names to follow.
-  return { title: names.length > 0 ? `${t(title)} ${names.join(', ')}.` : t(title).replace(/\s*:$/, '.'), text };
+  return { title: names ? `${t(title)} ${names}.` : t(title).replace(/\s*:$/, '.'), text };
 }
 
 /** What stands in the way of a print. A tray that is empty matters here, even if another one has paper. */

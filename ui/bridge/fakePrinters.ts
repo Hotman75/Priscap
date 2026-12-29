@@ -59,6 +59,10 @@ const scenarios: Readonly<Record<string, () => PrinterCard[]>> = {
   inkStuck: () => one(health('stopped', [{ kind: 'supplyToConfirm', severity: 'blocking', isCertain: true, subjects: [1], canContinue: true }], ink(10, 90))),
   paperEmpty: () => one(health('stopped', [{ kind: 'paperEmpty', severity: 'blocking', isCertain: true, subjects: [0], canContinue: false }])),
   longPause: () => [{ ...officeJet, pause: { days: 47, isRead: false } }],
+  referenceUnknown: () => one(health('ready', [], ink(10, 90))),
+  referenceUnread: () => one(health('ready', [], ink(10, 90))),
+  referenceHalfKnown: () => one(health('ready', [], ink(10, 5))),
+  referencesKnown: () => one(health('ready', [], ink(10, 5))),
   levelsUnknown: () => [{ ...officeJet, health: health('ready', [], []), hasInk: null }],
   inkCauses: () => one(health('ready')),
   inkTurnedOn: () => one(health('ready')),
@@ -115,6 +119,12 @@ export function fakePrinters(scenario: string | null, send: Send): PrinterHandle
   let selectedId = printers[0]?.id ?? null;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let found: FoundPrinter[] = [];
+  // In development, React opens each screen twice: the first two reads are the same visit.
+  let referenceReads = 0;
+  const referenceOf = (name: string): string | null => {
+    const isGiven = scenario === 'referenceHalfKnown' ? name === 'Color' : scenario === 'referenceUnread' ? referenceReads > 2 : scenario !== 'referenceUnknown';
+    return isGiven ? { Black: 'HP 62XL', Color: 'HP 62' }[name] ?? null : null;
+  };
   const network = scenario === 'nothingFound' ? [] : [officeJet, laser];
 
   const read = () => ({ printers, selectedId });
@@ -162,6 +172,11 @@ export function fakePrinters(scenario: string | null, send: Send): PrinterHandle
       const estimate = estimates[scenario ?? ''];
       if (estimate) return { cartridges: [], watch: null, estimate };
       return { watch, estimate: null, cartridges: [{ colors: ['#00FFFF', '#FF00FF', '#FFFF00'], upkeepPercent: 52 }, { colors: ['#000000'], upkeepPercent: 35 }] };
+    },
+    'printers.supplyReferences': ({ id }) => {
+      referenceReads += 1;
+      const low = printers.find((printer) => printer.id === id)!.health.supplies.filter(({ state }) => state === 'low');
+      return { toBuy: low.map((supply) => ({ supply, reference: referenceOf(supply.name) })), hasAnswered: scenario !== 'referenceUnread' || referenceReads > 2 };
     },
     'printers.pageCosts': costs.read,
     'printers.setCartridgePrice': ({ cartridge, amount }) => costs.setPrice(cartridge, amount),

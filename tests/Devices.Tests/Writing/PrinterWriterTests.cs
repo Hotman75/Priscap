@@ -14,6 +14,7 @@ public sealed class PrinterWriterTests : IDisposable
     private readonly HttpListener _server = new();
     private readonly List<string> _requests = [], _notes = [];
     private readonly int _port;
+    private volatile bool _isOver;
     private string _page = Page("ink-very-low");
     private string? _redirection;
 
@@ -85,6 +86,7 @@ public sealed class PrinterWriterTests : IDisposable
         var serving = ServeAsync(onPut, isAnswerLost);
         var writer = new PrinterWriter("127.0.0.1", [new(ServiceType.Escl, _port, null, DiscoveredService.NoText)], new ProbeOptions(), _notes.Add);
         var outcome = await writer.SendAsync(PrinterWrite.ContinueWithCartridge("CMY"), token ?? Cancel);
+        _isOver = true;
         _server.Stop();
         await serving;
 
@@ -102,7 +104,7 @@ public sealed class PrinterWriterTests : IDisposable
             {
                 context = await _server.GetContextAsync();
             }
-            catch (Exception ex) when (ex is HttpListenerException or ObjectDisposedException or InvalidOperationException && !_server.IsListening)
+            catch (Exception ex) when (ex is HttpListenerException or ObjectDisposedException or InvalidOperationException && _isOver)
             {
                 return;
             }

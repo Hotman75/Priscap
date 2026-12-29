@@ -475,6 +475,16 @@ export interface SearchRequest {
 
 export type SidesChoice = 'oneSided' | 'twoSidedLongEdge' | 'twoSidedShortEdge';
 
+export interface SupplyReferences {
+  readonly toBuy: readonly (SupplyToBuy)[];
+  readonly hasAnswered: boolean;
+}
+
+export interface SupplyToBuy {
+  readonly supply: PrinterSupply;
+  readonly reference: string | null;
+}
+
 export type ThemeChoice = 'system' | 'light' | 'dark';
 
 export interface TypedAddress {
@@ -537,6 +547,7 @@ export interface Commands {
   'printers.inkUse': { request: PrinterReference; response: InkUse };
   'printers.markPauseRead': { request: PrinterReference; response: Record<string, never> };
   'printers.remindOfPauses': { request: PauseReminder; response: Record<string, never> };
+  'printers.supplyReferences': { request: PrinterReference; response: SupplyReferences };
   'printers.pageCosts': { request: PrinterReference; response: PageCosts };
   'printers.setCartridgePrice': { request: CartridgePricing; response: PageCosts };
   'search.start': { request: SearchRequest; response: Record<string, never> };

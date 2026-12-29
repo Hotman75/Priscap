@@ -256,6 +256,20 @@ public sealed class PrintersServiceTests : SimulatorTest
     }
 
     [Fact]
+    public async Task The_reference_of_a_low_cartridge_is_read_from_the_printer()
+    {
+        var service = Open();
+        var id = await service.AddAtAsync(AddressOf("hp"), Cancel);
+        await UntilAsync(service, c => c.PictureUrl is not null && c.Abilities.Contains(PrinterAbility.TwoSided));
+        await service.RefreshAsync(id, Cancel);
+        var low = service.Current.Printers.Single().Health.Supplies.Where(ReferenceFinder.IsToReplace).ToList();
+        Assert.NotEmpty(low);
+        var read = await service.ReadSupplyReferencesAsync(id, Cancel);
+        Assert.True(read.HasAnswered);
+        Assert.Equal(low.Select(s => (s.Name, (string?)"HP 62")), read.ToBuy.Select(b => (b.Supply.Name, b.Reference)));
+    }
+
+    [Fact]
     public async Task A_long_pause_is_told_and_the_ink_is_remembered_when_the_printer_is_off()
     {
         var clock = new SetClock();

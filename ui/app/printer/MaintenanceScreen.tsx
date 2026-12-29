@@ -7,6 +7,7 @@ import { InkAdvice } from './InkAdvice';
 import { InkUpkeep } from './InkUpkeep';
 import './maintenance-screen.css';
 import { PageCostGroup } from './PageCostGroup';
+import { PlanCartridge } from './PlanCartridge';
 import { SupplyLevels } from './SupplyLevels';
 
 interface Props {
@@ -32,6 +33,7 @@ export function MaintenanceScreen({ printer, onBack }: Props) {
       {isAnswering && state !== 'checking' && !supplies.some(hasSupplyLevel) && (
         <Message tone="info" title={t('ink.unknownTitle')} text={t('ink.unknown')} />
       )}
+      {isAnswering && <PlanCartridge printer={printer} />}
       <PageCostGroup printer={printer} />
       {printer.hasInk && (
         <>

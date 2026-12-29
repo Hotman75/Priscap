@@ -3,6 +3,7 @@ using PrinterApp.App.Ink;
 using PrinterApp.Bridge.Content;
 using PrinterApp.Bridge.Contract;
 using PrinterApp.Bridge.Messaging;
+using PrinterApp.Devices.Hp;
 using PrinterApp.Devices.Registry;
 using PrinterApp.Devices.Usage;
 using PrinterApp.Storage.Files;
@@ -166,6 +167,15 @@ public sealed class PrintersService : IDisposable
         await _inkObserver.NoteAsync(printer, usage, at, cancellationToken);
         return new([.. usage.Upkeep.Select(u => new CartridgeUse(u.Colors, u.Percent))], _ink.SummaryOf(printer.Id).ToWatch(_reminders.Of(printer.Id)));
     }
+
+    /// <summary>What to buy for the cartridges that are almost empty, as far as the printer tells.</summary>
+    public Task<SupplyReferences> ReadSupplyReferencesAsync(string id, CancellationToken cancellationToken) =>
+        ReferenceFinder.FindAsync(_monitor.HealthOf(Get(id).Id).Supplies, async () =>
+        {
+            // What the names say is still worth telling.
+            if (await _monitor.RecognizeAsync(Get(id).Id, cancellationToken) is not { } printer) return new([], HasAnswered: false);
+            return await new HpCartridgeReferences(printer.Hosts.First(), printer.Identity.Model, printer.Services).ReadAsync(cancellationToken);
+        });
 
     /// <summary>What a page costs with each cartridge, from what was already read of the printer.</summary>
     public PageCosts ReadPageCosts(string id)

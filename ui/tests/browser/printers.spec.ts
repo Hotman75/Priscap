@@ -127,6 +127,64 @@ test('the price of a cartridge gives the cost of a page', async ({ page }) => {
   await expect(costs.first()).not.toContainText('per page');
 });
 
+test('the reference of a cartridge that gets low can be copied', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/?printers=inkLow');
+  await button(page, 'Ink and maintenance').click();
+  const plan = page.locator('.message', { hasText: 'Plan for' });
+  await expect(plan).toContainText('Plan for a new cartridge: color.');
+  await expect(plan).toContainText('Reference to ask for: HP 62.');
+  await expectNothingCut(page);
+  await expectAccessible(page);
+  await capture(page, 'maintenance-reference');
+  await button(page, 'Copy the reference').click();
+  await expect(button(page, 'Copied')).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('HP 62');
+  await expect(button(page, 'Copy the reference')).toBeVisible();
+});
+
+test('a reference that the printer does not give is not invented', async ({ page }) => {
+  await page.goto('/?printers=referenceUnknown');
+  await button(page, 'Ink and maintenance').click();
+  const plan = page.locator('.message', { hasText: 'Plan for' });
+  await expect(plan).toContainText('Plan for a new cartridge: color.');
+  await expect(plan).toContainText('does not give its reference');
+  await expect(button(page, 'Copy the reference')).toHaveCount(0);
+  await expectNothingCut(page);
+});
+
+test('each reference goes with its cartridge, on the screen as in what is copied', async ({ page, context }) => {
+  const plan = page.locator('.message', { hasText: 'Plan for' });
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/?printers=referencesKnown');
+  await button(page, 'Ink and maintenance').click();
+  await expect(plan).toContainText('Plan for new cartridges: black, color.');
+  await expect(plan).toContainText('Black: HP 62XL. Color: HP 62.');
+  await button(page, 'Copy the references').click();
+  await expect(button(page, 'Copied')).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('Black: HP 62XL, Color: HP 62');
+  await expectNothingCut(page);
+  await capture(page, 'references');
+
+  await page.goto('/?printers=referenceHalfKnown');
+  await button(page, 'Ink and maintenance').click();
+  await expect(plan).toContainText('Color: HP 62. Not given by the printer: black.');
+  await expectNothingCut(page);
+});
+
+test('a reference that could not be read can be asked again, and a copy that fails is told', async ({ page }) => {
+  const plan = page.locator('.message', { hasText: 'Plan for' });
+  await page.goto('/?printers=referenceUnread');
+  await button(page, 'Ink and maintenance').click();
+  await expect(plan).toContainText('The printer did not answer.');
+  await button(page, 'Try again').click();
+  await expect(plan).toContainText('Reference to ask for: HP 62.');
+  await page.evaluate(() => (navigator.clipboard.writeText = () => Promise.reject(new Error('refused'))));
+  await button(page, 'Copy the reference').click();
+  await expect(plan).toContainText('It could not be copied');
+  await expect(page.getByRole('status').filter({ hasText: 'It could not be copied' })).toHaveCount(1);
+});
+
 test('a price that cannot be kept says why, and stays typed', async ({ page }) => {
   await page.goto('/?printers=priceStuck');
   await button(page, 'Ink and maintenance').click();
