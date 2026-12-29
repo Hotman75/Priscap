@@ -25,6 +25,12 @@ internal sealed class Desk(PageDesk kind, WorkStore store, PagePictures pictures
         get { lock (_gate) return Describe(); }
     }
 
+    /// <summary>Null when the desk is empty.</summary>
+    public ImmutableArray<EditedPage>? Pages
+    {
+        get { lock (_gate) return _document?.Pages; }
+    }
+
     /// <exception cref="BridgeException">The desk is empty.</exception>
     public WorkingDocument Document
     {

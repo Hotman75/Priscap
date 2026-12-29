@@ -15,6 +15,7 @@
     <Project Path="src/Scanning/Scanning.csproj" />
     <Project Path="src/Snmp/Snmp.csproj" />
     <Project Path="src/Storage/Storage.csproj" />
+    <Project Path="src/Updates/Updates.csproj" />
     <Project Path="src/WindowsPlatform/WindowsPlatform.csproj" />
     <Project Path="src/WindowsShell/WindowsShell.csproj" />
   </Folder>
@@ -43,6 +44,7 @@
     <Project Path="tests/Scanning.Tests/Scanning.Tests.csproj" />
     <Project Path="tests/Snmp.Tests/Snmp.Tests.csproj" />
     <Project Path="tests/Storage.Tests/Storage.Tests.csproj" />
+    <Project Path="tests/Updates.Tests/Updates.Tests.csproj" />
     <Project Path="tests/WindowsPlatform.Tests/WindowsPlatform.Tests.csproj" />
     <Project Path="tests/Repository.Tests/Repository.Tests.csproj" />
   </Folder>

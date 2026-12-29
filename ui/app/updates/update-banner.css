@@ -1,0 +1,32 @@
+.update-progress {
+  align-self: center;
+  width: 140px;
+  height: 8px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 4px;
+  appearance: none;
+}
+
+.update-progress::-webkit-progress-bar {
+  background: var(--sunken);
+}
+
+.update-progress::-webkit-progress-value {
+  background: currentColor;
+}
+
+@media (forced-colors: active) {
+  .update-progress {
+    border: 1px solid CanvasText;
+    forced-color-adjust: none;
+  }
+
+  .update-progress::-webkit-progress-bar {
+    background: Canvas;
+  }
+
+  .update-progress::-webkit-progress-value {
+    background: Highlight;
+  }
+}

@@ -38,6 +38,9 @@ internal sealed class MainWindow : Form
     }
 
     /// <summary>Can be called from any thread.</summary>
+    public void CloseSoon() => this.Post(Close);
+
+    /// <summary>Can be called from any thread.</summary>
     public void ComeForward() => this.Post(() =>
     {
         if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;

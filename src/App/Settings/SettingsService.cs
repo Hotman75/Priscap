@@ -52,6 +52,7 @@ public sealed class SettingsService
         return new(
             chosen.Theme == Current.Theme ? stored.Theme : chosen.Theme,
             chosen.Language == Current.Language ? stored.Language : chosen.Language,
-            chosen.InkSaving == Current.InkSaving ? stored.InkSaving : chosen.InkSaving);
+            chosen.InkSaving == Current.InkSaving ? stored.InkSaving : chosen.InkSaving,
+            chosen.UpdateChecks == Current.UpdateChecks ? stored.UpdateChecks : chosen.UpdateChecks);
     }
 }

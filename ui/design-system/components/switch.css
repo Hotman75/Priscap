@@ -1,0 +1,55 @@
+.switch {
+  position: relative;
+  flex: none;
+  width: 42px;
+  height: 24px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--field);
+}
+
+.switch::after {
+  position: absolute;
+  top: 50%;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  margin-top: -7px;
+  border-radius: 50%;
+  background: var(--line-strong);
+  content: '';
+}
+
+.switch[aria-checked="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.switch[aria-checked="true"]::after {
+  background: var(--panel);
+  transform: translateX(19px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .switch,
+  .switch::after {
+    transition: .16s cubic-bezier(.2, 0, 0, 1);
+    transition-property: background-color, border-color, transform;
+  }
+}
+
+@media (forced-colors: active) {
+  .switch::after {
+    background: ButtonText;
+  }
+
+  .switch[aria-checked="true"] {
+    border-color: Highlight;
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+
+  .switch[aria-checked="true"]::after {
+    background: HighlightText;
+  }
+}

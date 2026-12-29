@@ -13,6 +13,8 @@ export function useFormats() {
   return {
     day: (date: Date) => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long' }).format(date),
     moment: (date: Date) => formatMoment(date, new Date(), locale),
+    /** The same, within a sentence. */
+    momentInside: (date: Date) => formatMoment(date, new Date(), locale, true),
     count: (value: number) => new Intl.NumberFormat(locale).format(value),
     price: (amount: number, currency: string) => formatPrice(amount, currency, locale),
     unitCost: (amount: number, currency: string) => formatUnitCost(amount, currency, locale),

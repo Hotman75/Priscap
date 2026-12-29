@@ -11,6 +11,7 @@ export interface AppSettings {
   readonly theme: ThemeChoice;
   readonly language: LanguageChoice;
   readonly inkSaving: InkSavingChoice;
+  readonly updateChecks: UpdateCheckChoice;
 }
 
 export interface CartridgeCost {
@@ -539,6 +540,32 @@ export interface UnfinishedScans {
   readonly scans: readonly (UnfinishedScan)[];
 }
 
+export type UpdateCheckChoice = 'daily' | 'never';
+
+export interface UpdateOffer {
+  readonly version: string;
+  readonly size: number;
+  readonly english: readonly (string)[];
+  readonly french: readonly (string)[];
+}
+
+export type UpdateProblem = 'checkFailed' | 'downloadFailed' | 'untrusted' | 'installFailed';
+
+export type UpdateSource = 'none' | 'releases' | 'store';
+
+export type UpdateStage = 'idle' | 'checking' | 'available' | 'downloading' | 'waiting' | 'installing';
+
+export interface UpdateState {
+  readonly source: UpdateSource;
+  readonly stage: UpdateStage;
+  readonly lastCheck: number | null;
+  readonly offer: UpdateOffer | null;
+  readonly received: number;
+  readonly problem: UpdateProblem | null;
+  readonly isAnnounced: boolean;
+  readonly isJustInstalled: boolean;
+}
+
 export interface WorkDocument {
   readonly id: string;
   readonly name: string;
@@ -624,6 +651,12 @@ export interface Commands {
   'unfinished.read': { request: Record<string, never>; response: UnfinishedScans };
   'unfinished.resume': { request: UnfinishedReference; response: Record<string, never> };
   'unfinished.discard': { request: UnfinishedReference; response: Record<string, never> };
+  'updates.read': { request: Record<string, never>; response: UpdateState };
+  'updates.check': { request: Record<string, never>; response: Record<string, never> };
+  'updates.postpone': { request: Record<string, never>; response: Record<string, never> };
+  'updates.install': { request: Record<string, never>; response: Record<string, never> };
+  'updates.cancel': { request: Record<string, never>; response: Record<string, never> };
+  'updates.dismiss': { request: Record<string, never>; response: Record<string, never> };
 }
 
 export interface Events {
@@ -635,6 +668,7 @@ export interface Events {
   'print.changed': PrintActivity;
   'scan.changed': ScanActivity;
   'pages.changed': DeskState;
+  'updates.changed': UpdateState;
 }
 
 export type ErrorCode = 'error.unexpected' | 'error.unknownCommand' | 'error.invalidRequest' | 'error.canceled' | 'error.storageFailed' | 'error.addressInvalid' | 'error.noAnswer' | 'error.nameNotFound' | 'error.notAPrinter' | 'error.certificateRefused' | 'error.printerGone' | 'error.cannotIdentify' | 'error.cannotContinue' | 'error.documentGone' | 'error.documentUnsupported' | 'error.documentDamaged' | 'error.documentTooLarge' | 'error.documentEmpty' | 'error.documentUnreadable' | 'error.documentNotOnDisk' | 'error.wrongPassword' | 'error.pagesNotUnderstood' | 'error.noSuchPage' | 'error.tooManyPages' | 'error.noPrintFormat' | 'error.alreadyPrinting' | 'error.printerBusy' | 'error.printerNotAccepting' | 'error.printNotAllowed' | 'error.printSettingsRefused' | 'error.printRefused' | 'error.alreadyScanning' | 'error.noScanner' | 'error.scanNotPossible' | 'error.pagesGone' | 'error.folderUnavailable' | 'error.diskFull';

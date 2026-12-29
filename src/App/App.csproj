@@ -9,9 +9,12 @@
     <ProjectReference Include="../Printing/Printing.csproj" />
     <ProjectReference Include="../Scanning/Scanning.csproj" />
     <ProjectReference Include="../Storage/Storage.csproj" />
+    <ProjectReference Include="../Updates/Updates.csproj" />
     <InternalsVisibleTo Include="PrinterApp.App.Tests" />
     <!-- Read back at run time by ProductInfo. -->
     <AssemblyMetadata Include="ProductFileName" Value="$(ProductFileName)" />
     <AssemblyMetadata Include="ProductRepository" Value="$(ProductRepository)" />
+    <AssemblyMetadata Include="ProductUpdates" Value="$(ProductUpdates)" />
+    <AssemblyMetadata Include="ProductUpdateKey" Value="$(ProductUpdateKey)" />
   </ItemGroup>
 </Project>

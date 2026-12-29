@@ -4,6 +4,7 @@ import type { AppSettings, Commands, Events } from './contract.generated';
 import { fakePrinters } from './fakePrinters';
 import { fakePrinting } from './fakePrinting';
 import { fakeScanning } from './fakeScanning';
+import { fakeUpdates } from './fakeUpdates';
 import type { Transport } from './transport';
 
 export type Handlers = { [N in keyof Commands]: (request: Commands[N]['request']) => Commands[N]['response'] };
@@ -11,7 +12,7 @@ export type Handlers = { [N in keyof Commands]: (request: Commands[N]['request']
 export type Send = <N extends keyof Events>(name: N, data: Events[N]) => void;
 
 /** Stands in for the core when the interface is opened in an ordinary browser. Never shipped. */
-export function fakeCore(initial: AppSettings = { theme: 'system', language: 'system', inkSaving: 'none' }): Transport {
+export function fakeCore(initial: AppSettings = { theme: 'system', language: 'system', inkSaving: 'none', updateChecks: 'daily' }): Transport {
   let settings = initial;
   let receive: (message: unknown) => void = () => {};
   const answer = (message: unknown) => queueMicrotask(() => receive(message));
@@ -25,6 +26,7 @@ export function fakeCore(initial: AppSettings = { theme: 'system', language: 'sy
     ...fakePrinters(address.get('printers'), send),
     ...fakePrinting(address.get('print'), dropped, send),
     ...fakeScanning(address.get('scan'), send),
+    ...fakeUpdates(address.get('updates'), send),
     'app.info': () => ({ name: 'Printer app', version: '0.0.0', repositoryUrl: 'https://repository.example', iconUrl }),
     'app.reportFailure': ({ details }) => {
       console.warn(details);

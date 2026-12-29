@@ -39,6 +39,10 @@ public sealed class ScanService : IDisposable
         remove => _runner.Changed -= value;
     }
 
+    /// <summary>No scan can start until the answer is disposed.</summary>
+    /// <returns>Null while a scan is prepared or runs.</returns>
+    internal IDisposable? TryHold() => _runner.TryReserve(PageDesk.Scan);
+
     internal ScanActivity Current => _runner.Current;
 
     /// <summary>Asks the scanner what it can do when nothing is known yet.</summary>

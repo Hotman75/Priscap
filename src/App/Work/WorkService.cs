@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using PrinterApp.App.Documents;
 using PrinterApp.Bridge.Content;
 using PrinterApp.Bridge.Contract;
@@ -18,6 +19,13 @@ public sealed class WorkService : IDisposable
     private readonly SaveFolderChoice _folder;
     private readonly SemaphoreSlim _drawing = new(2);
     private readonly Task _cleaning;
+    private readonly Lock _gate = new();
+    private int _saving;
+    private bool _isHeld;
+    /// <summary>The last copy that was handed over to be printed, and its pages at that time.</summary>
+    private (string Id, ImmutableArray<EditedPage> Pages)? _sentCopy;
+    /// <summary>The pages of the last copy that was printed to its end.</summary>
+    private ImmutableArray<EditedPage>? _printedCopy;
 
     /// <param name="root">For the copies of the pages. On this computer, whatever drive the app is on.</param>
     internal WorkService(string root, DataFolder data, DocumentShelf shelf, ContentStore content, ISystemFolders system, Action<Exception> report)
@@ -86,6 +94,7 @@ public sealed class WorkService : IDisposable
     internal OpenedDocument ToPrint(PageDesk desk, CancellationToken cancellationToken)
     {
         var document = Settled(desk).Document;
+        var content = document.Pages;
         var pages = WorkFailures.Translate(document.Open);
         var count = pages.PageCount;
         if (count == 0)
@@ -94,6 +103,7 @@ public sealed class WorkService : IDisposable
             throw new BridgeException(BridgeErrorCodes.PagesGone);
         }
         var id = _shelf.Add(document.Name, pages);
+        if (desk == PageDesk.Copy) lock (_gate) _sentCopy = (id, content);
         if (cancellationToken.IsCancellationRequested)
         {
             // Nobody waits for it any more, thus nobody would close it.
@@ -105,7 +115,49 @@ public sealed class WorkService : IDisposable
 
     internal SaveMeasure Measure(SaveOrder order, CancellationToken cancellationToken) => PageSaver.Measure(Settled(order.Desk), order, cancellationToken);
 
-    internal SavedDocument Save(SaveOrder order, CancellationToken cancellationToken) => _saver.Save(Settled(order.Desk), order, cancellationToken);
+    internal SavedDocument Save(SaveOrder order, CancellationToken cancellationToken)
+    {
+        lock (_gate)
+        {
+            if (_isHeld) throw new BridgeException(BridgeErrorCodes.Canceled);
+            _saving++;
+        }
+        try
+        {
+            return _saver.Save(Settled(order.Desk), order, cancellationToken);
+        }
+        finally
+        {
+            lock (_gate) _saving--;
+        }
+    }
+
+    /// <summary>To tell a photocopy that is done from one that still waits.</summary>
+    internal void NotePrinted(string documentId)
+    {
+        lock (_gate)
+        {
+            if (_sentCopy is { } sent && sent.Id == documentId) _printedCopy = sent.Pages;
+        }
+    }
+
+    /// <summary>True while closing the app would lose something: a file being written, or a photocopy that was not printed yet.</summary>
+    internal bool IsBusy
+    {
+        get { lock (_gate) return _saving > 0 || (_copy.Pages is { IsEmpty: false } pages && _printedCopy != pages); }
+    }
+
+    /// <summary>Nothing can be saved until the answer is disposed.</summary>
+    /// <returns>Null while <see cref="IsBusy"/>.</returns>
+    internal IDisposable? TryHold()
+    {
+        lock (_gate)
+        {
+            if (_isHeld || IsBusy) return null;
+            _isHeld = true;
+            return new Hold(this);
+        }
+    }
 
     internal void ShowSaved() => _saver.ShowLast();
 
@@ -151,4 +203,12 @@ public sealed class WorkService : IDisposable
     }
 
     private static HashSet<int> Set(IReadOnlyList<int> pages) => [.. pages];
+
+    private sealed class Hold(WorkService work) : IDisposable
+    {
+        public void Dispose()
+        {
+            lock (work._gate) work._isHeld = false;
+        }
+    }
 }

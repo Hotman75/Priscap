@@ -7,7 +7,7 @@ import type { AppSettings, Bridge } from '../../bridge';
 
 afterEach(cleanup);
 
-const initial: AppSettings = { theme: 'light', language: 'english', inkSaving: 'none' };
+const initial: AppSettings = { theme: 'light', language: 'english', inkSaving: 'none', updateChecks: 'daily' };
 let preferences: Preferences;
 
 function Probe() {
@@ -76,5 +76,5 @@ test('an old failure does not undo a newer choice', async () => {
   await act(async () => void preferences.change({ language: 'french' }));
   await act(async () => saves[0]!.reject());
   await act(async () => saves[1]!.resolve());
-  expect(preferences.settings).toEqual({ theme: 'dark', language: 'french', inkSaving: 'none' });
+  expect(preferences.settings).toEqual({ theme: 'dark', language: 'french', inkSaving: 'none', updateChecks: 'daily' });
 });

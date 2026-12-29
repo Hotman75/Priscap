@@ -9,8 +9,11 @@ internal sealed class FilePicker : IFilePicker
 {
     private const string Known = "*.pdf;*.jpg;*.jpeg;*.png;*.webp;*.bmp;*.gif";
 
+    private readonly AskedDialog _dialog = new();
     private Form? _owner;
     private Func<LanguageChoice> _language = () => LanguageChoice.System;
+
+    public bool IsAsking => _dialog.IsOpen;
 
     /// <summary>The window exists after the services that need the dialog.</summary>
     public void Attach(Form owner, Func<LanguageChoice> language) => (_owner, _language) = (owner, language);
@@ -29,6 +32,6 @@ internal sealed class FilePicker : IFilePicker
             Title = ShellText.Get("shell.chooseFile", language),
             Filter = $"{ShellText.Get("shell.knownFiles", language)}|{Known}|{ShellText.Get("shell.allFiles", language)}|*.*",
         };
-        return dialog.ShowDialog(owner) == DialogResult.OK ? dialog.FileName : null;
+        return _dialog.Show(dialog, owner) == DialogResult.OK ? dialog.FileName : null;
     }
 }

@@ -36,11 +36,14 @@ internal sealed class ScanRunner(Action<Exception> report) : IDisposable
     }
 
     /// <summary>To call before preparing a scan, so that two cannot start together. Dispose it once started or given up.</summary>
-    public IDisposable Reserve(PageDesk desk)
+    public IDisposable Reserve(PageDesk desk) => TryReserve(desk) ?? throw new BridgeException(BridgeErrorCodes.AlreadyScanning);
+
+    /// <returns>Null when a scan is prepared or runs.</returns>
+    public IDisposable? TryReserve(PageDesk desk)
     {
         lock (_gate)
         {
-            if (_reserved is not null || _closing.IsCancellationRequested || _cancel is not null) throw new BridgeException(BridgeErrorCodes.AlreadyScanning);
+            if (_reserved is not null || _closing.IsCancellationRequested || _cancel is not null) return null;
             _reserved = desk;
             return new Reservation(this);
         }

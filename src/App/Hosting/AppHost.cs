@@ -5,6 +5,7 @@ using PrinterApp.App.Printers;
 using PrinterApp.App.Printing;
 using PrinterApp.App.Scanning;
 using PrinterApp.App.Settings;
+using PrinterApp.App.Updates;
 using PrinterApp.App.Work;
 using PrinterApp.Bridge.Content;
 using PrinterApp.Bridge.Contract;
@@ -21,6 +22,8 @@ public sealed class AppHost : IDisposable
     private const int LongestReport = 4000;
 
     private readonly ContentItem _icon;
+    private readonly IFilePicker _files;
+    private readonly ISystemFolders _folders;
     private BridgeDispatcher? _bridge;
 
     public LocalJournal Journal { get; }
@@ -37,18 +40,22 @@ public sealed class AppHost : IDisposable
 
     public ScanService Scanning { get; }
 
+    public UpdateService Updates { get; }
+
     public ContentStore Content { get; } = new();
 
-    public AppHost(DataFolder folder, LocalJournal journal, ContentItem icon, DeviceNetwork network, IFilePicker files, ISystemFolders folders)
+    public AppHost(DataFolder folder, LocalJournal journal, ContentItem icon, DeviceNetwork network, IFilePicker files, ISystemFolders folders, UpdateSetup updates)
     {
-        _icon = icon;
+        (_icon, _files, _folders) = (icon, files, folders);
         Journal = journal;
         Settings = new SettingsService(folder, journal.Failure);
         Printers = new PrintersService(folder, Content, network, journal.Failure, note: journal.Information);
         Documents = new DocumentsService(files);
         Printing = new PrintService(Printers, Documents.Shelf, Content, journal.Failure);
         Work = new WorkService(WorkRoot(folder), folder, Documents.Shelf, Content, folders, journal.Failure);
+        Printing.Printed += Work.NotePrinted;
         Scanning = new ScanService(Printers, Work, folder, journal.Failure);
+        Updates = new UpdateService(updates, ProductInfo.Current, folder, Settings, TryHold, journal.Failure);
     }
 
     /// <summary>Starts answering the interface behind this transport.</summary>
@@ -73,6 +80,7 @@ public sealed class AppHost : IDisposable
         PrintCommands.Attach(bridge, Printing);
         ScanCommands.Attach(bridge, Scanning);
         PagesCommands.Attach(bridge, Work);
+        UpdateCommands.Attach(bridge, Updates);
         bridge.Start();
         _bridge = bridge;
         Journal.Information($"Started, version {product.Version}");
@@ -85,9 +93,23 @@ public sealed class AppHost : IDisposable
         Documents.CloseAll();
     }
 
+    /// <summary>Stops accepting work, all at once, so that nothing starts just before the app closes.</summary>
+    /// <returns>To dispose for the work to be accepted again. Null while closing would lose something.</returns>
+    private Holds? TryHold()
+    {
+        // First without holding anything: while a photocopy waits, the user must not be refused a print now and then.
+        // A window that closes under a dialog of Windows may never end.
+        if (_files.IsAsking || _folders.IsAsking || Work.IsBusy) return null;
+        var held = new Holds();
+        if (held.Add(Printing.TryHold()) && held.Add(Scanning.TryHold()) && held.Add(Work.TryHold())) return held;
+        held.Dispose();
+        return null;
+    }
+
     public void Dispose()
     {
         _bridge?.Dispose();
+        Updates.Dispose();
         // Before the pages it brings.
         Scanning.Dispose();
         Printing.Dispose();

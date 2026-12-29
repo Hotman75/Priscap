@@ -166,6 +166,37 @@ public sealed class WorkServiceTests : ScanTest
     [InlineData("???", null)]
     public void Makes_names_that_Windows_accepts(string typed, string? name) => Assert.Equal(name, FileNames.Clean(typed, ".pdf"));
 
+    [Fact]
+    public async Task Does_not_let_the_app_close_on_a_photocopy_that_was_not_printed()
+    {
+        await ScanAsync(await AddPrinterAsync("scanner"), PageDesk.Copy);
+        Assert.Null(Work.TryHold());
+
+        Work.NotePrinted("another");
+        var sent = Work.ToPrint(PageDesk.Copy, Cancel).Id;
+        Assert.Null(Work.TryHold());
+        Work.NotePrinted(sent);
+        Work.NotePrinted("another");
+        using (var hold = Work.TryHold()) Assert.NotNull(hold);
+
+        // It is not what was printed any more.
+        Work.Delete(new(PageDesk.Copy, [DocumentOn(PageDesk.Copy).Pages[0].Id]));
+        Assert.Null(Work.TryHold());
+    }
+
+    [Fact]
+    public async Task Saves_nothing_while_the_app_is_about_to_close()
+    {
+        await ScanThreeAsync();
+        using (Work.TryHold())
+        {
+            Assert.Null(Work.TryHold());
+            Assert.Equal(BridgeErrorCodes.Canceled, Assert.Throws<BridgeException>(() => Work.Save(Order("Letter"), Cancel)).Code);
+        }
+        Assert.Empty(Directory.GetFiles(System.Documents));
+        Work.Save(Order("Letter"), Cancel);
+    }
+
     private static SaveOrder Order(string name) => new(PageDesk.Scan, name, SaveFormat.Pdf, SaveQuality.Original, null);
 
     private async Task ScanThreeAsync() => Assert.Equal(ScanStage.Done, (await ScanAsync(await AddPrinterAsync("scanner"))).Stage);

@@ -6,26 +6,31 @@ import { Message } from '../../design-system/components/Message';
 import { Segment } from '../../design-system/components/Segment';
 import '../../design-system/components/icon-button.css';
 import { inkSavings } from '../print/settings';
+import { UpdatePreferences } from '../updates/UpdatePreferences';
+import type { Updates } from '../updates/useUpdates';
 import { usePreferences } from './preferences';
 import './preferences-dialog.css';
 
 interface Props {
   info: AppInfo;
+  updates: Updates;
   isOpen: boolean;
+  /** Shows what a newer version of the app brings. */
+  onOpenUpdate(): void;
   onClose(): void;
 }
 
-export function PreferencesDialog({ info, isOpen, onClose }: Props) {
+export function PreferencesDialog({ isOpen, onClose, ...form }: Props) {
   return (
     <ModalOverlay className="preferences-overlay" isOpen={isOpen} onOpenChange={onClose} isDismissable>
       <Modal className="preferences scroll-hint">
-        <PreferencesForm info={info} onClose={onClose} />
+        <PreferencesForm {...form} onClose={onClose} />
       </Modal>
     </ModalOverlay>
   );
 }
 
-function PreferencesForm({ info, onClose }: Omit<Props, 'isOpen'>) {
+function PreferencesForm({ info, updates, onOpenUpdate, onClose }: Omit<Props, 'isOpen'>) {
   const { settings, change, t } = usePreferences();
   const [failure, setFailure] = useState<BridgeError | null>(null);
 
@@ -77,9 +82,7 @@ function PreferencesForm({ info, onClose }: Omit<Props, 'isOpen'>) {
         />
         <p>{t('preferences.ink.note')}</p>
       </div>
-      <p className="preferences-version">
-        {info.name} · {t('preferences.version', { version: info.version })}
-      </p>
+      <UpdatePreferences info={info} updates={updates} onChoose={(updateChecks) => choose({ updateChecks })} onOpen={onOpenUpdate} />
     </Dialog>
   );
 }

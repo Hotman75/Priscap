@@ -75,6 +75,12 @@ public sealed class BridgeDispatcherTests : IDisposable
         Ignore(BridgeContract.ReadUnfinished);
         Ignore(BridgeContract.ResumeUnfinished);
         Ignore(BridgeContract.DiscardUnfinished);
+        Ignore(BridgeContract.ReadUpdates);
+        Ignore(BridgeContract.CheckUpdates);
+        Ignore(BridgeContract.PostponeUpdate);
+        Ignore(BridgeContract.InstallUpdate);
+        Ignore(BridgeContract.CancelUpdate);
+        Ignore(BridgeContract.DismissUpdateResult);
         _bridge.Start();
     }
 
@@ -87,7 +93,7 @@ public sealed class BridgeDispatcherTests : IDisposable
     [Fact]
     public async Task A_command_gets_its_answer()
     {
-        _transport.Receive("""{"kind":"request","id":7,"name":"settings.save","data":{"theme":"dark","language":"french","inkSaving":"balanced"}}""");
+        _transport.Receive("""{"kind":"request","id":7,"name":"settings.save","data":{"theme":"dark","language":"french","inkSaving":"balanced","updateChecks":"daily"}}""");
         var answer = await _transport.NextAsync();
         Assert.Equal("response", answer.GetProperty("kind").GetString());
         Assert.Equal(7, answer.GetProperty("id").GetInt32());

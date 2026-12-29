@@ -34,11 +34,14 @@ internal sealed class PrintRunner(Action<Exception> report) : IDisposable
     }
 
     /// <summary>To call before preparing a print, so that two cannot start together. Dispose it once started or given up.</summary>
-    public IDisposable Reserve()
+    public IDisposable Reserve() => TryReserve() ?? throw new BridgeException(BridgeErrorCodes.AlreadyPrinting);
+
+    /// <returns>Null when a print is prepared or runs.</returns>
+    public IDisposable? TryReserve()
     {
         lock (_gate)
         {
-            if (_isReserved || _isClosing || _cancel is not null) throw new BridgeException(BridgeErrorCodes.AlreadyPrinting);
+            if (_isReserved || _isClosing || _cancel is not null) return null;
             _isReserved = true;
             return new Reservation(this);
         }

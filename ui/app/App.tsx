@@ -16,15 +16,20 @@ import { ScanScreen } from './scan/ScanScreen';
 import { usePaperDesks } from './scan/usePaperDesks';
 import { PlaceholderScreen } from './screens/PlaceholderScreen';
 import { TopBar } from './shell/TopBar';
+import { UpdateBanner } from './updates/UpdateBanner';
+import { UpdateDialog } from './updates/UpdateDialog';
+import { useUpdates } from './updates/useUpdates';
 
 export function App({ info }: { info: AppInfo }) {
   const [section, setSection] = useState(homeSection);
   const [printerPage, setPrinterPage] = useState<PrinterPage>('home');
   const [preferencesOpen, setPreferencesOpen] = useState(false);
+  const [updateOpen, setUpdateOpen] = useState(false);
   const { bridge, selected } = usePrinters();
   const { settings } = usePreferences();
   const desk = usePrintDesk(bridge, selected?.id ?? null, settings.inkSaving);
   const paper = usePaperDesks(bridge, selected?.id ?? null, desk.run, section);
+  const updates = useUpdates(bridge);
   const main = useRef<HTMLElement>(null);
 
   useKeptFocus(main);
@@ -69,6 +74,7 @@ export function App({ info }: { info: AppInfo }) {
         onAddPrinter={() => openPrinterPage('add')}
         onOpenPreferences={() => setPreferencesOpen(true)}
       />
+      <UpdateBanner updates={updates} name={info.name} version={info.version} onOpen={() => setUpdateOpen(true)} />
       <main ref={main} tabIndex={-1}>
         {section === 'printer' ? (
           <PrinterSection page={printerPage} onOpen={openPrinterPage} onNavigate={navigate} />
@@ -87,7 +93,30 @@ export function App({ info }: { info: AppInfo }) {
           <PlaceholderScreen {...sections.find(({ id }) => id === section)!} />
         )}
       </main>
-      <PreferencesDialog info={info} isOpen={preferencesOpen} onClose={() => setPreferencesOpen(false)} />
+      <PreferencesDialog
+        info={info}
+        updates={updates}
+        isOpen={preferencesOpen}
+        onOpenUpdate={() => {
+          setPreferencesOpen(false);
+          setUpdateOpen(true);
+        }}
+        onClose={() => setPreferencesOpen(false)}
+      />
+      <UpdateDialog
+        name={info.name}
+        offer={updates.state?.offer ?? null}
+        isOpen={updateOpen}
+        onInstall={() => {
+          setUpdateOpen(false);
+          updates.install();
+        }}
+        onPostpone={() => {
+          setUpdateOpen(false);
+          updates.postpone();
+        }}
+        onClose={() => setUpdateOpen(false)}
+      />
     </div>
   );
 }

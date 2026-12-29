@@ -11,8 +11,11 @@ public enum ThemeChoice { System, Light, Dark }
 
 public enum LanguageChoice { System, English, French }
 
+/// <summary>Whether the app may look for its new versions alone.</summary>
+public enum UpdateCheckChoice { Daily, Never }
+
 /// <param name="InkSaving">What each print starts from.</param>
-public sealed record AppSettings(ThemeChoice Theme, LanguageChoice Language, InkSavingChoice InkSaving)
+public sealed record AppSettings(ThemeChoice Theme, LanguageChoice Language, InkSavingChoice InkSaving, UpdateCheckChoice UpdateChecks)
 {
-    public static AppSettings Default { get; } = new(ThemeChoice.System, LanguageChoice.System, InkSavingChoice.None);
+    public static AppSettings Default { get; } = new(ThemeChoice.System, LanguageChoice.System, InkSavingChoice.None, UpdateCheckChoice.Daily);
 }

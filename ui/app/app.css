@@ -19,3 +19,8 @@
 .app > main:focus {
   outline: none;
 }
+
+/* What is told over every screen. */
+.app > .message {
+  margin-bottom: var(--space-2);
+}

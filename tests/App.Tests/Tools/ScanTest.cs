@@ -112,6 +112,8 @@ public abstract class ScanTest : SimulatorTest
 
         public string? Next { get; set; }
 
+        public bool IsAsking => false;
+
         public string? Shown { get; private set; }
 
         public Task<string?> PickAsync(string current, CancellationToken cancellationToken) => Task.FromResult(Next);
@@ -121,6 +123,8 @@ public abstract class ScanTest : SimulatorTest
 
     private sealed class NoPicker : IFilePicker
     {
+        public bool IsAsking => false;
+
         public Task<string?> PickAsync(CancellationToken cancellationToken) => Task.FromResult<string?>(null);
     }
 }

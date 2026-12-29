@@ -92,6 +92,16 @@ public static class BridgeContract
     public static readonly Command<UnfinishedReference, Nothing> ResumeUnfinished = new("unfinished.resume");
     public static readonly Command<UnfinishedReference, Nothing> DiscardUnfinished = new("unfinished.discard");
 
+    public static readonly Command<Nothing, UpdateState> ReadUpdates = new("updates.read");
+    /// <summary>Looks for a new version now.</summary>
+    public static readonly Command<Nothing, Nothing> CheckUpdates = new("updates.check");
+    public static readonly Command<Nothing, Nothing> PostponeUpdate = new("updates.postpone");
+    /// <summary>Downloads the new version. The app then closes and opens again by itself.</summary>
+    public static readonly Command<Nothing, Nothing> InstallUpdate = new("updates.install");
+    public static readonly Command<Nothing, Nothing> CancelUpdate = new("updates.cancel");
+    /// <summary>Forgets how the last update ended.</summary>
+    public static readonly Command<Nothing, Nothing> DismissUpdateResult = new("updates.dismiss");
+
     public static readonly Event<AppSettings> SettingsChanged = new("settings.changed");
     public static readonly Event<PrinterList> PrintersChanged = new("printers.changed");
     /// <summary>The printer had moved to another address.</summary>
@@ -102,6 +112,7 @@ public static class BridgeContract
     public static readonly Event<PrintActivity> PrintChanged = new("print.changed");
     public static readonly Event<ScanActivity> ScanChanged = new("scan.changed");
     public static readonly Event<DeskState> PagesChanged = new("pages.changed");
+    public static readonly Event<UpdateState> UpdatesChanged = new("updates.changed");
 
     public static IReadOnlyList<CommandDescriptor> Commands { get; } =
     [
@@ -114,7 +125,8 @@ public static class BridgeContract
         ReadScanOffer, ReadFeeder, StartScan, StopScan, ReadScan, DismissScan,
         ReadPages, TurnPages, CropPages, DeletePages, MovePages, UndoPages, RedoPages, ClosePages, PagesToPrint, MeasurePages, SavePages, ShowSaved,
         ReadSaveFolder, ChooseSaveFolder, ReadUnfinished, ResumeUnfinished, DiscardUnfinished,
+        ReadUpdates, CheckUpdates, PostponeUpdate, InstallUpdate, CancelUpdate, DismissUpdateResult,
     ];
 
-    public static IReadOnlyList<EventDescriptor> Events { get; } = [SettingsChanged, PrintersChanged, PrinterFoundAgain, PageCostsChanged, SearchChanged, PrintChanged, ScanChanged, PagesChanged];
+    public static IReadOnlyList<EventDescriptor> Events { get; } = [SettingsChanged, PrintersChanged, PrinterFoundAgain, PageCostsChanged, SearchChanged, PrintChanged, ScanChanged, PagesChanged, UpdatesChanged];
 }

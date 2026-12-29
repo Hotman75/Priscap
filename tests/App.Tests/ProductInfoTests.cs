@@ -11,7 +11,7 @@ public class ProductInfoTests
         var settings = XDocument.Load(Path.Combine(SourceTree.Root, "build", "Product.props"));
         string Value(string name) => settings.Descendants(name).Single().Value;
         Assert.Equal(
-            new ProductInfo(Value("ProductName"), Value("ProductFileName"), Value("ProductVersion"), Value("ProductRepository")),
+            new ProductInfo(Value("ProductName"), Value("ProductFileName"), Value("ProductVersion"), Value("ProductRepository"), Value("ProductUpdates"), Value("ProductUpdateKey")),
             ProductInfo.Current);
     }
 }

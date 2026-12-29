@@ -15,7 +15,8 @@ export function useKeptFocus(screen: RefObject<HTMLElement | null>) {
       if (last && !last.isConnected && document.activeElement === document.body) screen.current?.focus();
     });
     document.addEventListener('focusin', remember);
-    observer.observe(screen.current, { childList: true, subtree: true });
+    // The messages over the screen too.
+    observer.observe(screen.current.parentElement ?? screen.current, { childList: true, subtree: true });
     return () => {
       document.removeEventListener('focusin', remember);
       observer.disconnect();

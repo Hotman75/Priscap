@@ -7,5 +7,6 @@
     <Compile Include="../PrinterSim.Tests/Tools/IppAnswers.cs" LinkBase="Tools" />
     <Compile Include="../Devices.Tests/Tools/FakeSource.cs" LinkBase="Tools" />
     <Compile Include="../Documents.Tests/Making/*.cs" LinkBase="Making" />
+    <Compile Include="../Updates.Tests/Tools/ReleaseServer.cs" LinkBase="Tools" />
   </ItemGroup>
 </Project>

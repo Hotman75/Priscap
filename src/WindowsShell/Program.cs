@@ -1,11 +1,14 @@
 using PrinterApp.App;
 using PrinterApp.App.Hosting;
 using PrinterApp.App.Printers;
+using PrinterApp.App.Updates;
 using PrinterApp.Bridge.Content;
 using PrinterApp.Bridge.Contract;
 using PrinterApp.Storage.Files;
 using PrinterApp.Storage.Journal;
+using PrinterApp.Updates;
 using PrinterApp.WindowsPlatform.Network;
+using PrinterApp.WindowsPlatform.Packaging;
 using PrinterApp.WindowsPlatform.Printing;
 using PrinterApp.WindowsShell.Window;
 
@@ -22,7 +25,8 @@ internal static class Program
 
         try
         {
-            Run(arguments);
+            // Once everything is closed: the new version needs the data folder for itself.
+            Run(arguments)?.Run();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -32,8 +36,11 @@ internal static class Program
         }
     }
 
-    private static void Run(string[] arguments)
+    /// <returns>What remains to do when the app closed to install a new version.</returns>
+    private static ProgramReplacement? Run(string[] arguments)
     {
+        // Before the data folder is looked for: the file that tells where it is may be the one to put back.
+        new ProgramFiles(AppContext.BaseDirectory).Repair();
         var folder = DataFolder.Locate(
             ShellOptions.Parse(arguments).DataFolder,
             AppContext.BaseDirectory,
@@ -44,7 +51,7 @@ internal static class Program
         if (!instance.IsFirst)
         {
             instance.ShowFirst();
-            return;
+            return null;
         }
 
         var journal = new LocalJournal(folder.PathOf("logs"));
@@ -54,12 +61,18 @@ internal static class Program
 
         var files = new FilePicker();
         var folders = new SystemFolders();
+        var updates = UpdateSetup.For(AppContext.BaseDirectory, StorePackage.IsCurrent, ProductInfo.Current) with
+        {
+            ProgramName = Path.GetFileName(Environment.ProcessPath),
+        };
         using var host = new AppHost(folder, journal, new ContentItem("image/svg+xml", () => Resources.Open("app.svg")!),
-            DeviceNetwork.Local(new ArpMacAddressReader(), InstalledPrinterHosts.Read), files, folders);
+            DeviceNetwork.Local(new ArpMacAddressReader(), InstalledPrinterHosts.Read), files, folders, updates);
         using var window = new MainWindow(host, folder);
         files.Attach(window, () => host.Settings.Current.Language);
         folders.Attach(window, () => host.Settings.Current.Language);
         instance.WhenAsked(window.ComeForward);
+        host.Updates.ReadyToInstall += window.CloseSoon;
         Application.Run(window);
+        return host.Updates.Close() ? new ProgramReplacement(updates.ProgramFolder, arguments, host.Settings.Current.Language) : null;
     }
 }

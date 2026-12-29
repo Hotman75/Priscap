@@ -116,6 +116,8 @@ public abstract class PrintTest : SimulatorTest
     {
         public string? Next { get; set; }
 
+        public bool IsAsking => false;
+
         public Task<string?> PickAsync(CancellationToken cancellationToken) => Task.FromResult(Next);
     }
 }
