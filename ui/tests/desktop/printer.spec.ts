@@ -36,7 +36,7 @@ test('a printer is added by its address, shown as it is, and kept', async () => 
     await expect(title()).toHaveText('It can’t find any paper.', { timeout: 15_000 });
     await capture('app-printer-empty');
     await printer.become('normal');
-    await page.getByRole('button', { name: 'Check again' }).click();
+    await page.getByRole('button', { name: 'I added paper' }).click();
     await expect(title()).toContainText('is ready.', { timeout: 15_000 });
 
     await page.getByRole('button', { name: 'Printer settings' }).click();
