@@ -1,5 +1,6 @@
 import { useLocale } from 'react-aria-components';
 import { countOfCents, formatOffer, formatRounded } from './amounts';
+import { formatDate } from './dates';
 import { formatPrice, formatUnitCost } from './money';
 import { formatMoment } from './moment';
 import { usePreferences } from './preferences';
@@ -12,10 +13,10 @@ export function useFormats() {
   const { t } = usePreferences();
 
   return {
-    day: (date: Date) => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long' }).format(date),
+    day: (date: Date) => formatDate(date, locale, { day: 'numeric', month: 'long' }),
     /** For what may be older than a year. */
     dayOfYear: (date: Date) =>
-      new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', ...(date.getFullYear() !== new Date().getFullYear() && { year: 'numeric' }) }).format(date),
+      formatDate(date, locale, { day: 'numeric', month: 'long', ...(date.getFullYear() !== new Date().getFullYear() && { year: 'numeric' }) }),
     moment: (date: Date) => formatMoment(date, new Date(), locale),
     /** The same, within a sentence. */
     momentInside: (date: Date) => formatMoment(date, new Date(), locale, true),

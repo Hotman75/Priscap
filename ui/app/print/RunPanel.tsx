@@ -3,6 +3,7 @@ import { Button } from '../../design-system/components/Button';
 import { Message } from '../../design-system/components/Message';
 import { Progress } from '../../design-system/components/Progress';
 import type { Translate } from '../../locales/translate';
+import { usePaperBack } from '../printers/usePaperBack';
 import { describeRun, isSpoiled } from './runWording';
 import { isOver } from './usePrintRun';
 import { settingNames } from './wording';
@@ -34,21 +35,27 @@ interface Props {
 
 /** The print under way, then how it ended. */
 export function RunPanel({ run, printer, onCancel, onAgain, onAnother, another, onHelp, t }: Props) {
-  const { title, text } = describeRun(run, printer, t);
+  const isStopped = run.stage === 'stopped';
+  const paper = usePaperBack(printer, isStopped);
+  // The printer says it first, the print follows.
+  const isGoingAgain = isStopped && paper.isGoingAgain;
+  const { title, text } = isGoingAgain ? { title: t('printer.resumed'), text: '' } : describeRun(run, printer, t);
   const isFinished = isOver(run);
-  const tone = isSpoiled(run) ? 'warning' : tones[run.stage];
+  const tone = isGoingAgain ? 'ok' : isSpoiled(run) ? 'warning' : tones[run.stage];
 
   return (
     <div className="run">
       <p className="run-printer">{t('print.run.on', { printer: run.printerName })}</p>
       {tone ? (
-        <Message key={run.stage} tone={tone} title={title} text={text} />
+        <Message key={isGoingAgain ? 'goingAgain' : run.stage} tone={tone} title={title} text={text} />
       ) : (
         <>
           <Progress text={title} value={advance(run)} />
           <p>{text}</p>
         </>
       )}
+      {isStopped && paper.isStillMissing && <Message title={t('printer.paperBack.notYet')} text={t('printer.paperBack.notYet.do')} />}
+      {isStopped && paper.checking.failure && <Message text={t(paper.checking.failure.code, paper.checking.failure.parameters)} />}
       {run.ignored.length > 0 && <Message title={t('print.wasIgnored.title')} text={t('print.ignored.text', { settings: settingNames(run.ignored, t) })} />}
       <div className="run-actions">
         {isFinished ? (
@@ -62,9 +69,16 @@ export function RunPanel({ run, printer, onCancel, onAgain, onAnother, another, 
             </Button>
           </>
         ) : (
-          <Button disabled={run.stage === 'canceling'} onClick={onCancel}>
-            {t('print.run.cancel')}
-          </Button>
+          <>
+            {isStopped && paper.isAwaited && (
+              <Button kind="main" disabled={paper.checking.isRunning} onClick={paper.tell}>
+                {t(paper.checking.isRunning ? 'printer.checking' : 'printer.paperBack')}
+              </Button>
+            )}
+            <Button disabled={run.stage === 'canceling'} onClick={onCancel}>
+              {t('print.run.cancel')}
+            </Button>
+          </>
         )}
       </div>
     </div>

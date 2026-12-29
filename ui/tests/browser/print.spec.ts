@@ -184,6 +184,21 @@ for (const scenario of ['stopped', 'lost', 'unknown', 'refused', 'noOffer', 'lon
   });
 }
 
+test('a print that waits for paper can be told that there is some', async ({ page }) => {
+  await page.goto('/?printers=paperAdded&print=stopped');
+  await button(page, 'Print').first().click();
+  await button(page, 'Choose a file').click();
+  await start(page).click();
+  await expect(page.locator('.run .message')).toContainText('It can’t find any paper.');
+  await button(page, 'I added paper').click();
+  await expect(page.getByText('The printer doesn’t see the paper yet.')).toBeVisible();
+  await check(page, 'paper-not-seen');
+  await button(page, 'I added paper').click();
+  await expect(button(page, 'I added paper')).toHaveCount(0);
+  await expect(page.locator('.run .message')).toHaveText('It’s going again.');
+  await expect(page.locator('.run-actions .button')).toHaveCount(1);
+});
+
 test('a picture cut before its end is told, and can be printed', async ({ page }) => {
   await openDocument(page, '&print=incomplete');
   await expect(page.getByText('This picture is incomplete.')).toBeVisible();

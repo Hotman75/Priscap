@@ -62,6 +62,7 @@ const scenarios: Readonly<Record<string, () => PrinterCard[]>> = {
   inkToContinue: () => one(health('stopped', [{ kind: 'supplyToConfirm', severity: 'blocking', isCertain: true, subjects: [1], canContinue: true, message: null }], ink(10, 90))),
   inkStuck: () => one(health('stopped', [{ kind: 'supplyToConfirm', severity: 'blocking', isCertain: true, subjects: [1], canContinue: true, message: null }], ink(10, 90))),
   paperEmpty: () => one(health('stopped', [{ kind: 'paperEmpty', severity: 'blocking', isCertain: true, subjects: [0], canContinue: false, message: null }])),
+  paperAdded: () => one(health('stopped', [{ kind: 'paperEmpty', severity: 'blocking', isCertain: true, subjects: [0], canContinue: false, message: null }])),
   longMessage: () =>
     one(health('stopped', [{ kind: 'other', severity: 'blocking', isCertain: false, subjects: [], canContinue: false, message: `http://device.example/${'0123456789'.repeat(17)}` }])),
   unknownMessage: () =>
@@ -132,6 +133,7 @@ export function fakePrinters(scenario: string | null, send: Send): PrinterHandle
   let found: FoundPrinter[] = [];
   // In development, React opens each screen twice: the first two reads are the same visit.
   let referenceReads = 0;
+  let paperLooks = 0;
   const referenceOf = (name: string): string | null => {
     const isGiven = scenario === 'referenceHalfKnown' ? name === 'Color' : scenario === 'referenceUnread' ? referenceReads > 2 : scenario !== 'referenceUnknown';
     return isGiven ? { Black: 'HP 62XL', Color: 'HP 62' }[name] ?? null : null;
@@ -157,7 +159,11 @@ export function fakePrinters(scenario: string | null, send: Send): PrinterHandle
   return {
     'printers.read': read,
     'printers.select': ({ id }) => change(printers, id),
-    'printers.refresh': () => change(printers),
+    'printers.refresh': ({ id }) => {
+      // The window looks by itself when it opens, twice in development. Each request of the user looks twice: the second one sees the paper.
+      if (scenario === 'paperAdded' && ++paperLooks === 5) return update(id, { health: health('busy') });
+      return change(printers);
+    },
     'printers.examine': () => ({}),
     'printers.identify': () => ({}),
     'printers.continue': ({ id }) => {

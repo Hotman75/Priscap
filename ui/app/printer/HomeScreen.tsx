@@ -8,6 +8,7 @@ import type { Section } from '../navigation/sections';
 import { usePreferences } from '../preferences/preferences';
 import { usePrinters } from '../printers/printers';
 import { useAction } from '../printers/useAction';
+import { usePaperBack } from '../printers/usePaperBack';
 import { blockingCause, describePrinter, needsHelp, otherNotes, unknownMessage } from '../printers/wording';
 import '../../design-system/components/page.css';
 import './home-screen.css';
@@ -29,6 +30,7 @@ export function HomeScreen({ printer, onNavigate, onOpen }: Props) {
   const { bridge, hasMoved, dismissMoved, isRead, markRead } = usePrinters();
   const checking = useAction();
   const resuming = useAction();
+  const paper = usePaperBack(printer);
   const [resumed, setResumed] = useState<string | null>(null);
   const { health, abilities } = printer;
   const hasSent = useSent(printer.id, health, resuming.isRunning).length > 0;
@@ -57,6 +59,13 @@ export function HomeScreen({ printer, onNavigate, onOpen }: Props) {
           <Button onClick={() => setResumed(null)}>{t('common.gotIt')}</Button>
         </Message>
       )}
+      {paper.isGoingAgain && (
+        <Message tone="ok" isBanner title={t('printer.resumed')}>
+          <Button onClick={paper.dismiss}>{t('common.gotIt')}</Button>
+        </Message>
+      )}
+      {paper.isStillMissing && <Message isBanner title={t('printer.paperBack.notYet')} text={t('printer.paperBack.notYet.do')} />}
+      {paper.checking.failure && <Message isBanner text={t(paper.checking.failure.code, paper.checking.failure.parameters)} />}
       {checking.failure && <Message isBanner text={t(checking.failure.code, checking.failure.parameters)} />}
       {resuming.failure && <Message isBanner text={t(resuming.failure.code, resuming.failure.parameters)} />}
       {notes.map(({ cause, title, text }) => (
@@ -81,7 +90,12 @@ export function HomeScreen({ printer, onNavigate, onOpen }: Props) {
               {t(resuming.isRunning ? 'printer.continuing' : 'printer.continue')}
             </Button>
           )}
-          {needsHelp(health) && !canContinue && (
+          {paper.isAwaited && (
+            <Button kind="main" disabled={paper.checking.isRunning} onClick={paper.tell}>
+              {t(paper.checking.isRunning ? 'printer.checking' : 'printer.paperBack')}
+            </Button>
+          )}
+          {needsHelp(health) && !canContinue && !paper.isAwaited && (
             <Button
               kind="main"
               disabled={checking.isRunning}

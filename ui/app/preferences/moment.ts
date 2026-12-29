@@ -1,3 +1,5 @@
+import { formatDate } from './dates';
+
 const day = 86_400_000;
 
 const midnight = (date: Date) => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
@@ -14,5 +16,5 @@ export function formatMoment(date: Date, now: Date, locale: string, isInside = f
     return `${isInside ? name : name.charAt(0).toLocaleUpperCase(locale) + name.slice(1)}, ${time}`;
   }
   const year = date.getFullYear() === now.getFullYear() ? undefined : 'numeric';
-  return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year, hour: 'numeric', minute: '2-digit' }).format(date);
+  return formatDate(date, locale, { day: 'numeric', month: 'long', year, hour: 'numeric', minute: '2-digit' });
 }

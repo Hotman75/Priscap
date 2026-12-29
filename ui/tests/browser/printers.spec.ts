@@ -43,6 +43,22 @@ for (const [scenario, expected] of Object.entries(states)) {
   }
 }
 
+test('paper that was added is looked for, and the printer goes on', async ({ page }) => {
+  await page.goto('/?printers=paperAdded');
+  await expect(button(page, 'Check again')).toHaveCount(0);
+  await button(page, 'I added paper').click();
+  await expect(page.getByText('The printer doesn’t see the paper yet.')).toBeVisible();
+  await expectNothingCut(page);
+  await expectAccessible(page);
+  await capture(page, 'home-paper-not-seen');
+  await button(page, 'I added paper').click();
+  await expect(page.getByText('It’s going again.')).toBeVisible();
+  await expect(page.getByText('The printer doesn’t see the paper yet.')).toHaveCount(0);
+  await expect(button(page, 'I added paper')).toHaveCount(0);
+  await button(page, 'Got it').click();
+  await expect(page.getByText('It’s going again.')).toHaveCount(0);
+});
+
 test('a printer that waits for a yes goes on from here, and says so', async ({ page }) => {
   await page.goto('/?printers=inkToContinue');
   await expect(button(page, 'Check again')).toHaveCount(0);
