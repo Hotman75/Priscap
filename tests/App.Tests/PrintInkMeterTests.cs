@@ -15,7 +15,7 @@ public sealed class PrintInkMeterTests
     {
         var print = Assert.Single(PrintInkMeter.Of([Rest with { Prints = Asked(3) }, At(1, 13, 5742, 842), At(6, 13, 5830, 930, until: 11)]));
         Assert.True(print.IsMeasured);
-        Assert.Equal((3, Start.AddMinutes(1)), (print.Pages, print.At));
+        Assert.Equal((3, Start.AddMinutes(0.9)), (print.Pages, print.At));
         var cartridge = Assert.Single(print.Cartridges);
         Assert.Equal((4000, 830), (cartridge.Content, cartridge.Upkeep));
     }

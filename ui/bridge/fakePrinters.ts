@@ -1,5 +1,6 @@
 import { BridgeError } from './client';
 import type { FoundPrinter, InkEstimate, InkWatch, HealthCause, PrinterCard, PrinterHealth } from './contract.generated';
+import { fakeInkOfPrints } from './fakeInkOfPrints';
 import { fakePageCosts } from './fakePageCosts';
 import type { Handlers, Send } from './fakeCore';
 
@@ -173,6 +174,7 @@ export function fakePrinters(scenario: string | null, send: Send): PrinterHandle
       if (estimate) return { cartridges: [], watch: null, estimate };
       return { watch, estimate: null, cartridges: [{ colors: ['#00FFFF', '#FF00FF', '#FFFF00'], upkeepPercent: 52 }, { colors: ['#000000'], upkeepPercent: 35 }] };
     },
+    'printers.inkOfPrints': ({ id }) => fakeInkOfPrints(id === officeJet.id ? scenario : 'printsUncounted'),
     'printers.supplyReferences': ({ id }) => {
       referenceReads += 1;
       const low = printers.find((printer) => printer.id === id)!.health.supplies.filter(({ state }) => state === 'low');

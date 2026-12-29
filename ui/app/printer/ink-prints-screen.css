@@ -1,0 +1,25 @@
+.ink-print {
+  display: grid;
+  grid-template-columns: minmax(0, 11em) 1fr;
+  align-items: center;
+  gap: var(--space-5);
+  padding: var(--space-3) var(--space-2);
+}
+
+.ink-print > p {
+  margin: 0;
+}
+
+.ink-print small {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--size-note);
+}
+
+.ink-print .ink-shares {
+  margin-top: 0;
+}
+
+.ink-print .ink-shares > li {
+  grid-template-columns: minmax(0, 6em) 1fr 5ch;
+}

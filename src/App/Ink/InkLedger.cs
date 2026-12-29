@@ -1,3 +1,4 @@
+using PrinterApp.Bridge.Contract;
 using PrinterApp.Storage.Files;
 
 namespace PrinterApp.App.Ink;
@@ -95,6 +96,12 @@ public sealed class InkLedger
     internal IReadOnlyList<PrintInk> PrintsOf(Guid printer)
     {
         lock (_gate) return _readings.TryGetValue(printer, out var readings) ? [.. PrintInkMeter.Of(readings)] : [];
+    }
+
+    /// <summary>What can be told of the last prints of this application.</summary>
+    internal InkOfPrints ReportOf(Guid printer, DateTimeOffset now)
+    {
+        lock (_gate) return PrintInkReport.Of(PrintsOf(printer), _readings.GetValueOrDefault(printer)?.LastOrDefault(), IsSettled(printer), now);
     }
 
     /// <summary>Reading again would tell nothing more of the last print. True for a printer that does not count its ink.</summary>

@@ -4,6 +4,7 @@ import { Page } from '../../design-system/components/Page';
 import { usePreferences } from '../preferences/preferences';
 import { describePrinter, hasSupplyLevel } from '../printers/wording';
 import { InkAdvice } from './InkAdvice';
+import { InkPrintsLink } from './InkPrintsLink';
 import { InkUpkeep } from './InkUpkeep';
 import './maintenance-screen.css';
 import { PageCostGroup } from './PageCostGroup';
@@ -13,9 +14,10 @@ import { SupplyLevels } from './SupplyLevels';
 interface Props {
   printer: PrinterCard;
   onBack(): void;
+  onOpenPrints(): void;
 }
 
-export function MaintenanceScreen({ printer, onBack }: Props) {
+export function MaintenanceScreen({ printer, onBack, onOpenPrints }: Props) {
   const { t } = usePreferences();
   const { supplies, state } = printer.health;
   const isAnswering = state !== 'unreachable';
@@ -37,7 +39,7 @@ export function MaintenanceScreen({ printer, onBack }: Props) {
       <PageCostGroup printer={printer} />
       {printer.hasInk && (
         <>
-          {isAnswering && <InkUpkeep printerId={printer.id} />}
+          {isAnswering ? <InkUpkeep printerId={printer.id} onOpenPrints={onOpenPrints} /> : <InkPrintsLink printerId={printer.id} onPress={onOpenPrints} />}
           <InkAdvice />
         </>
       )}

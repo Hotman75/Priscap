@@ -103,6 +103,46 @@ for (const [locale, name] of [['en-US', 'Ink and maintenance'], ['fr-FR', 'Encre
   });
 }
 
+const inkOfPrints = {
+  ready: ['12 pages', '81%', 'One print could not be measured.'],
+  printsNone: ['No print measured yet.'],
+  printsMeasuring: ['Measuring your last print.'],
+  printsUncounted: [],
+};
+
+for (const [locale, name, prints] of [['en-US', 'Ink and maintenance', 'Ink of your prints'], ['fr-FR', 'Encre et entretien', 'Encre de vos impressions']] as const) {
+  test.describe(prints, () => {
+    test.use({ locale, colorScheme: locale === 'en-US' ? 'light' : 'dark' });
+    for (const [scenario, expected] of Object.entries(inkOfPrints)) {
+      test(scenario, async ({ page }) => {
+        await page.goto(`/?printers=${scenario}`);
+        await button(page, name).click();
+        if (scenario === 'printsUncounted') {
+          await expect(page.locator('.ink-shares').first()).toBeVisible();
+          await expect(button(page, prints)).toHaveCount(0);
+          return;
+        }
+        await button(page, prints).click();
+        await expect(title(page)).toHaveText(prints);
+        if (locale === 'en-US') for (const text of expected) await expect(page.locator('main')).toContainText(text);
+        await expect(page.locator('.ink-print')).toHaveCount(scenario === 'ready' ? 3 : 0);
+        await expectNothingCut(page);
+        await expectAccessible(page);
+        await capture(page, `ink-prints-${scenario}-${locale}`);
+        await button(page, name).click();
+        await expect(title(page)).toHaveText(name);
+      });
+    }
+  });
+}
+
+test('the ink of the prints can be seen while the printer is off', async ({ page }) => {
+  await page.goto('/?printers=unreachable');
+  await button(page, 'Ink and maintenance').click();
+  await button(page, 'Ink of your prints').click();
+  await expect(page.locator('.ink-print')).toHaveCount(3);
+});
+
 test('the price of a cartridge gives the cost of a page', async ({ page }) => {
   await page.goto('/?printers=ready');
   await button(page, 'Ink and maintenance').click();

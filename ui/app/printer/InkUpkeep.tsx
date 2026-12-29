@@ -8,6 +8,7 @@ import { counted } from '../print/wording';
 import { usePrinters } from '../printers/printers';
 import { supplyName } from '../printers/wording';
 import { InkCauses } from './InkCauses';
+import { InkPrintsLink } from './InkPrintsLink';
 import { InkTip } from './InkTip';
 import { ShareBars } from './ShareBars';
 
@@ -18,7 +19,7 @@ function estimateNote({ daysLeft, cartridges }: InkEstimate, t: Translate) {
 }
 
 /** Where the ink that never reached the paper went, when the printer tells it, and what would spare it. */
-export function InkUpkeep({ printerId }: { printerId: string }) {
+export function InkUpkeep({ printerId, onOpenPrints }: { printerId: string; onOpenPrints(): void }) {
   const { t } = usePreferences();
   const { bridge } = usePrinters();
   const [use, setUse] = useState<InkUse>();
@@ -58,6 +59,8 @@ export function InkUpkeep({ printerId }: { printerId: string }) {
         {source()}
       </p>
       {hasFailed && <Button onClick={retry}>{t('print.retry')}</Button>}
+      {/* The first count may be the one that was just read. */}
+      <InkPrintsLink key={use ? 'read' : 'reading'} printerId={printerId} onPress={onOpenPrints} />
     </PageGroup>
   );
 

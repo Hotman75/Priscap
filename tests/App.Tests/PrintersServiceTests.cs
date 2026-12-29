@@ -279,6 +279,7 @@ public sealed class PrintersServiceTests : SimulatorTest
         await UntilAsync(() => File.Exists(_folder["printing-pauses.json"]));
         Assert.Null(service.Current.Printers.Single().Pause);
         await service.ReadInkUseAsync(id, Cancel);
+        Assert.Equivalent(new InkOfPrints(true, false, 0, []), service.ReadInkOfPrints(id));
 
         clock.Now += TimeSpan.FromDays(31);
         // The end of the first reading comes a moment after its file.

@@ -132,6 +132,13 @@ export interface InkGainRequest {
   readonly sheet: number;
 }
 
+export interface InkOfPrints {
+  readonly countsInk: boolean;
+  readonly isMeasuring: boolean;
+  readonly unmeasured: number;
+  readonly prints: readonly (MeasuredPrint)[];
+}
+
 export type InkSavingChoice = 'none' | 'balanced' | 'strong';
 
 export interface InkTip {
@@ -162,6 +169,12 @@ export interface InterfaceFailure {
 export type JobCauseKind = 'other' | 'waitsAtPrinter' | 'held' | 'printerStopped' | 'waitsForTurn' | 'accountRefused' | 'limitReached' | 'documentUnreadable' | 'formatRefused' | 'settingsRefused' | 'canceledAtPrinter' | 'stoppedByPrinter' | 'interrupted' | 'timedOut' | 'hadProblems';
 
 export type LanguageChoice = 'system' | 'english' | 'french';
+
+export interface MeasuredPrint {
+  readonly at: number;
+  readonly pages: number;
+  readonly cartridges: readonly (PrintedShare)[];
+}
 
 export interface OpenedDocument {
   readonly id: string;
@@ -314,6 +327,11 @@ export interface PrintRun {
 export type PrintSettingKind = 'other' | 'copies' | 'sides' | 'paperSize' | 'paperType' | 'tray' | 'margins' | 'quality' | 'color' | 'resolution';
 
 export type PrintStage = 'sending' | 'waiting' | 'printing' | 'stopped' | 'canceling' | 'completed' | 'canceled' | 'aborted' | 'unknown' | 'failed';
+
+export interface PrintedShare {
+  readonly colors: readonly (string)[];
+  readonly pagePercent: number;
+}
 
 export type PrinterAbility = 'print' | 'color' | 'twoSided' | 'borderless' | 'scan' | 'feeder' | 'feederTwoSided' | 'identify';
 
@@ -545,6 +563,7 @@ export interface Commands {
   'printers.addFound': { request: PrinterReference; response: PrinterReference };
   'printers.addAt': { request: TypedAddress; response: PrinterReference };
   'printers.inkUse': { request: PrinterReference; response: InkUse };
+  'printers.inkOfPrints': { request: PrinterReference; response: InkOfPrints };
   'printers.markPauseRead': { request: PrinterReference; response: Record<string, never> };
   'printers.remindOfPauses': { request: PauseReminder; response: Record<string, never> };
   'printers.supplyReferences': { request: PrinterReference; response: SupplyReferences };

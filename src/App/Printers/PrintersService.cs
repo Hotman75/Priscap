@@ -168,6 +168,9 @@ public sealed class PrintersService : IDisposable
         return new([.. usage.Upkeep.Select(u => new CartridgeUse(u.Colors, u.Percent))], _ink.SummaryOf(printer.Id).ToWatch(_reminders.Of(printer.Id)));
     }
 
+    /// <summary>The ink of the last prints, from what was already read of the printer.</summary>
+    public InkOfPrints ReadInkOfPrints(string id) => _ink.ReportOf(Get(id).Id, _clock.GetUtcNow());
+
     /// <summary>What to buy for the cartridges that are almost empty, as far as the printer tells.</summary>
     public Task<SupplyReferences> ReadSupplyReferencesAsync(string id, CancellationToken cancellationToken) =>
         ReferenceFinder.FindAsync(_monitor.HealthOf(Get(id).Id).Supplies, async () =>

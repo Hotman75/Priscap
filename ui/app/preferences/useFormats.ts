@@ -1,5 +1,6 @@
 import { useLocale } from 'react-aria-components';
 import { formatPrice, formatUnitCost } from './money';
+import { formatMoment } from './moment';
 import { usePreferences } from './preferences';
 
 const megabyte = 1_000_000;
@@ -11,6 +12,7 @@ export function useFormats() {
 
   return {
     day: (date: Date) => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long' }).format(date),
+    moment: (date: Date) => formatMoment(date, new Date(), locale),
     count: (value: number) => new Intl.NumberFormat(locale).format(value),
     price: (amount: number, currency: string) => formatPrice(amount, currency, locale),
     unitCost: (amount: number, currency: string) => formatUnitCost(amount, currency, locale),

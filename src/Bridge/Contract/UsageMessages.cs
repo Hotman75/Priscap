@@ -37,3 +37,19 @@ public sealed record PauseReminder(string Id, int? Days);
 /// <param name="Colors">As #RRGGBB; empty when they are not known.</param>
 /// <param name="UpkeepPercent">The share of the ink that went to cleaning: of the drops counted by the printer, or of the fall of the level in an estimate.</param>
 public sealed record CartridgeUse(IReadOnlyList<string> Colors, int UpkeepPercent);
+
+/// <summary>Where the ink of the last prints went.</summary>
+/// <param name="CountsInk">False when no count of the ink of this printer was ever read.</param>
+/// <param name="IsMeasuring">A print goes on, or the printer may still be looking after its head.</param>
+/// <param name="Unmeasured">Among the last prints, those of which nothing sure can be told.</param>
+/// <param name="Prints">The latest first.</param>
+public sealed record InkOfPrints(bool CountsInk, bool IsMeasuring, int Unmeasured, IReadOnlyList<MeasuredPrint> Prints);
+
+/// <param name="At">When it was over, in milliseconds since 1970 (UTC).</param>
+/// <param name="Pages">As counted by the printer.</param>
+/// <param name="Cartridges">Those that were used.</param>
+public sealed record MeasuredPrint(long At, long Pages, IReadOnlyList<PrintedShare> Cartridges);
+
+/// <param name="Colors">As #RRGGBB; empty when they are not known.</param>
+/// <param name="PagePercent">The share of the ink that went on the pages. The rest looked after the head.</param>
+public sealed record PrintedShare(IReadOnlyList<string> Colors, int PagePercent);

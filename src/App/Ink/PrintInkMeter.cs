@@ -30,7 +30,8 @@ internal static class PrintInkMeter
                 var drops = before.IsQuietAfter(previous) && IsSeenWhole(before, after, readings[end], pages) && IsOnlyPrint(i, end, readings, spending) ? Difference(before, readings[end]) : [];
                 // More ink for the upkeep than in all: these counters do not mean what is expected.
                 if (drops.Any(d => d.Content < 0)) drops = [];
-                yield return new(after.Since, pages, drops.Count > 0, drops);
+                var ended = before.Prints?.Ended;
+                yield return new(ended ?? after.Since, pages, drops.Count > 0, drops, ended is not null);
             }
             previous = after.Since;
         }
