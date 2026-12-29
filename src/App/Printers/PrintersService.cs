@@ -175,9 +175,10 @@ public sealed class PrintersService : IDisposable
     }
 
     /// <summary>To call when a print is over, however it ended.</summary>
-    internal void NoteInkAfterPrint(string id, PrintEnding ending)
+    /// <param name="pages">Printed sides that came out, copies included.</param>
+    internal void NoteInkAfterPrint(string id, PrintEnding ending, int pages)
     {
-        if (Guid.TryParse(id, out var known) && _registry.Find(known) is { HasInk: true }) InBackground(() => _inkObserver.EndAsync(known, ending, _lifetime.Token));
+        if (Guid.TryParse(id, out var known) && _registry.Find(known) is { HasInk: true }) InBackground(() => _inkObserver.EndAsync(known, ending, pages, _lifetime.Token));
     }
 
     /// <param name="days">Null to stop.</param>

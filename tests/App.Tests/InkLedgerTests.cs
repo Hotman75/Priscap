@@ -239,7 +239,101 @@ public sealed class InkLedgerTests : IDisposable
         await second.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
     }
 
+    [Fact]
+    public void A_print_is_measured_from_the_file_once_its_cleanings_are_over()
+    {
+        var ledger = Open();
+        var on = _clock.Now.AddDays(-9);
+        ledger.NotePrint(_printer, _clock.Now);
+        ledger.Note(_printer, Reading(9, 5) with { OnSince = on, PrintedAt = _clock.Now });
+        _clock.Now += TimeSpan.FromHours(3);
+        ledger.Note(_printer, Reading(9, 5) with { OnSince = on });
+        ledger.NotePrint(_printer, _clock.Now);
+        _clock.Now += TimeSpan.FromSeconds(20);
+        var end = _clock.Now;
+        ledger.NotePrint(_printer, end, PrintEnding.Regular, 1);
+        Assert.False(ledger.IsSettled(_printer));
+        foreach (var (minutes, upkeep) in new[] { (0, 700), (5, 830), (5, 830) })
+        {
+            _clock.Now += TimeSpan.FromMinutes(minutes);
+            Assert.DoesNotContain(ledger.PrintsOf(_printer), p => p.IsMeasured);
+            ledger.Note(_printer, Reading(10, upkeep) with { OnSince = on, PrintedAt = end });
+        }
+        Assert.True(ledger.IsSettled(_printer));
+        var print = Assert.Single(Open().PrintsOf(_printer));
+        Assert.True(print.IsMeasured);
+        Assert.Equal((0, 825), (print.Cartridges[0].Content, print.Cartridges[0].Upkeep));
+        Assert.True(ledger.IsSettled(Guid.NewGuid()));
+    }
+
+    [Fact]
+    public void Turning_the_printer_off_the_next_day_does_not_undo_a_measure()
+    {
+        var (ledger, on) = (Open(), _clock.Now.AddDays(-9));
+        Print(ledger, on, [(0, 9, 5), (5, 10, 830), (5, 10, 830)]);
+        Assert.True(Assert.Single(ledger.PrintsOf(_printer)).IsMeasured);
+        _clock.Now += TimeSpan.FromHours(20);
+        // The cleaning of the start is not counted yet, then it is.
+        ledger.Note(_printer, Reading(10, 830) with { OnSince = _clock.Now.AddSeconds(-40) });
+        ledger.Note(_printer, Reading(10, 2000) with { OnSince = _clock.Now.AddSeconds(-40) });
+        var print = Assert.Single(Open().PrintsOf(_printer));
+        Assert.Equal((true, 825), (print.IsMeasured, print.Cartridges[0].Upkeep));
+        Assert.Contains(ledger.SpendingOf(_printer), s => s is { Cause: InkCause.TurnedOn, Upkeep: 1170 });
+    }
+
+    [Fact]
+    public void A_restart_during_the_cleanings_leaves_a_print_unmeasured()
+    {
+        var (ledger, on) = (Open(), _clock.Now.AddDays(-9));
+        Print(ledger, on, [(0, 10, 700)]);
+        _clock.Now += TimeSpan.FromMinutes(3);
+        var restart = _clock.Now.AddSeconds(-30);
+        ledger.Note(_printer, Reading(10, 700) with { OnSince = restart });
+        _clock.Now += TimeSpan.FromMinutes(3);
+        ledger.Note(_printer, Reading(10, 2000) with { OnSince = restart });
+        _clock.Now += TimeSpan.FromMinutes(6);
+        ledger.Note(_printer, Reading(10, 2000) with { OnSince = restart });
+        Assert.False(Assert.Single(ledger.PrintsOf(_printer)).IsMeasured);
+    }
+
+    [Fact]
+    public void A_print_given_up_just_before_another_leaves_it_unmeasured()
+    {
+        var (ledger, on) = (Open(), _clock.Now.AddDays(-9));
+        ledger.Note(_printer, Reading(9, 5) with { OnSince = on, PrintedAt = _clock.Now });
+        _clock.Now += TimeSpan.FromHours(3);
+        ledger.NotePrint(_printer, _clock.Now);
+        ledger.NotePrint(_printer, _clock.Now += TimeSpan.FromSeconds(8), PrintEnding.Regular);
+        var givenUp = _clock.Now;
+        _clock.Now += TimeSpan.FromMinutes(1);
+        ledger.Note(_printer, Reading(9, 5) with { OnSince = on, PrintedAt = givenUp });
+        ledger.NotePrint(_printer, _clock.Now);
+        ledger.NotePrint(_printer, _clock.Now += TimeSpan.FromSeconds(20), PrintEnding.Regular, 1);
+        var end = _clock.Now;
+        ledger.Note(_printer, Reading(10, 830) with { OnSince = on, PrintedAt = end });
+        _clock.Now += TimeSpan.FromMinutes(10);
+        ledger.Note(_printer, Reading(10, 830) with { OnSince = on, PrintedAt = end });
+        Assert.False(Assert.Single(ledger.PrintsOf(_printer)).IsMeasured);
+    }
+
     public void Dispose() => _folder.Dispose();
+
+    /// <summary>At rest for three hours, then one page.</summary>
+    /// <param name="after">Minutes since the reading before, pages, upkeep.</param>
+    private void Print(InkLedger ledger, DateTimeOffset on, IEnumerable<(int Minutes, long Pages, long Upkeep)> after)
+    {
+        ledger.Note(_printer, Reading(9, 5) with { OnSince = on, PrintedAt = _clock.Now });
+        _clock.Now += TimeSpan.FromHours(3);
+        ledger.Note(_printer, Reading(9, 5) with { OnSince = on });
+        ledger.NotePrint(_printer, _clock.Now);
+        var end = _clock.Now += TimeSpan.FromSeconds(20);
+        ledger.NotePrint(_printer, end, PrintEnding.Regular, 1);
+        foreach (var (minutes, pages, upkeep) in after)
+        {
+            _clock.Now += TimeSpan.FromMinutes(minutes);
+            ledger.Note(_printer, Reading(pages, upkeep) with { OnSince = on, PrintedAt = end });
+        }
+    }
 
     private InkLedger Open() => new(new DataFolder(_folder.Root), _ => { });
 
@@ -252,5 +346,5 @@ public sealed class InkLedgerTests : IDisposable
     {
         read();
         return Task.CompletedTask;
-    }, step);
+    }, _ => true, [TimeSpan.Zero, step, step, step]);
 }

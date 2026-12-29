@@ -28,7 +28,7 @@ public sealed class InkObserverTests : IDisposable
 
         using var stop = new CancellationTokenSource();
         await stop.CancelAsync();
-        await Task.WhenAny(observer.EndAsync(printer.Id, PrintEnding.Regular, stop.Token));
+        await Task.WhenAny(observer.EndAsync(printer.Id, PrintEnding.Regular, 1, stop.Token));
         _clock.Now += TimeSpan.FromSeconds(10);
         await observer.NoteAsync(printer, Counted(11), _clock.Now, TestContext.Current.CancellationToken);
         Assert.Equal([11], told);

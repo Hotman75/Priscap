@@ -1,14 +1,17 @@
 namespace PrinterApp.App.Ink;
 
 /// <summary>
-/// Reads the ink counters after a print, now and twice later: a printer goes on looking after its head for
-/// some minutes, seven or eight on a real one. Never holds a print, and only reads.
+/// Reads the ink counters after a print, now and twice later, then once more if they still moved: a printer goes
+/// on looking after its head for some minutes, seven or eight on a real one. Never holds a print, and only reads.
 /// </summary>
-internal sealed class PrintInkWatch(Func<Guid, CancellationToken, Task> read, TimeSpan? step = null)
+/// <param name="isSettled">Whether the counters have stopped moving.</param>
+/// <param name="waits">Before each reading. The last one is only for counters that still move.</param>
+internal sealed class PrintInkWatch(Func<Guid, CancellationToken, Task> read, Func<Guid, bool> isSettled, IReadOnlyList<TimeSpan>? waits = null)
 {
-    private const int Readings = 3;
+    /// <summary>In all, less than <see cref="InkCauses.Aftermath"/>: later, what is read is no longer told to be of the print.</summary>
+    internal static readonly TimeSpan[] Waits = [TimeSpan.Zero, TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(5), TimeSpan.FromMinutes(4)];
 
-    private readonly TimeSpan _step = step ?? TimeSpan.FromMinutes(5);
+    private readonly IReadOnlyList<TimeSpan> _waits = waits ?? Waits;
     private readonly Lock _gate = new();
     private readonly Dictionary<Guid, CancellationTokenSource> _following = [];
 
@@ -30,9 +33,10 @@ internal sealed class PrintInkWatch(Func<Guid, CancellationToken, Task> read, Ti
         }
         try
         {
-            for (var count = 0; count < Readings; count++)
+            for (var count = 0; count < _waits.Count; count++)
             {
-                if (count > 0) await Task.Delay(_step, turn.Token);
+                if (count > 0 && count == _waits.Count - 1 && isSettled(printer)) break;
+                await Task.Delay(_waits[count], turn.Token);
                 await read(printer, turn.Token);
             }
         }

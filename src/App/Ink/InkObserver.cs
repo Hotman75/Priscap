@@ -21,7 +21,7 @@ internal sealed class InkObserver(InkLedger ledger, TimeProvider clock, Func<Gui
     private readonly ConcurrentDictionary<Guid, Print> _prints = [];
     private PrintInkWatch? _watch;
 
-    private PrintInkWatch Watch => LazyInitializer.EnsureInitialized(ref _watch, () => new(ReadAsync));
+    private PrintInkWatch Watch => LazyInitializer.EnsureInitialized(ref _watch, () => new(ReadAsync, ledger.IsSettled));
 
     /// <summary>Begins the reading that comes before a print, while the document is prepared.</summary>
     public BeforePrint PrepareFor(RegisteredPrinter printer, CancellationToken cancellationToken)
@@ -39,11 +39,12 @@ internal sealed class InkObserver(InkLedger ledger, TimeProvider clock, Func<Gui
         return Task.Run(() => ledger.NotePrint(printer, start));
     }
 
-    public Task EndAsync(Guid printer, PrintEnding ending, CancellationToken cancellationToken)
+    /// <param name="pages">Printed sides that came out, copies included.</param>
+    public Task EndAsync(Guid printer, PrintEnding ending, long pages, CancellationToken cancellationToken)
     {
         var end = clock.GetUtcNow();
         _prints.AddOrUpdate(printer, _ => new(end, end), (_, print) => print with { End = end });
-        ledger.NotePrint(printer, end, ending);
+        ledger.NotePrint(printer, end, ending, pages);
         return Watch.FollowAsync(printer, cancellationToken);
     }
 

@@ -16,6 +16,9 @@ public sealed class InkLedger
     /// <summary>Readings may cross: one that ends after a newer one is late, not a counter that was reset.</summary>
     private static readonly TimeSpan Crossing = TimeSpan.FromMinutes(2);
 
+    /// <summary>Counters that have not moved so soon after a page are late: they tell nothing yet.</summary>
+    private static readonly TimeSpan Late = TimeSpan.FromMinutes(1);
+
     /// <summary>Counters that stay the same are not written each time.</summary>
     private static readonly TimeSpan SaveAfter = TimeSpan.FromMinutes(10);
 
@@ -43,11 +46,14 @@ public sealed class InkLedger
             if (last is not null && (reading.Until - last.Until).Duration() < Crossing && reading.IsBehind(last)) return;
             // Known from an earlier start of the application.
             reading = reading with { PrintedAt = Latest(reading.PrintedAt, last?.LastPrintedAt), InterruptedAt = last?.InterruptedAt, UnclearAt = last?.UnclearAt };
-            if (last?.HasSameCounters(reading) == true)
+            var isSame = last?.HasSameCounters(reading) == true;
+            if (isSame && last?.Prints is { Ended: { } ended, Pages: > 0 } && reading.Until - ended < Late) return;
+            if (isSame && !MayHaveRestarted(last!, reading))
             {
                 // Why these counters moved was told by the first reading: only what may explain the next move is updated.
-                known[^1] = last with { Until = Later(last.Until, reading.Until), PrintedLater = reading.PrintedAt == last.PrintedAt ? null : reading.PrintedAt };
-                if (reading.PrintedAt == last.LastPrintedAt && _saved.TryGetValue(printer, out var saved) && (reading.Until - saved).Duration() < SaveAfter) return;
+                known[^1] = last! with { Until = Later(last.Until, reading.Until), PrintedLater = reading.PrintedAt == last.PrintedAt ? null : reading.PrintedAt, Prints = null };
+                // The reading that ends the measure of a print is worth writing: the application may be closed next.
+                if (last.Prints is null && reading.PrintedAt == last.LastPrintedAt && IsSettled(last) == IsSettled(known[^1]) && _saved.TryGetValue(printer, out var saved) && (reading.Until - saved).Duration() < SaveAfter) return;
             }
             else
             {
@@ -61,7 +67,8 @@ public sealed class InkLedger
 
     /// <summary>Written at once: the application may be closed before the counters are read again.</summary>
     /// <param name="ending">Null when it only begins.</param>
-    internal void NotePrint(Guid printer, DateTimeOffset at, PrintEnding? ending = null)
+    /// <param name="pages">Printed sides that came out, told when it is over.</param>
+    internal void NotePrint(Guid printer, DateTimeOffset at, PrintEnding? ending = null, long pages = 0)
     {
         lock (_gate)
         {
@@ -73,6 +80,7 @@ public sealed class InkLedger
                 PrintedLater = Latest(last.LastPrintedAt, at),
                 InterruptedAt = ending == PrintEnding.Interrupted ? at : last.InterruptedAt,
                 UnclearAt = ending == PrintEnding.Unclear ? at : last.UnclearAt,
+                Prints = ending is null ? last.Prints is { } earlier ? earlier with { Ended = null } : new(at, null, 0, last.LastPrintedAt) : last.Prints is { } prints ? prints with { Ended = at, Pages = prints.Pages + pages } : null,
             };
             Save();
         }
@@ -82,6 +90,23 @@ public sealed class InkLedger
     {
         lock (_gate) return _readings.TryGetValue(printer, out var readings) ? [.. InkCauses.Of(readings)] : [];
     }
+
+    /// <summary>The prints of this application, the oldest first.</summary>
+    internal IReadOnlyList<PrintInk> PrintsOf(Guid printer)
+    {
+        lock (_gate) return _readings.TryGetValue(printer, out var readings) ? [.. PrintInkMeter.Of(readings)] : [];
+    }
+
+    /// <summary>Reading again would tell nothing more of the last print. True for a printer that does not count its ink.</summary>
+    internal bool IsSettled(Guid printer)
+    {
+        lock (_gate) return !_readings.TryGetValue(printer, out var known) || known.LastOrDefault() is not { } last || IsSettled(last);
+    }
+
+    /// <summary>What a printer uses when it is turned on must not be put on what came before.</summary>
+    private static bool MayHaveRestarted(InkReading last, InkReading reading) => reading.OnSince is { } on ? on > last.Until : last.OnSince is not null;
+
+    private static bool IsSettled(InkReading reading) => reading.LastPrintedAt is not { } print || reading.IsSettledAfter(print);
 
     /// <summary>What the readings of a printer tell so far.</summary>
     internal InkSummary SummaryOf(Guid printer)

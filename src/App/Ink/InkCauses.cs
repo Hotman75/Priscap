@@ -62,10 +62,11 @@ internal static class InkCauses
     /// <summary>What followed that print was perhaps not over when the counters were read, or nobody has read them since.</summary>
     private static bool MayGoOn(DateTimeOffset? print, InkReading before) => before.Until - print < Aftermath;
 
-    private static bool HasPrinted(InkReading before, InkReading after) => after.Pages != before.Pages || after.PrintedAt > before.Until;
+    /// <summary>By any computer, or by this application even if no page came out.</summary>
+    internal static bool HasPrinted(InkReading before, InkReading after) => after.Pages != before.Pages || after.PrintedAt > before.Until;
 
     /// <summary>A number that was not told before has not changed.</summary>
-    private static InkCause? CauseOf(CartridgeDrops old, CartridgeDrops now) =>
+    internal static InkCause? CauseOf(CartridgeDrops old, CartridgeDrops now) =>
         old.Cartridges is { } cartridge && now.Cartridges is { } next && next != cartridge ? InkCause.NewCartridge
         : old.LowInk is { } low && now.LowInk is { } lower && lower != low ? InkCause.LowInk
         : null;
