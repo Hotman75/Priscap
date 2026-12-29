@@ -11,15 +11,16 @@ const zooms = [1, 1.5, 2, 3, 4] as const;
 interface Props {
   preview: PrintPreview;
   isCurrent: boolean;
+  /** The sheet in sight, counted from 0. */
+  place: number;
+  onPlace(place: number): void;
   t: Translate;
 }
 
 /** The sheets as they will come out. */
-export function PreviewPane({ preview, isCurrent, t }: Props) {
-  const [chosen, setChosen] = useState(0);
+export function PreviewPane({ preview, isCurrent, place, onPlace, t }: Props) {
   const [zoom, setZoom] = useState(0);
   const { sheets } = preview;
-  const place = Math.min(chosen, sheets.length - 1);
   const sheet = sheets[place];
   if (!sheet) return null;
 
@@ -56,7 +57,7 @@ export function PreviewPane({ preview, isCurrent, t }: Props) {
         <ol className="preview-rail">
           {sheets.map((each, index) => (
             <li key={index}>
-              <button type="button" aria-current={index === place || undefined} aria-label={t('print.sheet', { number: String(index + 1) })} onClick={() => setChosen(index)}>
+              <button type="button" aria-current={index === place || undefined} aria-label={t('print.sheet', { number: String(index + 1) })} onClick={() => onPlace(index)}>
                 <span className="preview-thumbnails" aria-hidden>
                   <Sheet url={each.front} preview={preview} isSideways={each.isSideways} text="" isLazy />
                   {isTwoSided && <Sheet url={each.back} preview={preview} isSideways={each.isSideways} text="" isLazy />}

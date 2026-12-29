@@ -139,6 +139,8 @@ export function fakePrinting(scenario: string | null, dropped: ReadonlyMap<strin
       return offer;
     },
     'print.preview': preview,
+    // The first sheet has a picture, the second only text.
+    'print.inkGain': ({ print: { choices }, sheet }) => ({ percent: choices.inkSaving === 'none' || isPhoto(choices) ? null : sheet === 1 ? 0 : choices.inkSaving === 'balanced' ? 24 : 41 }),
     'print.start': ({ print, ignoresWarnings }) => {
       if (scenario === 'refused') throw new BridgeError('error.printRefused');
       if (scenario === 'noPaper' && !ignoresWarnings) {

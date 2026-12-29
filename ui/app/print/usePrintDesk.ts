@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Bridge, InkSavingChoice, PrintAnswer, PrintRequest, PrintRun } from '../../bridge';
 import { type Action, useAction } from '../printers/useAction';
+import { keepsAllInk } from './choices';
 import { type Choices, useChoices } from './useChoices';
 import { type OpenDocument, useDocument } from './useDocument';
+import { type InkGain, useInkGain } from './useInkGain';
 import { type Preview, usePreview } from './usePreview';
 import { isOver, usePrintRun } from './usePrintRun';
 
@@ -10,6 +12,11 @@ export interface PrintDesk {
   file: OpenDocument;
   settings: Choices;
   preview: Preview;
+  /** The one in sight, counted from 0. */
+  sheet: number;
+  showSheet(place: number): void;
+  /** On the sheet in sight, with the ink saving chosen. */
+  inkGain: InkGain;
   /** What the printer said before starting, for the user to decide. */
   warning: PrintAnswer | null;
   starting: Action;
@@ -42,6 +49,12 @@ export function usePrintDesk(bridge: Bridge, printerId: string | null, inkSaving
     [documentId, printerId, choices],
   );
   const preview = usePreview(bridge, request);
+  const [chosen, setChosen] = useState<{ documentId: string | null; place: number }>({ documentId: null, place: 0 });
+  // Another document starts at its first sheet; fewer sheets show the last one.
+  const sheet = Math.min(chosen.documentId === documentId ? chosen.place : 0, Math.max((preview.preview?.sheets.length ?? 1) - 1, 0));
+  // A print takes the place of the settings on the screen: nothing is measured meanwhile.
+  const savesInk = run === null && !preview.failure && choices !== null && choices.inkSaving !== 'none' && !keepsAllInk(choices.paperType);
+  const inkGain = useInkGain(bridge, savesInk ? request : null, sheet, preview.isCurrent);
   // What went wrong with other choices says nothing of these, and what was asked with them must not leave any more.
   useEffect(() => {
     forget();
@@ -76,6 +89,9 @@ export function usePrintDesk(bridge: Bridge, printerId: string | null, inkSaving
     file,
     settings,
     preview,
+    sheet,
+    showSheet: (place) => setChosen({ documentId, place }),
+    inkGain,
     warning: warned?.request === request ? (warned?.answer ?? null) : null,
     starting,
     run,

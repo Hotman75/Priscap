@@ -39,6 +39,7 @@ public static class BridgeContract
 
     public static readonly Command<PrinterReference, PrintOffer> ReadPrintOffer = new("print.offer");
     public static readonly Command<PrintRequest, PrintPreview> PreviewPrint = new("print.preview");
+    public static readonly Command<InkGainRequest, InkGainAnswer> ReadInkGain = new("print.inkGain");
     /// <summary>Checks the printer, then prints. Answers without printing when the user has something to decide.</summary>
     public static readonly Command<PrintOrder, PrintAnswer> StartPrint = new("print.start");
     public static readonly Command<Nothing, Nothing> CancelPrint = new("print.cancel");
@@ -96,7 +97,7 @@ public static class BridgeContract
         ReadInkUse, MarkPauseRead, RemindOfPauses,
         StartSearch, StopSearch, ReadSearch,
         ChooseDocument, OpenDropped, UnlockDocument, JoinDocuments, CloseDocument,
-        ReadPrintOffer, PreviewPrint, StartPrint, CancelPrint, ReadPrint, DismissPrint,
+        ReadPrintOffer, PreviewPrint, ReadInkGain, StartPrint, CancelPrint, ReadPrint, DismissPrint,
         ReadScanOffer, ReadFeeder, StartScan, StopScan, ReadScan, DismissScan,
         ReadPages, TurnPages, CropPages, DeletePages, MovePages, UndoPages, RedoPages, ClosePages, PagesToPrint, MeasurePages, SavePages, ShowSaved,
         ReadSaveFolder, ChooseSaveFolder, ReadUnfinished, ResumeUnfinished, DiscardUnfinished,

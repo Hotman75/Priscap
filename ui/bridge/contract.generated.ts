@@ -102,6 +102,15 @@ export interface InkEstimate {
   readonly cartridges: readonly (CartridgeUse)[];
 }
 
+export interface InkGainAnswer {
+  readonly percent: number | null;
+}
+
+export interface InkGainRequest {
+  readonly print: PrintRequest;
+  readonly sheet: number;
+}
+
 export type InkSavingChoice = 'none' | 'balanced' | 'strong';
 
 export interface InkTip {
@@ -510,6 +519,7 @@ export interface Commands {
   'documents.close': { request: DocumentReference; response: Record<string, never> };
   'print.offer': { request: PrinterReference; response: PrintOffer };
   'print.preview': { request: PrintRequest; response: PrintPreview };
+  'print.inkGain': { request: InkGainRequest; response: InkGainAnswer };
   'print.start': { request: PrintOrder; response: PrintAnswer };
   'print.cancel': { request: Record<string, never>; response: Record<string, never> };
   'print.read': { request: Record<string, never>; response: PrintActivity };

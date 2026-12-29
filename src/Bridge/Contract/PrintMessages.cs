@@ -54,6 +54,12 @@ public sealed record PrintPreview(
     double SheetWidth, double SheetHeight, IReadOnlyList<PreviewSheet> Sheets, int PageCount,
     IReadOnlyList<PrintSettingKind> Adapted, ProofLevel ColorProof, bool IsOneJob);
 
+/// <param name="Sheet">Of the preview, counted from 0.</param>
+public sealed record InkGainRequest(PrintRequest Print, int Sheet);
+
+/// <param name="Percent">Estimated share of the ink of the sheet that the chosen saving holds back. Null when it holds nothing back, as on photo paper.</param>
+public sealed record InkGainAnswer(int? Percent);
+
 public enum PrintSettingKind { Other, Copies, Sides, PaperSize, PaperType, Tray, Margins, Quality, Color, Resolution }
 
 /// <param name="IgnoresWarnings">The user has read them and wants to print all the same.</param>

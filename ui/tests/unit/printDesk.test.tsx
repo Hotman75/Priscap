@@ -478,3 +478,36 @@ test('a scan that cannot be opened is said even when a dropped file opens', asyn
   expect(names(desk)).toEqual(['Ticket.pdf']);
   expect(desk().file.opening.failure).not.toBeNull();
 });
+
+test('the gain of saving ink is that of the sheet in sight', async () => {
+  const { desk, asked } = await setUp();
+  expect(desk().inkGain).toBeNull();
+  expect(asked('print.inkGain')).toHaveLength(0);
+
+  act(() => desk().settings.change({ inkSaving: 'strong' }));
+  // It stays in sight while the preview is made, instead of coming and going.
+  await pass(0);
+  expect(desk().inkGain).toBe('measuring');
+  await pass(200);
+  await pass(250);
+  expect(desk().inkGain).toBe(41);
+  act(() => desk().showSheet(1));
+  expect(desk().inkGain).toBe('measuring');
+  await pass(250);
+  expect(desk()).toMatchObject({ sheet: 1, inkGain: 0 });
+
+  // One sheet is left: it takes the place of the second.
+  act(() => desk().settings.change({ pages: '1' }));
+  await pass(200);
+  await pass(250);
+  expect(desk()).toMatchObject({ sheet: 0, inkGain: 41 });
+
+  // The print hides the settings: no more estimates.
+  const count = asked('print.inkGain').length;
+  act(() => desk().start(false));
+  await pass(0);
+  expect(desk().run).not.toBeNull();
+  expect(desk().inkGain).toBeNull();
+  await pass(400);
+  expect(asked('print.inkGain')).toHaveLength(count);
+});

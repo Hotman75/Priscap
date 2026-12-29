@@ -70,6 +70,7 @@ export function MoreSettings({ desk, offer, choices, onClose, t }: Props) {
                   choices={choices}
                   pageCount={desk.file.document?.pageCount ?? 0}
                   pagesFailure={pagesFailureOf(desk.preview.failure)}
+                  inkGain={desk.inkGain}
                   colorProof={desk.preview.isCurrent ? desk.preview.preview?.colorProof : undefined}
                   t={t}
                   onChange={desk.settings.change}

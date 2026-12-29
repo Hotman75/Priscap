@@ -48,7 +48,7 @@ const upkeep = {
   fourInks: 'Toner does not dry',
   levelsWatched: 'About 18 more days to know.',
   levelsEarly: 'The levels have not dropped enough yet',
-  levelsCompared: 'share of the drop in ink level that came while no page was printed',
+  levelsCompared: 'at least this share of the drop in ink level came while no page was printed',
   unreachable: 'Your HP Officejet 5740 is not responding.',
 };
 

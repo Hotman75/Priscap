@@ -137,7 +137,12 @@ test('ink is normal until the user wants less, for all prints or for one', async
   await page.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(ink).toHaveValue('balanced');
   await ink.selectOption('strong');
+  await expect(page.getByText('about 41% less ink')).toBeVisible();
+  await page.getByText('about 41% less ink').scrollIntoViewIfNeeded();
   await check(page, 'ink-strong');
+  // The estimate follows the sheet in sight.
+  await page.getByRole('button', { name: 'Sheet 2', exact: true }).click();
+  await expect(page.getByText('almost nothing to save')).toBeVisible();
 });
 
 test('photo paper prints on one side, and says so', async ({ page }) => {

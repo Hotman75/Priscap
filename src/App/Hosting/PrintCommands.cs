@@ -10,6 +10,7 @@ internal static class PrintCommands
     {
         bridge.Handle(BridgeContract.ReadPrintOffer, (printer, cancel) => printing.OfferAsync(printer.Id, cancel));
         bridge.Handle(BridgeContract.PreviewPrint, printing.PreviewAsync);
+        bridge.Handle(BridgeContract.ReadInkGain, printing.InkGainAsync);
         bridge.Handle(BridgeContract.StartPrint, printing.StartAsync);
         bridge.Handle(BridgeContract.ReadPrint, (_, _) => Task.FromResult(printing.Current));
         bridge.Handle(BridgeContract.CancelPrint, (_, _) => Answer.Done(printing.Cancel));

@@ -19,6 +19,9 @@ public sealed class PrintService : IDisposable
     private readonly PrintersService _printers;
     private readonly DocumentShelf _shelf;
     private readonly PreviewPublisher _previews;
+    private readonly InkGainReader _gains;
+    /// <summary>A long document must not take the whole processor.</summary>
+    private readonly SemaphoreSlim _drawing = new(2);
     private readonly PrintRunner _runner;
     private readonly PrintTiming? _timing;
 
@@ -26,7 +29,8 @@ public sealed class PrintService : IDisposable
     {
         _printers = printers;
         _shelf = shelf;
-        _previews = new(content, shelf);
+        _previews = new(content, shelf, _drawing);
+        _gains = new(_drawing);
         _runner = new(report);
         _runner.Ended += printers.NoteInkAfterPrint;
         _timing = timing;
@@ -68,6 +72,14 @@ public sealed class PrintService : IDisposable
             !print.Recipe.HasOneSidePerJob);
     }
 
+    /// <summary>For one sheet of the preview, counted from 0.</summary>
+    internal Task<InkGainAnswer> InkGainAsync(InkGainRequest request, CancellationToken cancellationToken) => Task.Run(() =>
+    {
+        using var loan = _shelf.Borrow(request.Print.DocumentId);
+        var print = PrintPlanner.Plan(loan.Document, request.Print.Choices, Known(_printers.Find(request.Print.PrinterId)), cancellationToken);
+        return new InkGainAnswer(_gains.PercentOf(loan.Document, print, request.Sheet, cancellationToken));
+    }, cancellationToken);
+
     /// <summary>Only the preparation can be cancelled: once started, the print has its own command for that.</summary>
     internal async Task<PrintAnswer> StartAsync(PrintOrder order, CancellationToken cancellationToken)
     {
@@ -104,7 +116,8 @@ public sealed class PrintService : IDisposable
     public void Dispose()
     {
         _runner.Dispose();
-        _previews.Dispose();
+        _gains.Dispose();
+        _drawing.Dispose();
     }
 
     private PrintTask Prepare(PrintRequest request, RegisteredPrinter printer, CancellationToken cancellationToken)

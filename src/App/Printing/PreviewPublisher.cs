@@ -9,23 +9,24 @@ using PrinterApp.Layout;
 namespace PrinterApp.App.Printing;
 
 /// <summary>Gives each side of a print an address. The picture is only drawn when the interface asks for it.</summary>
-internal sealed class PreviewPublisher : IDisposable
+internal sealed class PreviewPublisher
 {
     /// <summary>Enough to fill a tall screen, whatever the size of the paper.</summary>
     private const int LongestSide = 1700;
     private const double MostDotsPerInch = 300;
     private const int JpegQuality = 88;
 
-    /// <summary>A long document must not take the whole processor.</summary>
-    private readonly SemaphoreSlim _drawing = new(2);
+    private readonly SemaphoreSlim _drawing;
     private readonly Lock _gate = new();
     private readonly Dictionary<string, Published> _published = [];
     private long _lastTurn;
     private readonly ContentStore _content;
     private readonly DocumentShelf _shelf;
 
-    public PreviewPublisher(ContentStore content, DocumentShelf shelf)
+    /// <param name="drawing">How many pictures may be drawn at once. Owned by the caller.</param>
+    public PreviewPublisher(ContentStore content, DocumentShelf shelf, SemaphoreSlim drawing)
     {
+        _drawing = drawing;
         _content = content;
         _shelf = shelf;
         shelf.Removed += id => Withdraw(id);
@@ -58,8 +59,6 @@ internal sealed class PreviewPublisher : IDisposable
             return address;
         }
     }
-
-    public void Dispose() => _drawing.Dispose();
 
     /// <returns>False when a later preview is there: this one is withdrawn instead.</returns>
     private bool Replace(string documentId, Published next)

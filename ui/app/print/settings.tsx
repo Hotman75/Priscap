@@ -5,6 +5,7 @@ import { Select } from '../../design-system/components/Select';
 import { SettingRow } from '../../design-system/components/SettingRow';
 import type { TextKey, Translate } from '../../locales/translate';
 import { keepsAllInk } from './choices';
+import type { InkGain } from './useInkGain';
 import { paperName, paperTypeName, trayName } from './wording';
 
 export type SettingId = Exclude<keyof PrintChoices, 'scalePercent'>;
@@ -51,15 +52,22 @@ interface Props {
   pagesFailure: BridgeError | null;
   /** How sure the ink is with all the settings together, once known. */
   colorProof: PrintPreview['colorProof'] | undefined;
+  /** On the sheet in sight, when there is one. */
+  inkGain?: InkGain;
   t: Translate;
   onChange(part: Partial<PrintChoices>): void;
 }
+
+const inkGainText = (gain: Exclude<InkGain, null>, t: Translate) => {
+  if (gain === 'measuring') return t('print.ink.measuring');
+  return gain < 1 ? t('print.ink.noGain') : t('print.ink.gain', { percent: String(gain) });
+};
 
 const automaticTray = '';
 const smallestScale = 10;
 const largestScale = 400;
 
-export function SettingField({ id, offer, choices, pageCount, pagesFailure, colorProof, t, onChange }: Props) {
+export function SettingField({ id, offer, choices, pageCount, pagesFailure, colorProof, inkGain = null, t, onChange }: Props) {
   const fieldId = useId();
   const noteId = useId();
   const label = t(settings[id].label);
@@ -122,7 +130,12 @@ export function SettingField({ id, offer, choices, pageCount, pagesFailure, colo
     case 'inkSaving':
       return row(
         select(choices.inkSaving, inkSavings, (value) => t(`ink.saving.${value}`), (inkSaving) => onChange({ inkSaving })),
-        choices.inkSaving !== 'none' && <p className="setting-row-note">{t(keepsAllInk(choices.paperType) ? 'print.ink.photoPaper' : `print.ink.${choices.inkSaving}`)}</p>,
+        choices.inkSaving !== 'none' && (
+          <>
+            <p className="setting-row-note">{t(keepsAllInk(choices.paperType) ? 'print.ink.photoPaper' : `print.ink.${choices.inkSaving}`)}</p>
+            {inkGain !== null && <p className="setting-row-note">{inkGainText(inkGain, t)}</p>}
+          </>
+        ),
       );
     case 'pagesPerSheet':
       return row(select(String(choices.pagesPerSheet), offer.pagesPerSheet.map(String), (value) => value, (value) => onChange({ pagesPerSheet: Number(value) })));

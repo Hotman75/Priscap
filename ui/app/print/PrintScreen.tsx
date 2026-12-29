@@ -138,7 +138,7 @@ export function PrintScreen({ desk, onAddPrinter, onHelp }: Props) {
         {isEditing && selected && <Notices desk={desk} printer={selected} t={t} />}
         <div className="print-stage-body">
           {shown && made ? (
-            <PreviewPane key={shown.id} preview={made} isCurrent={preview.isCurrent} t={t} />
+            <PreviewPane key={shown.id} preview={made} isCurrent={preview.isCurrent} place={desk.sheet} onPlace={desk.showSheet} t={t} />
           ) : (
             shown && choices && !preview.failure && (
               <div className="print-stage-wait">
