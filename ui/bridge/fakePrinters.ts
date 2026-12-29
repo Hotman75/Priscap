@@ -53,6 +53,7 @@ const scenarios: Readonly<Record<string, () => PrinterCard[]>> = {
   inkLow: () => one(health('ready', [{ kind: 'supplyLow', severity: 'attention', isCertain: true, subjects: [1] }], ink(10, 90))),
   refusing: () => one({ ...health('ready'), acceptsJobs: false }),
   photoTrayEmpty: () => one(health('ready', [{ kind: 'paperEmpty', severity: 'information', isCertain: true, subjects: [1] }])),
+  inkToConfirm: () => one(health('stopped', [{ kind: 'supplyToConfirm', severity: 'blocking', isCertain: true, subjects: [1] }], ink(10, 90))),
   paperEmpty: () => one(health('stopped', [{ kind: 'paperEmpty', severity: 'blocking', isCertain: true, subjects: [0] }])),
   longPause: () => [{ ...officeJet, pause: { days: 47, isRead: false } }],
   levelsUnknown: () => [{ ...officeJet, health: health('ready', [], []), hasInk: null }],

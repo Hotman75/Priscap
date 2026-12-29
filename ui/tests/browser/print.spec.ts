@@ -277,3 +277,12 @@ for (const colorScheme of ['light', 'dark'] as const) {
     });
   });
 }
+
+test('a printer that waits for an answer about its color ink still offers black', async ({ page }) => {
+  await page.goto('/?printers=inkToConfirm');
+  await button(page, 'Print').first().click();
+  await button(page, 'Choose a file').click();
+  await button(page, 'Switch to black and white').click();
+  await expect(button(page, 'Switch to black and white')).toHaveCount(0);
+  await check(page, 'inkToConfirm');
+});

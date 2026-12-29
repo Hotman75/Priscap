@@ -114,8 +114,8 @@ public sealed class PrinterMonitor(PrinterRegistry registry, PrinterFinder finde
         public PrinterStatusReader? ReaderOf(RegisteredPrinter printer)
         {
             if (printer.Hosts.FirstOrDefault() is not { } host) return null;
-            var place = $"{host} {string.Join(' ', printer.Services.Select(s => $"{s.Type}:{s.Port}{s.Path}"))}";
-            if (_reader is null || place != _place) (_reader, _place) = (PrinterStatusReader.For(host, printer.Services), place);
+            var place = $"{host} {printer.Identity.Model} {string.Join(' ', printer.Services.Select(s => $"{s.Type}:{s.Port}{s.Path}"))}";
+            if (_reader is null || place != _place) (_reader, _place) = (PrinterStatusReader.For(host, printer.Services, printer.Identity.Model), place);
             return _reader;
         }
     }

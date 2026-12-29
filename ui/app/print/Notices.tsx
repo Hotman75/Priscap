@@ -9,7 +9,7 @@ import type { PrintDesk } from './usePrintDesk';
 import { settingNames } from './wording';
 
 const isColorInkLow = ({ health: { causes, supplies } }: PrinterCard) =>
-  causes.some(({ kind, subjects }) => (kind === 'supplyLow' || kind === 'supplyEmpty') && subjects.some((place) => supplies[place]?.colors.some((color) => color !== '#000000')));
+  causes.some(({ kind, subjects }) => (kind === 'supplyLow' || kind === 'supplyEmpty' || kind === 'supplyToConfirm') && subjects.some((place) => supplies[place]?.colors.some((color) => color !== '#000000')));
 
 interface Props {
   desk: PrintDesk;

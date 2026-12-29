@@ -57,6 +57,7 @@ test('every other cause is told once, and none for a printer that no longer answ
 
 test('a cartridge without a name leaves no colon behind', () => {
   expect(describeCause(cause({ kind: 'supplyLow' }), health('ready'), t).title).toBe('A cartridge is almost empty.');
+  expect(describeCause(cause({ kind: 'supplyToConfirm' }), health('stopped'), t).title).toBe('The printer is waiting for your OK. Cartridge almost empty.');
   expect(describeCause(cause({ kind: 'supplyLow' }), health('ready'), translator('fr')).title).toBe('Cartouche presque vide.');
 });
 

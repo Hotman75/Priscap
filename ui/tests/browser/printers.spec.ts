@@ -15,6 +15,7 @@ async function capture(page: Page, name: string) {
 const states = {
   ready: 'Your HP Officejet 5740 is ready.',
   inkLow: 'Your HP Officejet 5740 is ready.',
+  inkToConfirm: 'The printer is waiting for your OK. Cartridge almost empty: color.',
   refusing: 'Your HP Officejet 5740 is refusing documents.',
   photoTrayEmpty: 'Your HP Officejet 5740 is ready.',
   paperEmpty: 'It can’t find any paper.',

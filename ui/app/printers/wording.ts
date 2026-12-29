@@ -51,7 +51,8 @@ function textsOf({ kind, severity, subjects }: HealthCause, { trays }: PrinterHe
   return [`cause.${kind}`, `cause.${kind}.do`];
 }
 
-const isAboutSupplies = ({ kind }: HealthCause) => kind === 'supplyEmpty' || kind === 'supplyLow' || kind === 'supplyMissing';
+const isAboutSupplies = ({ kind }: HealthCause) =>
+  kind === 'supplyEmpty' || kind === 'supplyLow' || kind === 'supplyMissing' || kind === 'supplyToConfirm';
 
 export function describeCause(cause: HealthCause, health: PrinterHealth, t: Translate): Wording {
   const [title, advice] = textsOf(cause, health);

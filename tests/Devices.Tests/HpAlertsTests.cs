@@ -31,6 +31,15 @@ public sealed class HpAlertsTests : SimulatorTest
     [InlineData("<!DOCTYPE a [<!ENTITY e 'jam'>]><a><StatusCategory>&e;</StatusCategory></a>")]
     public void What_is_not_the_page_says_nothing(string page) => Assert.Empty(HpAlertsPage.Read(Encoding.UTF8.GetBytes(page)));
 
+    /// <summary>An alert in the list may stop nothing.</summary>
+    [Fact]
+    public void The_state_is_told_apart_from_the_alerts()
+    {
+        var page = Encoding.UTF8.GetBytes("<a><StatusCategory>ready</StatusCategory><ProductStatusAlertID>cartridgeVeryLow</ProductStatusAlertID></a>");
+
+        Assert.Equal(["ready"], HpAlertsPage.ReadState(page));
+    }
+
     [Fact]
     public void Does_not_keep_more_than_a_printer_can_say() => Assert.Equal(64, HpAlertsPage.Read(Encoding.UTF8.GetBytes(
         $"<a>{string.Concat(Enumerable.Range(0, 500).Select(i => $"<ProductStatusAlertID>{i}</ProductStatusAlertID>"))}</a>")).Count);

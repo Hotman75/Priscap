@@ -10,7 +10,13 @@ public sealed class HpAlertsReader(string host, string? model, IReadOnlyList<Dis
     private const string Page = "/DevMgmt/ProductStatusDyn.xml";
 
     /// <summary>Fails only when cancelled. Empty when the printer says nothing, or is not from HP.</summary>
-    public async Task<IReadOnlyList<string>> ReadAsync(CancellationToken cancellationToken) =>
+    public Task<IReadOnlyList<string>> ReadAsync(CancellationToken cancellationToken) => ReadAsync(HpAlertsPage.Read, cancellationToken);
+
+    /// <summary>Only the state of the printer as a whole.</summary>
+    /// <inheritdoc cref="ReadAsync(CancellationToken)"/>
+    public Task<IReadOnlyList<string>> ReadStateAsync(CancellationToken cancellationToken) => ReadAsync(HpAlertsPage.ReadState, cancellationToken);
+
+    private async Task<IReadOnlyList<string>> ReadAsync(Func<ReadOnlyMemory<byte>, IReadOnlyList<string>> read, CancellationToken cancellationToken) =>
         HpPageReader.IsHp(model) && (await new HpPageReader(host, services, options ?? new()).ReadAsync(Page, cancellationToken)).Page is { } page
-            ? HpAlertsPage.Read(page) : [];
+            ? read(page) : [];
 }

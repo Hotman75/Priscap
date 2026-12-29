@@ -1,4 +1,5 @@
 using System.Net;
+using PrinterApp.Devices.Hp;
 using PrinterApp.Discovery;
 using PrinterApp.Discovery.Probing;
 using PrinterApp.Ipp.Client;
@@ -11,21 +12,28 @@ namespace PrinterApp.Devices.Status;
 /// their levels and only say them there. Only reads.
 /// </summary>
 /// <param name="ipp">Null when the device has no such service.</param>
-public sealed class PrinterStatusReader(Uri? ipp, IPAddress? address, IppClientOptions? options = null, SnmpOptions? snmp = null, TimeProvider? clock = null)
+/// <param name="hp">Asked only when the printer stopped without a clear reason. Null for the other brands.</param>
+public sealed class PrinterStatusReader(
+    Uri? ipp, IPAddress? address, IppClientOptions? options = null, SnmpOptions? snmp = null, TimeProvider? clock = null, HpAlertsReader? hp = null)
 {
     /// <param name="host">A name or an address; an IPv6 address is in brackets.</param>
     public static PrinterStatusReader For(string host, DiscoveredDevice device, ProbeOptions? options = null, SnmpOptions? snmp = null) => new(
         ServiceAddresses.Ipp(host, device.Services),
         IPAddress.TryParse(host.Trim('[', ']'), out var address) ? address : device.Addresses.Count > 0 ? device.Addresses[0] : null,
         ServiceAddresses.IppOptions(options ?? new()),
-        snmp);
+        snmp,
+        hp: HpPageReader.IsHp(device.Model) ? new(host, device.Model, device.Services, options) : null);
 
     /// <inheritdoc cref="For(string, DiscoveredDevice, ProbeOptions?, SnmpOptions?)"/>
-    public static PrinterStatusReader For(string host, IReadOnlyList<DiscoveredService> services) => new(
-        ServiceAddresses.Ipp(host, services), IPAddress.TryParse(host.Trim('[', ']'), out var address) ? address : null, ServiceAddresses.IppOptions(new()));
+    public static PrinterStatusReader For(string host, IReadOnlyList<DiscoveredService> services, string? model) => new(
+        ServiceAddresses.Ipp(host, services), IPAddress.TryParse(host.Trim('[', ']'), out var address) ? address : null, ServiceAddresses.IppOptions(new()),
+        hp: HpPageReader.IsHp(model) ? new(host, model, services) : null);
 
     /// <summary>For everything: a printer that answers badly must not hold the screen.</summary>
     private static readonly TimeSpan TotalTimeout = TimeSpan.FromSeconds(12);
+
+    /// <summary>A page that only makes the reason clearer is not worth a long wait.</summary>
+    private static readonly TimeSpan HpTimeout = TimeSpan.FromSeconds(3);
 
     private static readonly TimeSpan SilenceIsKept = TimeSpan.FromMinutes(5);
 
@@ -36,10 +44,16 @@ public sealed class PrinterStatusReader(Uri? ipp, IPAddress? address, IppClientO
     {
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         limit.CancelAfter(TotalTimeout);
-        var status = await ReadIppAsync(limit.Token, cancellationToken);
+        var status = await ReadStandardAsync(limit.Token, cancellationToken);
+        return hp is not null && HpStop.IsUnclear(status) ? HpStop.Explain(status, await ReadHpAsync(hp, limit.Token, cancellationToken)) : status;
+    }
+
+    private async Task<PrinterStatus> ReadStandardAsync(CancellationToken limit, CancellationToken caller)
+    {
+        var status = await ReadIppAsync(limit, caller);
         if (status is { State: not PrinterState.Unknown } && status.Supplies.Any(s => s.Percent is not null)) return status;
 
-        var other = await ReadSnmpAsync(status, limit.Token, cancellationToken);
+        var other = await ReadSnmpAsync(status, limit, caller);
         if (other is { State: not PrinterState.Unknown }) return status?.CompletedBy(other) ?? other;
         return status ?? other ?? PrinterStatus.Empty(PrinterState.Unreachable, _clock.GetUtcNow());
     }
@@ -91,6 +105,20 @@ public sealed class PrinterStatusReader(Uri? ipp, IPAddress? address, IppClientO
         finally
         {
             reader?.Dispose();
+        }
+    }
+
+    private static async Task<IReadOnlyList<string>> ReadHpAsync(HpAlertsReader hp, CancellationToken limit, CancellationToken caller)
+    {
+        using var soon = CancellationTokenSource.CreateLinkedTokenSource(limit);
+        soon.CancelAfter(HpTimeout);
+        try
+        {
+            return await hp.ReadStateAsync(soon.Token);
+        }
+        catch (OperationCanceledException) when (!caller.IsCancellationRequested)
+        {
+            return [];
         }
     }
 

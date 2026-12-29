@@ -177,6 +177,8 @@
   "cause.supplyLow.do": "You can keep printing.",
   "cause.supplyMissing": "A cartridge is missing or not recognized:",
   "cause.supplyMissing.do": "Take it out, then put it back firmly.",
+  "cause.supplyToConfirm": "The printer is waiting for your OK. Cartridge almost empty:",
+  "cause.supplyToConfirm.do": "Confirm on the printer’s screen: it prints nothing until then.",
   "cause.wasteFull": "The container for used ink or toner is full.",
   "cause.wasteFull.do": "It must be replaced.",
   "cause.wasteAlmostFull": "The container for used ink or toner is almost full.",

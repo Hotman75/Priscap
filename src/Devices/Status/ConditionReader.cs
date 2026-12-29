@@ -54,7 +54,7 @@ internal static class ConditionReader
     {
         ConditionKind.PaperEmpty => LocatePaper(condition, trays),
         ConditionKind.SupplyEmpty => condition with { Subjects = Places(supplies, s => s is { Kind: not SupplyKind.Waste, State: SupplyState.Empty }) },
-        ConditionKind.SupplyLow => condition with { Subjects = Places(supplies, s => s is { Kind: not SupplyKind.Waste, State: SupplyState.Low or SupplyState.Empty }) },
+        ConditionKind.SupplyLow or ConditionKind.SupplyToConfirm => condition with { Subjects = Places(supplies, s => s is { Kind: not SupplyKind.Waste, State: SupplyState.Low or SupplyState.Empty }) },
         ConditionKind.WasteFull or ConditionKind.WasteAlmostFull => condition with { Subjects = Places(supplies, s => s.Kind == SupplyKind.Waste) },
         _ => condition,
     };

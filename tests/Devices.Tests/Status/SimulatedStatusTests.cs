@@ -1,5 +1,8 @@
+using System.Diagnostics;
 using System.Net;
+using System.Net.Sockets;
 using PrinterApp.Devices.Status;
+using PrinterApp.Discovery;
 using PrinterApp.Discovery.Probing;
 using PrinterApp.PrinterSim.Scenarios;
 using PrinterApp.PrinterSim.Tests;
@@ -84,6 +87,41 @@ public sealed class SimulatedStatusTests : SimulatorTest
         Assert.DoesNotContain(status.Conditions, c => c is { Kind: ConditionKind.PaperEmpty, Severity: not ConditionSeverity.Information });
     }
 
+    /// <summary>The same recordings, with the page where it tells more than IPP.</summary>
+    [Fact]
+    public async Task A_real_printer_that_waits_for_an_answer_about_its_ink_says_so_on_its_own_page()
+    {
+        var status = await ReadAsync("hp", Scenario.InkLow, "HP Officejet 5740 series");
+
+        Assert.Equal(PrinterState.Stopped, status.State);
+        Assert.Equal((ConditionKind.SupplyToConfirm, ConditionSeverity.Blocking, true), First(status));
+        Assert.Equal([0], status.Conditions[0].Subjects);
+        Assert.DoesNotContain(status.Conditions, c => c.Kind is ConditionKind.Other or ConditionKind.SupplyLow);
+    }
+
+    /// <summary>Its page takes the call and never answers.</summary>
+    [Fact]
+    public async Task A_page_that_stays_silent_changes_nothing_and_is_not_waited_for()
+    {
+        using var mute = new TcpListener(IPAddress.Loopback, 0);
+        mute.Start();
+        var watch = Stopwatch.StartNew();
+
+        var status = await ReadAsync("hp", Scenario.InkLow, "HP Officejet 5740 series", ((IPEndPoint)mute.LocalEndpoint).Port);
+
+        Assert.InRange(watch.Elapsed, TimeSpan.Zero, TimeSpan.FromSeconds(9));
+        Assert.Equal((ConditionKind.Other, ConditionSeverity.Blocking, false), First(status));
+        Assert.Contains(status.Conditions, c => c.Kind == ConditionKind.SupplyLow);
+    }
+
+    [Fact]
+    public async Task A_clear_reason_is_kept_as_it_is()
+    {
+        var status = await ReadAsync("hp", Scenario.Jam, "HP Officejet 5740 series");
+
+        Assert.Equal((ConditionKind.PaperJam, ConditionSeverity.Blocking, true), First(status));
+    }
+
     [Theory]
     [InlineData("printer")]
     [InlineData("hp")]
@@ -103,7 +141,7 @@ public sealed class SimulatedStatusTests : SimulatorTest
     private static (ConditionKind Kind, ConditionSeverity Severity, bool IsCertain) First(PrinterStatus status) =>
         (status.Conditions[0].Kind, status.Conditions[0].Severity, status.Conditions[0].IsCertain);
 
-    private async Task<PrinterStatus> ReadAsync(string name, Scenario scenario)
+    private async Task<PrinterStatus> ReadAsync(string name, Scenario scenario, string? hpModel = null, int? hpPort = null)
     {
         var device = Simulator.Devices.Single(d => d.Name == name);
         await device.ChangeAsync(scenario);
@@ -111,6 +149,7 @@ public sealed class SimulatedStatusTests : SimulatorTest
         using var silent = new SnmpResponder { Lost = int.MaxValue };
         var address = new UriBuilder(device.Address) { Scheme = "ipp", Path = "ipp/print" }.Uri;
         var options = ServiceAddresses.IppOptions(new ProbeOptions { ConnectTimeout = TimeSpan.FromSeconds(2) });
-        return await new PrinterStatusReader(address, IPAddress.Loopback, options, silent.Options).ReadAsync(Cancel);
+        return await new PrinterStatusReader(address, IPAddress.Loopback, options, silent.Options,
+            hp: hpModel is null ? null : new(device.Address.Host, hpModel, [new(ServiceType.Escl, hpPort ?? device.Address.Port, null, DiscoveredService.NoText)])).ReadAsync(Cancel);
     }
 }

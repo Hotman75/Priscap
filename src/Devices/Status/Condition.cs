@@ -26,6 +26,10 @@ public enum ConditionKind
     SupplyEmpty,
     SupplyLow,
     SupplyMissing,
+
+    /// <summary>A cartridge is almost empty, and it prints nothing until somebody confirms on its screen.</summary>
+    SupplyToConfirm,
+
     WasteFull,
     WasteAlmostFull,
     WasteMissing,

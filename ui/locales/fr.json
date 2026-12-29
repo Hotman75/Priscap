@@ -177,6 +177,8 @@
   "cause.supplyLow.do": "Vous pouvez continuer à imprimer.",
   "cause.supplyMissing": "Cartouche absente ou non reconnue :",
   "cause.supplyMissing.do": "Retirez-la, puis remettez-la bien en place.",
+  "cause.supplyToConfirm": "L’imprimante attend votre accord. Cartouche presque vide :",
+  "cause.supplyToConfirm.do": "Validez sur l’écran de l’imprimante : d’ici là, elle n’imprime rien.",
   "cause.wasteFull": "Le réservoir d’encre ou de toner usagé est plein.",
   "cause.wasteFull.do": "Il faut le remplacer.",
   "cause.wasteAlmostFull": "Le réservoir d’encre ou de toner usagé est presque plein.",

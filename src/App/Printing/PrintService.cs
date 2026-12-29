@@ -139,7 +139,7 @@ public sealed class PrintService : IDisposable
     /// <returns>Null when nothing stands in the way.</returns>
     private static async Task<PrintAnswer?> WarningsAsync(PrintTask task, RegisteredPrinter printer, CancellationToken cancellationToken)
     {
-        var status = await PrinterStatusReader.For(printer.Hosts.First(), printer.Services).ReadAsync(cancellationToken);
+        var status = await PrinterStatusReader.For(printer.Hosts.First(), printer.Services, printer.Identity.Model).ReadAsync(cancellationToken);
         var readiness = PrintReadiness.Of(status, task.Recipe.Settings.Paper);
         if (!readiness.IsReachable) throw new BridgeException(BridgeErrorCodes.NoAnswer);
         try
