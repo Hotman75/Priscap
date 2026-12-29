@@ -22,7 +22,7 @@ internal sealed class InkLevelObserver(
         if (await readSupplies(printer.Id, cancellationToken) is not { } supplies || CartridgeLevel.Of(supplies) is not { Count: > 0 } levels) return;
         // A page that came out meanwhile, sent by any computer, would make its ink look like that of a cleaning.
         if (await readPages(printer, cancellationToken) != pages || !isAtRest() || !isKnown()) return;
-        ledger.Note(printer.Id, new(at, clock.GetUtcNow(), pages.Number, pages.Counter, levels));
+        ledger.Note(printer.Id, new(at, clock.GetUtcNow(), pages.Number, pages.Counter, levels) { Cartridges = supplies.Count(CartridgeLevel.IsCartridge) });
         // Removed meanwhile: nothing of it is kept.
         if (!isKnown()) ledger.Forget(printer.Id);
     }

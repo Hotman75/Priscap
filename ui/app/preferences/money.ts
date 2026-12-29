@@ -1,6 +1,6 @@
 const unknownCurrency = 'XXX';
 
-function currencyFormat(locale: string, currency: string, digits?: number) {
+export function currencyFormat(locale: string, currency: string, digits?: number) {
   const range = digits === undefined ? {} : { minimumFractionDigits: digits, maximumFractionDigits: digits };
   // Without a known currency, an amount is written alone rather than with an odd sign.
   return currency === unknownCurrency
@@ -31,11 +31,18 @@ function namesAnother(text: string, currency: string) {
   return codes.some((code) => code !== currency && known.includes(code)) || (signs.length > 0 && /\p{Sc}/u.test(signOf(currency)) && signs.some((sign) => !signOf(currency).includes(sign)));
 }
 
-/**
- * Reads a price typed by a person, with or without its currency, in the habits of any language.
- * Returns undefined when it cannot be understood.
- */
+/** Reads a price typed by a person. Returns undefined when it cannot be understood, or for nothing at all. */
 export function parsePrice(text: string, currency: string): number | undefined {
+  const amount = parseAmount(text, currency);
+  return amount === 0 ? undefined : amount;
+}
+
+/**
+ * Reads an amount that may be zero, with or without its currency, in the habits of any language.
+ * Returns undefined when it cannot be understood.
+ * @param isUnitCost What one page costs: never thousands where money has decimals, so "0.005" and "1.234" have three decimals.
+ */
+export function parseAmount(text: string, currency: string, isUnitCost = false): number | undefined {
   if (namesAnother(text, currency)) return undefined;
   const typed = text
     .trim()
@@ -51,7 +58,7 @@ export function parsePrice(text: string, currency: string): number | undefined {
   const last = parts.at(-1)!;
   const isRepeated = separators.length > 1 && separators.at(-1) === separators.at(-2);
   // "1,000" is a thousand, except in the few currencies that have three decimals.
-  const hasDecimals = separators.length > 0 && !isRepeated && (last.length < 3 || (last.length === 3 && usualDigits(currency) === 3));
+  const hasDecimals = separators.length > 0 && !isRepeated && (last.length < 3 || (last.length === 3 && usualDigits(currency) === 3) || (isUnitCost && usualDigits(currency) > 0));
   const groups = hasDecimals ? parts.slice(0, -1) : parts;
   const groupSeparators = hasDecimals ? separators.slice(0, -1) : separators;
   // "0.500" is no number of thousands: what was meant is not certain.
@@ -59,5 +66,5 @@ export function parsePrice(text: string, currency: string): number | undefined {
   if (groups.slice(1).some((group) => group.length !== 3) || new Set(groupSeparators).size > 1) return undefined;
 
   const amount = Number(groups.join('') + (hasDecimals ? `.${last}` : ''));
-  return amount > 0 && amount <= 100_000_000 ? amount : undefined;
+  return amount <= 100_000_000 ? amount : undefined;
 }

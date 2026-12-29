@@ -1,5 +1,7 @@
 import { BridgeError } from './client';
 import type { FoundPrinter, InkEstimate, InkWatch, HealthCause, PrinterCard, PrinterHealth } from './contract.generated';
+import { fakeCartridgeLog } from './fakeCartridgeLog';
+import { fakeCostComparison } from './fakeCostComparison';
 import { fakeInkOfPrints } from './fakeInkOfPrints';
 import { fakeSentActions } from './fakeSentActions';
 import { fakePageCosts } from './fakePageCosts';
@@ -121,6 +123,8 @@ const estimates: Readonly<Record<string, InkEstimate>> = {
 export function fakePrinters(scenario: string | null, send: Send): PrinterHandlers {
   let watch: InkWatch = watches[scenario ?? ''] ?? { days: 9, daysLeft: 21, pages: 4, causes: [], tip: null, reminderDays: null };
   const costs = fakePageCosts(scenario);
+  const log = fakeCartridgeLog(scenario);
+  const comparison = fakeCostComparison(scenario);
   const sent = fakeSentActions(scenario);
   let printers = (scenarios[scenario ?? 'ready'] ?? scenarios.ready!)();
   let selectedId = printers[0]?.id ?? null;
@@ -191,6 +195,10 @@ export function fakePrinters(scenario: string | null, send: Send): PrinterHandle
     },
     'printers.pageCosts': costs.read,
     'printers.setCartridgePrice': ({ cartridge, amount }) => costs.setPrice(cartridge, amount),
+    'printers.cartridgeLog': log.read,
+    'printers.setStayPrice': ({ cartridge, since, amount }) => log.setPrice(cartridge, since, amount),
+    'printers.costComparison': comparison.read,
+    'printers.setCostOffers': ({ offers }) => comparison.setOffers(offers),
     'printers.addFound': ({ id }) => add(network.find((printer) => printer.id === id)!),
     'printers.addAt': ({ address }) => {
       if (!/^[\d.]+$/.test(address)) throw new BridgeError('error.addressInvalid');

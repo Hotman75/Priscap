@@ -277,6 +277,19 @@ public sealed class PrintersServiceTests : SimulatorTest
     }
 
     [Fact]
+    public async Task A_price_that_was_given_is_told_to_every_screen()
+    {
+        var service = Open();
+        var id = await service.AddAtAsync(AddressOf("hp"), Cancel);
+        await UntilAsync(service, c => c.Health.Supplies.Count > 0);
+        var cartridge = service.ReadPageCosts(id).Cartridges[0].Cartridge;
+        List<Guid> told = [];
+        service.PageCostsChanged += told.Add;
+        Assert.Equal(20, service.SetCartridgePrice(id, cartridge, 20).Cartridges[0].Price?.Amount);
+        Assert.Contains(Guid.Parse(id), told);
+    }
+
+    [Fact]
     public async Task A_long_pause_is_told_and_the_ink_is_remembered_when_the_printer_is_off()
     {
         var clock = new SetClock();

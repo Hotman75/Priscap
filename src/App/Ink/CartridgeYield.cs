@@ -44,7 +44,7 @@ internal static class CartridgeYield
     }
 
     /// <summary>Pages printed between two readings, while the app was closed, after which the cartridge may be another one.</summary>
-    private static int Unseen(PrinterSupplyKind kind) => kind == PrinterSupplyKind.Toner ? 500 : 100;
+    internal static int Unseen(PrinterSupplyKind kind) => kind == PrinterSupplyKind.Toner ? 500 : 100;
 
     /// <summary>To two digits: the levels are not more precise.</summary>
     private static int Rounded(double pages)

@@ -10,7 +10,10 @@ namespace PrinterApp.App.Ink;
 /// <param name="Until">When they were last seen so.</param>
 internal sealed record LevelReading(DateTimeOffset Since, DateTimeOffset Until, long Pages, PageCounter Counter, IReadOnlyList<CartridgeLevel> Levels)
 {
-    public bool IsSameAs(LevelReading other) => HasSamePagesAs(other) && Levels.SequenceEqual(other.Levels);
+    /// <summary>How many cartridges the printer had, with those that did not tell their level. Zero when it was not written.</summary>
+    public int Cartridges { get; init; }
+
+    public bool IsSameAs(LevelReading other) => HasSamePagesAs(other) && Cartridges == other.Cartridges && Levels.SequenceEqual(other.Levels);
 
     public bool HasSamePagesAs(LevelReading other) => Pages == other.Pages && Counter == other.Counter;
 
@@ -30,10 +33,16 @@ internal sealed record CartridgeLevel(string Colors, int Place, int Percent, Pri
 
     /// <summary>The same, each with the name that the printer gives.</summary>
     public static IEnumerable<(CartridgeLevel Level, string Name)> NamedOf(IEnumerable<PrinterSupply> supplies) =>
-        supplies.Where(s => s is { Kind: PrinterSupplyKind.Ink or PrinterSupplyKind.Toner, Colors.Count: > 0 })
+        AllOf(supplies).Where(c => c.IsMeasured).Select(c => (c.Level, c.Name));
+
+    /// <summary>The same with those whose level is not told, as if they were empty.</summary>
+    public static IEnumerable<(CartridgeLevel Level, string Name, bool IsMeasured)> AllOf(IEnumerable<PrinterSupply> supplies) =>
+        supplies.Where(s => IsCartridge(s) && s.Colors.Count > 0)
             .GroupBy(s => (s.Kind, Colors: string.Concat(s.Colors)), (same, all) => all.Select((s, place) => (Supply: s, same.Colors, Place: place)))
-            .SelectMany(all => all).Where(s => s.Supply.Percent is not null)
-            .Select(s => (new CartridgeLevel(s.Colors, s.Place, s.Supply.Percent!.Value, s.Supply.Kind), s.Supply.Name));
+            .SelectMany(all => all)
+            .Select(s => (new CartridgeLevel(s.Colors, s.Place, s.Supply.Percent ?? 0, s.Supply.Kind), s.Supply.Name, s.Supply.Percent is not null));
+
+    public static bool IsCartridge(PrinterSupply supply) => supply.Kind is PrinterSupplyKind.Ink or PrinterSupplyKind.Toner;
 
     /// <summary>The cartridge itself, whatever is left in it.</summary>
     [JsonIgnore]

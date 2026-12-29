@@ -23,6 +23,13 @@ export interface CartridgeCost {
   readonly price: CartridgePrice | null;
 }
 
+export interface CartridgeLog {
+  readonly currency: string;
+  readonly countsPages: boolean;
+  readonly since: number | null;
+  readonly cartridges: readonly (LoggedCartridge)[];
+}
+
 export interface CartridgePrice {
   readonly amount: number;
   readonly currency: string;
@@ -32,6 +39,18 @@ export interface CartridgePricing {
   readonly id: string;
   readonly cartridge: string;
   readonly amount: number | null;
+}
+
+export interface CartridgeStay {
+  readonly since: number;
+  readonly until: number | null;
+  readonly isFirst: boolean;
+  readonly pages: number | null;
+  readonly isAtLeast: boolean;
+  readonly isUnsure: boolean;
+  readonly price: CartridgePrice | null;
+  readonly isPriceCarried: boolean;
+  readonly pageCost: number | null;
 }
 
 export interface CartridgeUse {
@@ -44,6 +63,25 @@ export type ColorChoice = 'color' | 'blackAndWhite' | 'blackInkOnly' | 'colorInk
 export interface ColorOffer {
   readonly color: ColorChoice;
   readonly proof: ProofLevel;
+}
+
+export interface CostComparison {
+  readonly currency: string;
+  readonly state: CostComparisonState;
+  readonly since: number | null;
+  readonly spending: MonthlySpending | null;
+  readonly offers: CostOffers;
+  readonly plan: PlanVerdict | null;
+  readonly tank: TankVerdict | null;
+}
+
+export type CostComparisonState = 'ready' | 'unmeasured' | 'early' | 'unpriced' | 'levelsTooHigh';
+
+export interface CostOffers {
+  readonly planPrice: number | null;
+  readonly planPages: number | null;
+  readonly tankPrice: number | null;
+  readonly tankPageCost: number | null;
 }
 
 export interface CropFrame {
@@ -172,10 +210,30 @@ export type JobCauseKind = 'other' | 'waitsAtPrinter' | 'held' | 'printerStopped
 
 export type LanguageChoice = 'system' | 'english' | 'french';
 
+export interface LoggedCartridge {
+  readonly cartridge: string;
+  readonly name: string;
+  readonly kind: PrinterSupplyKind;
+  readonly colors: readonly (string)[];
+  readonly stays: readonly (CartridgeStay)[];
+}
+
 export interface MeasuredPrint {
   readonly at: number;
   readonly pages: number;
   readonly cartridges: readonly (PrintedShare)[];
+}
+
+export interface MonthlySpending {
+  readonly perMonth: number;
+  readonly pagesPerMonth: number;
+  readonly perPage: number;
+  readonly shares: readonly (SpendingShare)[];
+}
+
+export interface OffersToCompare {
+  readonly id: string;
+  readonly offers: CostOffers;
 }
 
 export interface OpenedDocument {
@@ -237,6 +295,11 @@ export type PaperTrayState = 'unknown' | 'available' | 'empty' | 'unavailable';
 export interface PauseReminder {
   readonly id: string;
   readonly days: number | null;
+}
+
+export interface PlanVerdict {
+  readonly missingPages: number;
+  readonly savedPerMonth: number;
 }
 
 export interface PreviewSheet {
@@ -510,6 +573,21 @@ export type SentResult = 'unknown' | 'accepted' | 'acceptedWithOtherChanges' | '
 
 export type SidesChoice = 'oneSided' | 'twoSidedLongEdge' | 'twoSidedShortEdge';
 
+export interface SpendingShare {
+  readonly cartridge: string;
+  readonly name: string;
+  readonly kind: PrinterSupplyKind;
+  readonly colors: readonly (string)[];
+  readonly perPage: number;
+}
+
+export interface StayPricing {
+  readonly id: string;
+  readonly cartridge: string;
+  readonly since: number;
+  readonly amount: number | null;
+}
+
 export interface SupplyReferences {
   readonly toBuy: readonly (SupplyToBuy)[];
   readonly hasAnswered: boolean;
@@ -518,6 +596,11 @@ export interface SupplyReferences {
 export interface SupplyToBuy {
   readonly supply: PrinterSupply;
   readonly reference: string | null;
+}
+
+export interface TankVerdict {
+  readonly isInkCheaper: boolean;
+  readonly months: number | null;
 }
 
 export type ThemeChoice = 'system' | 'light' | 'dark';
@@ -613,6 +696,10 @@ export interface Commands {
   'printers.supplyReferences': { request: PrinterReference; response: SupplyReferences };
   'printers.pageCosts': { request: PrinterReference; response: PageCosts };
   'printers.setCartridgePrice': { request: CartridgePricing; response: PageCosts };
+  'printers.cartridgeLog': { request: PrinterReference; response: CartridgeLog };
+  'printers.setStayPrice': { request: StayPricing; response: CartridgeLog };
+  'printers.costComparison': { request: PrinterReference; response: CostComparison };
+  'printers.setCostOffers': { request: OffersToCompare; response: CostComparison };
   'search.start': { request: SearchRequest; response: Record<string, never> };
   'search.stop': { request: Record<string, never>; response: Record<string, never> };
   'search.read': { request: Record<string, never>; response: SearchProgress };

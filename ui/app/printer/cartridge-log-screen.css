@@ -1,0 +1,50 @@
+.cartridge-stay {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-5);
+  padding: 14px var(--space-2);
+}
+
+.cartridge-stay p {
+  margin: 0;
+}
+
+.cartridge-stay > p {
+  flex: 1 1 14em;
+  min-width: 0;
+}
+
+.cartridge-stay small {
+  display: block;
+  color: var(--text-muted);
+  font-size: var(--size-note);
+}
+
+.cartridge-stay-use {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.cartridge-stay-price {
+  min-height: 24px;
+  padding: 0;
+  color: var(--accent);
+  font-size: var(--size-note);
+  text-decoration: underline;
+}
+
+.cartridge-stay-price:hover {
+  text-decoration-thickness: 2px;
+}
+
+.cartridge-stay-form {
+  flex-basis: 100%;
+}
+
+.cartridge-stay-form input {
+  max-width: 14em;
+  /* What is wrong with the price is written below it: both come into view. */
+  scroll-margin-block-end: 5em;
+}

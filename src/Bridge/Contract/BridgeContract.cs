@@ -34,6 +34,12 @@ public static class BridgeContract
     /// <summary>What a page costs, from the levels seen until now: the printer is not asked.</summary>
     public static readonly Command<PrinterReference, PageCosts> ReadPageCosts = new("printers.pageCosts");
     public static readonly Command<CartridgePricing, PageCosts> SetCartridgePrice = new("printers.setCartridgePrice");
+    /// <summary>The cartridges that followed one another, from the levels seen until now: the printer is not asked.</summary>
+    public static readonly Command<PrinterReference, CartridgeLog> ReadCartridgeLog = new("printers.cartridgeLog");
+    public static readonly Command<StayPricing, CartridgeLog> SetStayPrice = new("printers.setStayPrice");
+    /// <summary>What the cartridges cost each month next to what else is sold: nothing is asked to anyone.</summary>
+    public static readonly Command<PrinterReference, CostComparison> ReadCostComparison = new("printers.costComparison");
+    public static readonly Command<OffersToCompare, CostComparison> SetCostOffers = new("printers.setCostOffers");
     public static readonly Command<PrinterReference, PrinterReference> AddFoundPrinter = new("printers.addFound");
     public static readonly Command<TypedAddress, PrinterReference> AddPrinterAt = new("printers.addAt");
     public static readonly Command<SearchRequest, Nothing> StartSearch = new("search.start");
@@ -119,6 +125,7 @@ public static class BridgeContract
         AppInfo, ReportFailure, ReadSettings, SaveSettings,
         ReadPrinters, SelectPrinter, RefreshPrinter, ExaminePrinter, IdentifyPrinter, ContinuePrinter, RenamePrinter, RemovePrinter, AddFoundPrinter, AddPrinterAt,
         ReadSent, ReadInkUse, ReadInkOfPrints, MarkPauseRead, RemindOfPauses, ReadSupplyReferences, ReadPageCosts, SetCartridgePrice,
+        ReadCartridgeLog, SetStayPrice, ReadCostComparison, SetCostOffers,
         StartSearch, StopSearch, ReadSearch,
         ChooseDocument, OpenDropped, UnlockDocument, JoinDocuments, CloseDocument,
         ReadPrintOffer, PreviewPrint, ReadInkGain, StartPrint, CancelPrint, ReadPrint, DismissPrint,

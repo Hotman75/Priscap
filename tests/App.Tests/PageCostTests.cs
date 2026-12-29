@@ -126,7 +126,7 @@ public sealed class PageCostTests : IDisposable
         File.WriteAllText(Path.Combine(_folder.Root, "level-ledger.json"), $$"""
             { "version": 1, "data": { "{{_printer}}": [{ "since": "2026-06-01T00:00:00+00:00", "until": "2026-06-01T00:00:00+00:00", "pages": 3, "counter": "standard", "levels": [{ "colors": "#000000", "place": 0, "percent": 70 }] }] } }
             """);
-        Assert.Equal(new("#000000", 0, 70, PrinterSupplyKind.Ink), Assert.Single(Ledger().LastOf(_printer)));
+        Assert.Equal(new("#000000", 0, 70, PrinterSupplyKind.Ink), Assert.Single(Ledger().CartridgesOf(_printer)));
     }
 
     [Fact]
@@ -160,7 +160,7 @@ public sealed class PageCostTests : IDisposable
         for (var i = 1; i < 9; i++) ledger.Note(_printer, At(i * 7, 1, 90) with { Levels = [new("#000000", 0, 90 - (i * 9), PrinterSupplyKind.Toner)] });
         Assert.Empty(ledger.EstimateOf(_printer).Cartridges);
         // The kind is kept across restarts.
-        Assert.Equal(PrinterSupplyKind.Toner, Assert.Single(Ledger().LastOf(_printer)).Kind);
+        Assert.Equal(PrinterSupplyKind.Toner, Assert.Single(Ledger().CartridgesOf(_printer)).Kind);
     }
 
     [Fact]

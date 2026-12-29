@@ -2,6 +2,8 @@ import type { Section } from '../navigation/sections';
 import { usePrinters } from '../printers/printers';
 import { PlaceholderScreen } from '../screens/PlaceholderScreen';
 import { AddScreen } from './AddScreen';
+import { CartridgeLogScreen } from './CartridgeLogScreen';
+import { CompareCostsScreen } from './CompareCostsScreen';
 import { HomeScreen } from './HomeScreen';
 import { InkPrintsScreen } from './InkPrintsScreen';
 import { MaintenanceScreen } from './MaintenanceScreen';
@@ -27,9 +29,13 @@ export function PrinterSection({ page, onOpen, onNavigate }: Props) {
     case 'settings':
       return <SettingsScreen key={selected.id} printer={selected} onBack={goHome} />;
     case 'maintenance':
-      return <MaintenanceScreen key={selected.id} printer={selected} onBack={goHome} onOpenPrints={() => onOpen('ink-prints')} />;
+      return <MaintenanceScreen key={selected.id} printer={selected} onBack={goHome} onOpen={onOpen} />;
     case 'ink-prints':
       return <InkPrintsScreen key={selected.id} printerId={selected.id} onBack={() => onOpen('maintenance')} />;
+    case 'cartridge-log':
+      return <CartridgeLogScreen key={selected.id} printer={selected} onBack={() => onOpen('maintenance')} />;
+    case 'compare-costs':
+      return <CompareCostsScreen key={selected.id} printer={selected} onBack={() => onOpen('maintenance')} />;
     case 'sent':
       return <SentScreen key={selected.id} printer={selected} onBack={goHome} />;
     case 'message':

@@ -61,5 +61,5 @@ export function trayName(id: string, t: Translate): string {
 
 export const settingNames = (kinds: readonly PrintSettingKind[], t: Translate) => kinds.map((kind) => t(`print.setting.${kind}`)).join(', ');
 
-export const counted = (what: 'ink.cost.pages' | 'ink.prints.unmeasured' | 'ink.watching.left' | 'print.pageCount' | 'print.sideCount' | 'print.sheetCount' | 'scan.kept' | 'scan.keep' | 'pages.tidied' | 'scan.discard.text' | 'unfinished.text' | 'copy.discard.text', count: number, t: Translate, written = String(count)) =>
+export const counted = (what: 'cartridges.atLeast' | 'costs.plan.missing' | 'costs.plan.tooSmall' | 'ink.cost.pages' | 'ink.prints.unmeasured' | 'ink.watching.left' | 'print.pageCount' | 'print.sideCount' | 'print.sheetCount' | 'scan.kept' | 'scan.keep' | 'pages.tidied' | 'scan.discard.text' | 'unfinished.text' | 'copy.discard.text', count: number, t: Translate, written = String(count)) =>
   t(`${what}.${count === 1 ? 'one' : 'other'}`, { count: written });

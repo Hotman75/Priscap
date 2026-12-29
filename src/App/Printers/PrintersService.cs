@@ -35,6 +35,7 @@ public sealed class PrintersService : IDisposable
     private readonly InkLedger _ink;
     private readonly LevelLedger _levels;
     private readonly CartridgePrices _prices;
+    private readonly OfferStore _offers;
     private readonly SentLog _sent;
 
     /// <summary>The printers that were asked for their number of pages, and did not tell it.</summary>
@@ -46,6 +47,10 @@ public sealed class PrintersService : IDisposable
     public PrinterSearch Search { get; }
 
     private PageCosting Costs { get; }
+
+    private CartridgeHistory Cartridges { get; }
+
+    private CostComparing Comparing { get; }
 
     /// <summary>Raised in order, one at a time.</summary>
     public event Action<PrinterList>? Changed;
@@ -71,9 +76,12 @@ public sealed class PrintersService : IDisposable
         _clock = clock ?? TimeProvider.System;
         _ink = new(folder, report);
         _levels = new(folder, report);
-        _prices = new(folder, report);
+        _prices = new(folder, report, _clock);
+        _offers = new(folder, report);
         _sent = new(folder, _clock, id => _registry.Find(id) is not null, report);
         Costs = new(_levels, _prices);
+        Cartridges = new(_levels, _prices, Costs);
+        Comparing = new(_levels, Costs, _offers);
         _levels.Changed += id => PageCostsChanged?.Invoke(id);
         // Printers that could not be read are not printers that were removed.
         if (!_registry.IsUnread)
@@ -83,6 +91,7 @@ public sealed class PrintersService : IDisposable
             _ink.KeepOnly(_registry.Printers.Select(p => p.Id));
             _levels.KeepOnly(_registry.Printers.Select(p => p.Id));
             _prices.KeepOnly(_registry.Printers.Select(p => p.Id));
+            _offers.KeepOnly(_registry.Printers.Select(p => p.Id));
             _sent.KeepOnly([.. _registry.Printers.Select(p => p.Id)]);
         }
         var finder = network.Finder(report);
@@ -200,7 +209,42 @@ public sealed class PrintersService : IDisposable
         var printer = Get(id);
         var supplies = _monitor.HealthOf(printer.Id).Supplies;
         Saving(() => Costs.SetPrice(printer.Id, supplies, cartridge, amount));
+        PageCostsChanged?.Invoke(printer.Id);
         return CostsOf(printer.Id, supplies);
+    }
+
+    /// <summary>The cartridges that followed one another, from what was already read of the printer.</summary>
+    public CartridgeLog ReadCartridgeLog(string id)
+    {
+        var printer = Get(id);
+        return Cartridges.Of(printer.Id, _monitor.HealthOf(printer.Id).Supplies);
+    }
+
+    /// <param name="since">When that cartridge was put in, as the log tells it.</param>
+    /// <param name="amount">Null to forget the price.</param>
+    /// <returns>The log with that price.</returns>
+    public CartridgeLog SetStayPrice(string id, string cartridge, long since, double? amount)
+    {
+        var printer = Get(id);
+        var supplies = _monitor.HealthOf(printer.Id).Supplies;
+        Saving(() => Cartridges.SetPrice(printer.Id, supplies, cartridge, since, amount));
+        PageCostsChanged?.Invoke(printer.Id);
+        return Cartridges.Of(printer.Id, supplies);
+    }
+
+    /// <summary>What the cartridges cost each month, next to the offers that the user typed.</summary>
+    public CostComparison ReadCostComparison(string id)
+    {
+        var printer = Get(id);
+        return Comparing.Of(printer.Id, _monitor.HealthOf(printer.Id).Supplies, _withoutCounter.GetValueOrDefault(printer.Id));
+    }
+
+    /// <returns>The comparison with these offers.</returns>
+    public CostComparison SetCostOffers(string id, CostOffers offers)
+    {
+        var printer = Get(id);
+        Saving(() => Comparing.SetOffers(printer.Id, offers));
+        return ReadCostComparison(id);
     }
 
     private PageCosts CostsOf(Guid id, IReadOnlyList<PrinterSupply> supplies) => Costs.Of(id, supplies, _withoutCounter.GetValueOrDefault(id));
@@ -265,6 +309,7 @@ public sealed class PrintersService : IDisposable
         _ink.Forget(printer.Id);
         _levels.Forget(printer.Id);
         _prices.Forget(printer.Id);
+        _offers.Forget(printer.Id);
         _sent.Forget(printer.Id);
         _withoutCounter.TryRemove(printer.Id, out _);
         _pictures.Forget(printer.Id);

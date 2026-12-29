@@ -35,6 +35,10 @@ public sealed class BridgeDispatcherTests : IDisposable
         Ignore(BridgeContract.ReadSupplyReferences);
         Ignore(BridgeContract.ReadPageCosts);
         Ignore(BridgeContract.SetCartridgePrice);
+        Ignore(BridgeContract.ReadCartridgeLog);
+        Ignore(BridgeContract.SetStayPrice);
+        Ignore(BridgeContract.ReadCostComparison);
+        Ignore(BridgeContract.SetCostOffers);
         Ignore(BridgeContract.AddFoundPrinter);
         Ignore(BridgeContract.AddPrinterAt);
         Ignore(BridgeContract.StartSearch);

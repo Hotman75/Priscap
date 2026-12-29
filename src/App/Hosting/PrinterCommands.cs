@@ -25,6 +25,10 @@ internal static class PrinterCommands
         bridge.Handle(BridgeContract.ReadSupplyReferences, (printer, token) => printers.ReadSupplyReferencesAsync(printer.Id, token));
         bridge.Handle(BridgeContract.ReadPageCosts, (printer, _) => Task.FromResult(printers.ReadPageCosts(printer.Id)));
         bridge.Handle(BridgeContract.SetCartridgePrice, (pricing, _) => Task.FromResult(printers.SetCartridgePrice(pricing.Id, pricing.Cartridge, pricing.Amount)));
+        bridge.Handle(BridgeContract.ReadCartridgeLog, (printer, _) => Task.FromResult(printers.ReadCartridgeLog(printer.Id)));
+        bridge.Handle(BridgeContract.SetStayPrice, (pricing, _) => Task.FromResult(printers.SetStayPrice(pricing.Id, pricing.Cartridge, pricing.Since, pricing.Amount)));
+        bridge.Handle(BridgeContract.ReadCostComparison, (printer, _) => Task.FromResult(printers.ReadCostComparison(printer.Id)));
+        bridge.Handle(BridgeContract.SetCostOffers, (typed, _) => Task.FromResult(printers.SetCostOffers(typed.Id, typed.Offers)));
         bridge.Handle(BridgeContract.AddFoundPrinter, async (found, cancel) => new PrinterReference(await printers.AddFoundAsync(found.Id, cancel)));
         bridge.Handle(BridgeContract.AddPrinterAt, async (typed, cancel) => new PrinterReference(await printers.AddAtAsync(typed.Address, cancel)));
         bridge.Handle(BridgeContract.StartSearch, (request, _) => Done(() => printers.Search.Start(request.IsWide)));

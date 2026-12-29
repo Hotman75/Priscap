@@ -13,7 +13,7 @@ const inkNames: Readonly<Record<string, TextKey>> = {
   '#FFFF00': 'supply.yellow',
 };
 
-const inkKey = ({ colors }: Pick<PrinterSupply, 'colors'>): TextKey | undefined =>
+export const inkKey = ({ colors }: Pick<PrinterSupply, 'colors'>): TextKey | undefined =>
   colors.length > 1 ? 'supply.color' : inkNames[colors[0]?.toUpperCase() ?? ''];
 
 export function supplyName(supply: Pick<PrinterSupply, 'name' | 'kind' | 'colors'>, t: Translate): string {

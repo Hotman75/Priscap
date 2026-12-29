@@ -1,0 +1,48 @@
+.cost-card {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--radius-large);
+  background: var(--panel);
+}
+
+.cost-card p {
+  margin: 0;
+}
+
+.cost-card > h2 {
+  font-size: var(--size-strong);
+}
+
+.cost-now b {
+  font-size: var(--size-headline);
+  line-height: 1.3;
+}
+
+.cost-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--space-4);
+  margin-block: var(--space-1) var(--space-2);
+}
+
+.cost-fields input {
+  min-width: 0;
+  width: 100%;
+}
+
+.cost-fields input[aria-invalid="true"] {
+  border-color: var(--blocked);
+}
+
+.cost-verdict {
+  font-size: var(--size-strong);
+  font-weight: 600;
+}
+
+@media (forced-colors: active) {
+  .cost-card {
+    border: 1px solid CanvasText;
+  }
+}

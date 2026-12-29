@@ -11,7 +11,7 @@ public sealed class LevelLedger
 {
     private const int FormatVersion = 1;
 
-    /// <summary>For each printer; the oldest leave first.</summary>
+    /// <summary>For each printer; beyond, those that teach nothing leave first, then the oldest.</summary>
     internal const int MostReadings = 4000;
 
     /// <summary>Readings that say the same are not written each time.</summary>
@@ -64,6 +64,7 @@ public sealed class LevelLedger
             {
                 known.Add(reading);
             }
+            if (known.Count > _most) LevelCondensing.Condense(known);
             if (known.Count > _most) known.RemoveRange(0, known.Count - _most);
             _saved[printer] = reading.Until;
             Save();
@@ -83,16 +84,40 @@ public sealed class LevelLedger
         lock (_gate) return _readings.TryGetValue(printer, out var readings) && readings.Count > 0 ? readings[^1].Counter : null;
     }
 
-    /// <summary>The cartridges as they were last seen.</summary>
-    internal IReadOnlyList<CartridgeLevel> LastOf(Guid printer)
+    /// <summary>All the cartridges that ever told their level, as last seen; those of the last reading first.</summary>
+    internal IReadOnlyList<CartridgeLevel> CartridgesOf(Guid printer)
     {
-        lock (_gate) return _readings.TryGetValue(printer, out var readings) && readings.Count > 0 ? readings[^1].Levels : [];
+        lock (_gate) return _readings.TryGetValue(printer, out var readings) ? [.. Enumerable.Reverse(readings).SelectMany(r => r.Levels).DistinctBy(l => l.Key)] : [];
+    }
+
+    /// <summary>How many cartridges it had when last read, with those that did not tell their level. Zero when not known.</summary>
+    internal int CountOf(Guid printer)
+    {
+        lock (_gate) return _readings.TryGetValue(printer, out var readings) && readings.Count > 0 ? readings[^1].Cartridges : 0;
     }
 
     /// <summary>How many pages a full cartridge prints, by the key of the cartridge; without those not known yet.</summary>
     internal IReadOnlyDictionary<string, int> YieldsOf(Guid printer)
     {
         lock (_gate) return CartridgeYield.Of(_readings.TryGetValue(printer, out var readings) ? readings : []);
+    }
+
+    /// <summary>The cartridges that followed one another, by the key of the cartridge, the oldest first.</summary>
+    internal IReadOnlyDictionary<string, IReadOnlyList<Stay>> StaysOf(Guid printer)
+    {
+        lock (_gate) return CartridgeStays.Of(_readings.TryGetValue(printer, out var readings) ? readings : []);
+    }
+
+    /// <summary>The pages it prints each month. Null when it was not followed for long enough.</summary>
+    internal double? PaceOf(Guid printer)
+    {
+        lock (_gate) return PrintingPace.Of(_readings.TryGetValue(printer, out var readings) ? readings : []);
+    }
+
+    /// <summary>When its levels were first kept. Null when they never were.</summary>
+    internal DateTimeOffset? SinceOf(Guid printer)
+    {
+        lock (_gate) return _readings.TryGetValue(printer, out var readings) && readings.Count > 0 ? readings[0].Since : null;
     }
 
     internal InkEstimate EstimateOf(Guid printer)

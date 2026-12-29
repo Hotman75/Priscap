@@ -27,10 +27,11 @@ export function Page({ title, intro, back, children }: Props) {
   );
 }
 
-export function PageGroup({ title, children }: { title: string; children: ReactNode }) {
+/** @param titleId For what is described by the title from further down. */
+export function PageGroup({ title, titleId, children }: { title: string; titleId?: string; children: ReactNode }) {
   return (
     <section className="page-group">
-      <h2>{title}</h2>
+      <h2 id={titleId}>{title}</h2>
       {children}
     </section>
   );
