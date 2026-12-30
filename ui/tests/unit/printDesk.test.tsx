@@ -11,15 +11,15 @@ afterEach(() => (cleanup(), vi.useRealTimers()));
 const pass = (time: number) => act(() => vi.advanceTimersByTimeAsync(time));
 
 async function setUp(scenario: string | null = null, startDelay = 0) {
-  let tell: (data: unknown) => void = () => {};
+  const listeners = new Map<string, (data: unknown) => void>();
   const dropped = new Map<string, string>();
-  const handlers = fakePrinting(scenario, dropped, (_, data) => tell(data)) as unknown as Record<string, (request: unknown) => unknown>;
+  const handlers = fakePrinting(scenario, dropped, (event, data) => listeners.get(event)?.(data)) as unknown as Record<string, (request: unknown) => unknown>;
   const call = vi.fn(async (name: string, request: unknown, signal?: AbortSignal) => {
     if (name === 'print.start' && startDelay) await new Promise((done) => setTimeout(done, startDelay));
     if (signal?.aborted) throw new BridgeError('error.canceled');
     return handlers[name]!(request);
   });
-  const bridge = { call, on: (_: string, listener: typeof tell) => ((tell = listener), () => {}), handOver: ([file]: File[]) => (dropped.set(file!.name, file!.name), file!.name) } as unknown as Bridge;
+  const bridge = { call, on: (event: string, listener: (data: unknown) => void) => (listeners.set(event, listener), () => {}), handOver: ([file]: File[]) => (dropped.set(file!.name, file!.name), file!.name) } as unknown as Bridge;
   const { result, rerender } = renderHook((inkSaving: InkSavingChoice) => usePrintDesk(bridge, 'one', inkSaving), { initialProps: 'none' });
   act(() => result.current.file.choose());
   // Opened, then asked about, then previewed: each follows from the one before.

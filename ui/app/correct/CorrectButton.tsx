@@ -11,7 +11,7 @@ interface Props {
 /** The way to the words of the pages, the same from every screen. */
 export function CorrectButton({ disabled, onClick, t }: Props) {
   return (
-    <Button className="print-more correct-way" disabled={disabled} onClick={onClick}>
+    <Button className="correct-way" disabled={disabled} onClick={onClick}>
       <TextCursorInput size={18} aria-hidden />
       {t('correct.title')}
     </Button>

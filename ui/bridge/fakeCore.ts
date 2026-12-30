@@ -2,7 +2,7 @@ import iconUrl from '../../assets/app.svg?url';
 import { BridgeError } from './client';
 import type { AppSettings, Commands, Events } from './contract.generated';
 import { fakePrinters } from './fakePrinters';
-import { fakePrinting } from './fakePrinting';
+import { type FakeDocuments, fakePrinting } from './fakePrinting';
 import { fakeScanning } from './fakeScanning';
 import { fakeTrouble } from './fakeTrouble';
 import { fakeUpdates } from './fakeUpdates';
@@ -23,11 +23,12 @@ export function fakeCore(initial: AppSettings = { theme: 'system', language: 'sy
 
   const address = new URLSearchParams(location.search);
   const dropped = new Map<string, string>();
+  const documents: FakeDocuments = new Map();
 
   const handlers: Handlers = {
     ...fakePrinters(address.get('printers'), send),
-    ...fakePrinting(address.get('print'), dropped, send),
-    ...fakeScanning(address.get('scan'), send),
+    ...fakePrinting(address.get('print'), dropped, send, documents),
+    ...fakeScanning(address.get('scan'), send, documents),
     ...fakeTrouble(address.get('trouble')),
     ...fakeUpdates(address.get('updates'), send),
     'app.info': () => ({ name: 'Printer app', version: '0.0.0', repositoryUrl: 'https://repository.example', iconUrl }),

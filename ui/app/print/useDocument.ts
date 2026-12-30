@@ -33,6 +33,8 @@ export interface OpenDocument {
   drop(files: readonly File[], isAdding: boolean): void;
   /** Takes a document that the core has just made. */
   take(ask: () => Promise<OpenedDocument>): void;
+  /** Puts what the core makes of the open document in its place, unless another one came meanwhile. The settings stay. */
+  replace(id: string, ask: () => Promise<OpenedDocument>): void;
   unlock(password: string): void;
   remove(id: string): void;
   /** Closes everything, or gives up on the locked file. */
@@ -269,6 +271,15 @@ export function useDocument(bridge: Bridge): OpenDocument {
           },
         },
       ]),
+    replace: (id, ask) => {
+      const closing = closings.current;
+      enqueue(async () => {
+        if (latest.current.document?.id !== id) return;
+        const made = await ask();
+        if (closing !== closings.current) return free([made]);
+        show({ ...latest.current, document: made, parts: [made], skipped: [], isFull: false });
+      });
+    },
     unlock: (password) => {
       const arrival = paused.current;
       if (!locked || !arrival || isBusy()) return;

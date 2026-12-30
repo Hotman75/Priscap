@@ -8,6 +8,8 @@ import type { GuideKind } from '../guides/guides';
 import { usePreferences } from '../preferences/preferences';
 import { usePrinters } from '../printers/printers';
 import '../../design-system/components/icon-button.css';
+import { CorrectButton } from '../correct/CorrectButton';
+import { CorrectScreen } from '../correct/CorrectScreen';
 import { MoreSettings } from './MoreSettings';
 import { Notices } from './Notices';
 import { OpeningScreen } from './OpeningScreen';
@@ -32,7 +34,7 @@ export function PrintScreen({ desk, onAddPrinter, onHelp, onGuide }: Props) {
   const { all, selected } = usePrinters();
   const [isMoreOpen, setMoreOpen] = useState(false);
   const panel = useRef<HTMLElement>(null);
-  const { file, settings, preview, warning, starting, run, isPrinted } = desk;
+  const { file, settings, preview, warning, starting, correction, run, isPrinted } = desk;
   const { offer, choices } = settings;
   const { document } = file;
   const isEditing = document !== null && run === null;
@@ -53,6 +55,22 @@ export function PrintScreen({ desk, onAddPrinter, onHelp, onGuide }: Props) {
           {t('device.add')}
         </Button>
       </EmptyState>
+    );
+  }
+
+  const corrected = correction.pages.document;
+  if (isEditing && correction.isOpen && corrected && corrected.pages.length > 0) {
+    return (
+      <CorrectScreen
+        key={corrected.id}
+        desk={correction.pages}
+        document={corrected}
+        title={document.name}
+        back={t('correct.back.print')}
+        action={{ text: t('print.start'), icon: Printer, isDisabled: !choices || !selected, run: () => correction.leave(true) }}
+        onBack={() => correction.leave(false)}
+        t={t}
+      />
     );
   }
 
@@ -109,7 +127,13 @@ export function PrintScreen({ desk, onAddPrinter, onHelp, onGuide }: Props) {
               t={t}
             />
           ) : offer && choices ? (
-            <SettingsPanel desk={desk} offer={offer} choices={choices} isMoreOpen={isMoreOpen} onToggleMore={() => (isMoreOpen ? closeMore() : setMoreOpen(true))} t={t} />
+            <>
+              <SettingsPanel desk={desk} offer={offer} choices={choices} isMoreOpen={isMoreOpen} onToggleMore={() => (isMoreOpen ? closeMore() : setMoreOpen(true))} t={t} />
+              {isEditing && !isTogether && (
+                <CorrectButton disabled={file.opening.isRunning || correction.taking.isRunning || correction.isPrinting || starting.isRunning} onClick={correction.open} t={t} />
+              )}
+              {correction.taking.failure && <Message text={t(correction.taking.failure.code, correction.taking.failure.parameters)} />}
+            </>
           ) : settings.failure ? (
             <Message text={t(settings.failure.code, settings.failure.parameters)}>
               <Button onClick={settings.retry}>{t('print.retry')}</Button>
@@ -123,11 +147,11 @@ export function PrintScreen({ desk, onAddPrinter, onHelp, onGuide }: Props) {
             <Button
               kind="main"
               className="print-start"
-              disabled={!preview.isCurrent || starting.isRunning || file.opening.isRunning}
+              disabled={!preview.isCurrent || starting.isRunning || correction.isPrinting || file.opening.isRunning}
               onClick={() => desk.start(warning !== null)}
             >
               <Printer size={20} aria-hidden />
-              {t(starting.isRunning ? 'print.starting' : warning ? 'print.printAnyway' : 'print.start')}
+              {t(starting.isRunning || correction.isPrinting ? 'print.starting' : warning ? 'print.printAnyway' : 'print.start')}
             </Button>
             {made && (
               <p>
@@ -138,6 +162,12 @@ export function PrintScreen({ desk, onAddPrinter, onHelp, onGuide }: Props) {
         )}
       </aside>
       <section className="print-stage" aria-label={t('print.preview')}>
+        {isEditing && correction.isAsking && (
+          <Message isBanner title={t('correct.signed.title')} text={t('correct.signed.text')}>
+            <Button onClick={correction.giveUp}>{t('correct.signed.cancel')}</Button>
+            <Button onClick={correction.openCopy}>{t('correct.signed.copy')}</Button>
+          </Message>
+        )}
         {isEditing && selected && <Notices desk={desk} printer={selected} t={t} />}
         <div className="print-stage-body">
           {shown && made ? (

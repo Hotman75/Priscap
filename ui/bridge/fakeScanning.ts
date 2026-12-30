@@ -1,6 +1,7 @@
 import { BridgeError } from './client';
 import type { CropFrame, DeskState, EditableWord, FeederContent, PageDesk, PageEdit, ScanProblem, ScanRun, ScanSourceChoice, WorkDocument, WorkPage } from './contract.generated';
 import type { Handlers, Send } from './fakeCore';
+import type { FakeDocuments } from './fakePrinting';
 
 type ScanningHandlers = Pick<Handlers, Extract<keyof Handlers, `scan.${string}` | `pages.${string}` | `saveFolder.${string}` | `unfinished.${string}`>>;
 
@@ -163,6 +164,16 @@ class FakeDesk {
     this.#tell();
   }
 
+  /** Pages that nothing was done to yet. */
+  take(name: string, pages: FakePage[]) {
+    this.#id++;
+    this.#name = name;
+    this.#pages = pages;
+    this.#past = [];
+    this.#future = [];
+    this.#tell();
+  }
+
   close() {
     this.#pages = null;
     this.#past = [];
@@ -182,8 +193,11 @@ class FakeDesk {
  * "photo": a frame is suggested. "unfinished": a scan was left behind. "none": no scanner.
  * "noText": no language can be read. "textAdded": the same, until the user comes back to the window. "otherText": text is read in a language that is not the one of the user.
  */
-export function fakeScanning(scenario: string | null, send: Send): ScanningHandlers {
-  const desks: Record<PageDesk, FakeDesk> = { scan: new FakeDesk('scan', send), copy: new FakeDesk('copy', send) };
+export function fakeScanning(scenario: string | null, send: Send, documents: FakeDocuments = new Map()): ScanningHandlers {
+  const desks: Record<PageDesk, FakeDesk> = { scan: new FakeDesk('scan', send), copy: new FakeDesk('copy', send), print: new FakeDesk('print', send) };
+  /** The open document whose pages are on the desk of prints. */
+  let taken: string | null = null;
+  let made = 0;
   let run: ScanRun | null = null;
   const runs: Partial<Record<PageDesk, ScanRun>> = {};
   const isWorn = scenario === 'worn';
@@ -277,7 +291,21 @@ export function fakeScanning(scenario: string | null, send: Send): ScanningHandl
     'pages.undo': ({ desk }) => desks[desk].travel(true),
     'pages.redo': ({ desk }) => desks[desk].travel(false),
     'pages.close': ({ desk }) => desks[desk].close(),
-    'pages.toPrint': ({ desk }) => ({ id: `${desk}-${desks[desk].pages.length}`, name: desks[desk].state.document!.name, pageCount: desks[desk].pages.length, isIncomplete: false }),
+    'pages.takeDocument': ({ id }) => {
+      const document = documents.get(id);
+      if (!document) throw new BridgeError('error.documentGone');
+      if (id !== taken) desks.print.take(document.name, Array.from({ length: document.lengths.reduce((sum, each) => sum + each, 0) }, nextPage));
+      taken = id;
+      return desks.print.state;
+    },
+    'pages.toPrint': ({ desk }) => {
+      const pageCount = desks[desk].pages.length;
+      const { name } = desks[desk].state.document!;
+      const id = `${desk}-made-${++made}`;
+      documents.set(id, { name, lengths: [pageCount] });
+      if (desk === 'print') taken = id;
+      return { id, name, pageCount, isIncomplete: false, isSigned: false };
+    },
     'pages.measure': ({ desk, quality, maximumBytes }) => {
       const usual = desks[desk].pages.length * { original: 2_400_000, standard: 800_000, small: 250_000 }[quality];
       const least = desks[desk].pages.length * 400_000;

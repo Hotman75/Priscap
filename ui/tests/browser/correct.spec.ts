@@ -118,3 +118,62 @@ test('a corrected scan is saved, a corrected copy is printed', async ({ page }) 
   await expect(page.locator('.correct')).toHaveCount(0);
   await expect(page.locator('.run')).toBeVisible();
 });
+
+/** Up to the settings of an open document. */
+async function openFile(page: Page, scenario = '') {
+  await page.goto(`/?printers=ready${scenario}`);
+  await page.locator('.top-bar-tab', { hasText: /^(Print|Imprimer)$/ }).click();
+  await page.locator('.print-drop .button').click();
+  await expect(page.locator('.print-start')).toBeEnabled();
+}
+
+async function correctPaul(page: Page) {
+  await expect(words(page).first()).toBeVisible();
+  await button(page, 'Paul').click();
+  await field(page).fill('Anna');
+  await field(page).press('Enter');
+  await expect(page.getByText('1 word corrected')).toBeVisible();
+}
+
+test('a document is corrected before it is printed, and its settings stay', async ({ page }) => {
+  await openFile(page);
+  await page.getByRole('button', { name: /^More: / }).first().click();
+  const sheets = await page.locator('.print-panel footer p').textContent();
+  await page.locator('.correct-way').click();
+  await correctPaul(page);
+  await check(page, 'correct-print');
+  await button(page, 'Back to settings').click();
+  await expect(page.locator('.print-start')).toBeEnabled();
+  await expect(page.locator('.print-panel footer p')).toHaveText(sheets!);
+  await page.locator('.correct-way').click();
+  await expect(button(page, 'Anna')).toBeVisible();
+  await expect(page.getByText('1 word corrected')).toBeVisible();
+  await page.locator('.correct > header > .button-main').click();
+  await expect(page.locator('.run')).toBeVisible();
+});
+
+test('a corrected document is printed right from its words', async ({ page }) => {
+  await openFile(page);
+  await page.locator('.correct-way').click();
+  await correctPaul(page);
+  await page.locator('.correct > header > .button-main').click();
+  await expect(page.locator('.run')).toBeVisible();
+});
+
+for (const [locale, copy, cancel] of [['en-US', 'Correct a copy', 'Cancel'], ['fr-FR', 'Corriger une copie', 'Annuler']] as const) {
+  test.describe(locale, () => {
+    test.use({ locale });
+    test('a signed document is only corrected once the user knows what it does', async ({ page }) => {
+      await openFile(page, '&print=signed');
+      const notice = page.locator('.message', { has: button(page, copy) });
+      await page.locator('.correct-way').click();
+      await expect(notice).toBeVisible();
+      await check(page, `correct-signed-${locale}`);
+      await button(page, cancel).click();
+      await expect(notice).toHaveCount(0);
+      await page.locator('.correct-way').click();
+      await button(page, copy).click();
+      await expect(words(page).first()).toBeVisible();
+    });
+  });
+}

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Bridge, InkSavingChoice, PrintAnswer, PrintRequest, PrintRun } from '../../bridge';
 import { type Action, useAction } from '../printers/useAction';
 import { keepsAllInk } from './choices';
+import { type Correction, useCorrection } from './useCorrection';
 import { type Choices, useChoices } from './useChoices';
 import { type OpenDocument, useDocument } from './useDocument';
 import { type InkGain, useInkGain } from './useInkGain';
@@ -20,6 +21,7 @@ export interface PrintDesk {
   /** What the printer said before starting, for the user to decide. */
   warning: PrintAnswer | null;
   starting: Action;
+  correction: Correction;
   run: PrintRun | null;
   /** Whether the open document is the one of the print: another may have been opened since. */
   isPrinted: boolean;
@@ -85,6 +87,8 @@ export function usePrintDesk(bridge: Bridge, printerId: string | null, inkSaving
     });
   };
 
+  const correction = useCorrection(bridge, file, printerId, preview, () => void start(false));
+
   return {
     file,
     settings,
@@ -94,6 +98,7 @@ export function usePrintDesk(bridge: Bridge, printerId: string | null, inkSaving
     inkGain,
     warning: warned?.request === request ? (warned?.answer ?? null) : null,
     starting,
+    correction,
     run,
     isPrinted: documentId !== null && documentId === printedId,
     drop: (files) => file.drop(files, file.parts.length > 1 && run === null),

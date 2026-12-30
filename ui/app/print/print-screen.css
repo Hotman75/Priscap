@@ -51,12 +51,14 @@
   background: var(--group);
 }
 
-.print-more {
+.print-more,
+.correct-way {
   width: 100%;
   background: var(--sunken);
 }
 
-.print-more:hover:not([aria-disabled="true"]) {
+.print-more:hover:not([aria-disabled="true"]),
+.correct-way:hover:not([aria-disabled="true"]) {
   background: var(--sunken-hover);
 }
 

@@ -60,18 +60,19 @@ const groups = <T>(items: readonly T[], size: number): T[][] =>
 
 const isPhoto = ({ paperType }: PrintChoices) => paperType.startsWith('photographic');
 
+/** How many pages come from each file, for every open document. */
+export type FakeDocuments = Map<string, { name: string; lengths: number[] }>;
+
 /** The documents and the prints of the stand-in core. `?print=` chooses what goes wrong. */
-export function fakePrinting(scenario: string | null, dropped: ReadonlyMap<string, string>, send: Send): PrintingHandlers {
+export function fakePrinting(scenario: string | null, dropped: ReadonlyMap<string, string>, send: Send, opened: FakeDocuments = new Map()): PrintingHandlers {
   let nextId = 1;
   let run: PrintRun | null = null;
-  /** How many pages come from each file, for every document. */
-  const opened = new Map<string, { name: string; lengths: number[] }>();
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   const keep = (name: string, pages: number[]): OpenedDocument => {
     const id = `document-${nextId++}`;
     opened.set(id, { name, lengths: pages });
-    return { id, name, pageCount: pages.reduce((sum, each) => sum + each, 0), isIncomplete: scenario === 'incomplete' };
+    return { id, name, pageCount: pages.reduce((sum, each) => sum + each, 0), isIncomplete: scenario === 'incomplete', isSigned: scenario === 'signed' };
   };
   const open = (name: string): DocumentChoice => {
     if (/\.(docx?|zip)$/.test(name)) throw new BridgeError('error.documentUnsupported');
