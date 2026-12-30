@@ -162,6 +162,16 @@ for (const [scanner, note] of [
   });
 }
 
+test('pages saved as one TIFF file', async ({ page }) => {
+  await open(page, 'scan');
+  await start(page).click();
+  await expect(button(page, 'Save as PDF')).toBeVisible({ timeout: 10_000 });
+  await page.getByLabel('Format', { exact: true }).selectOption('tiff');
+  await expect(page.getByLabel('Quality', { exact: true })).toHaveCount(0);
+  await button(page, 'Save as TIFF').click();
+  await expect(page.locator('.message-ok')).toBeVisible();
+});
+
 test('a language added to Windows is seen on the way back', async ({ page }) => {
   await open(page, 'scan', 'textAdded');
   await start(page).click();

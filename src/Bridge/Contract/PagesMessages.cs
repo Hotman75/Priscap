@@ -39,11 +39,11 @@ public sealed record PageCrop(PageDesk Desk, IReadOnlyList<int> Pages, CropFrame
 public sealed record PageMove(PageDesk Desk, IReadOnlyList<int> Pages, int? Before);
 
 /// <summary>A searchable PDF looks like a plain one. Its text can also be searched, selected and copied.</summary>
-public enum SaveFormat { Pdf, SearchablePdf, Jpeg, Png }
+public enum SaveFormat { Pdf, SearchablePdf, Jpeg, Png, Tiff }
 
 public enum SaveQuality { Original, Standard, Small }
 
-/// <summary>Pictures are saved one file per page: the quality and the largest size are only for a PDF.</summary>
+/// <summary>JPEG and PNG pictures are saved one file per page. The quality and the largest size are only for a PDF.</summary>
 /// <param name="Name">Without an extension.</param>
 /// <param name="MaximumBytes">The quality then goes down as far as needed to fit.</param>
 public sealed record SaveOrder(PageDesk Desk, string Name, SaveFormat Format, SaveQuality Quality, long? MaximumBytes);

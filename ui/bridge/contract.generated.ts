@@ -465,7 +465,7 @@ export interface SaveFolder {
   readonly name: string;
 }
 
-export type SaveFormat = 'pdf' | 'searchablePdf' | 'jpeg' | 'png';
+export type SaveFormat = 'pdf' | 'searchablePdf' | 'jpeg' | 'png' | 'tiff';
 
 export interface SaveMeasure {
   readonly bytes: number;
@@ -808,4 +808,4 @@ export interface Events {
   'updates.changed': UpdateState;
 }
 
-export type ErrorCode = 'error.unexpected' | 'error.unknownCommand' | 'error.invalidRequest' | 'error.canceled' | 'error.storageFailed' | 'error.addressInvalid' | 'error.noAnswer' | 'error.nameNotFound' | 'error.notAPrinter' | 'error.certificateRefused' | 'error.printerGone' | 'error.cannotIdentify' | 'error.cannotContinue' | 'error.documentGone' | 'error.documentUnsupported' | 'error.documentDamaged' | 'error.documentTooLarge' | 'error.documentEmpty' | 'error.documentUnreadable' | 'error.documentNotOnDisk' | 'error.wrongPassword' | 'error.pagesNotUnderstood' | 'error.noSuchPage' | 'error.tooManyPages' | 'error.noPrintFormat' | 'error.alreadyPrinting' | 'error.printerBusy' | 'error.printerNotAccepting' | 'error.printNotAllowed' | 'error.printSettingsRefused' | 'error.printRefused' | 'error.alreadyScanning' | 'error.noScanner' | 'error.scanNotPossible' | 'error.pagesGone' | 'error.folderUnavailable' | 'error.diskFull' | 'error.textNotRead';
+export type ErrorCode = 'error.unexpected' | 'error.unknownCommand' | 'error.invalidRequest' | 'error.canceled' | 'error.storageFailed' | 'error.addressInvalid' | 'error.noAnswer' | 'error.nameNotFound' | 'error.notAPrinter' | 'error.certificateRefused' | 'error.printerGone' | 'error.cannotIdentify' | 'error.cannotContinue' | 'error.documentGone' | 'error.documentUnsupported' | 'error.documentDamaged' | 'error.documentTooLarge' | 'error.documentEmpty' | 'error.documentUnreadable' | 'error.documentNotOnDisk' | 'error.wrongPassword' | 'error.pagesNotUnderstood' | 'error.noSuchPage' | 'error.tooManyPages' | 'error.noPrintFormat' | 'error.alreadyPrinting' | 'error.printerBusy' | 'error.printerNotAccepting' | 'error.printNotAllowed' | 'error.printSettingsRefused' | 'error.printRefused' | 'error.alreadyScanning' | 'error.noScanner' | 'error.scanNotPossible' | 'error.pagesGone' | 'error.folderUnavailable' | 'error.diskFull' | 'error.textNotRead' | 'error.tiffTooLarge';

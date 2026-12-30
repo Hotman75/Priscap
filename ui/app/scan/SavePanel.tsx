@@ -26,6 +26,7 @@ export function SavePanel({ saving, document, size, t }: Props) {
   const { locale } = useLocale();
   const { choices, change, folder, measure } = saving;
   const isPdf = choices.format === 'pdf' || choices.format === 'searchablePdf';
+  const isPerPage = choices.format === 'jpeg' || choices.format === 'png';
   const reading = saving.text ? readingNote(saving.text, locale, t) : null;
   const failure = saving.saving.failure ?? saving.browsing.failure;
 
@@ -52,14 +53,14 @@ export function SavePanel({ saving, document, size, t }: Props) {
             reading ? (
               <p className="setting-row-note" role="status">{reading}</p>
             ) : (
-              !isPdf && document.pages.length > 1 && <p className="setting-row-note">{t('save.perPage')}</p>
+              isPerPage && document.pages.length > 1 && <p className="setting-row-note">{t('save.perPage')}</p>
             )
           }
         >
           <Select
             id={`${id}format`}
             value={choices.format}
-            options={(['pdf', 'searchablePdf', 'jpeg', 'png'] as const).map((value) => ({ value, text: t(`save.format.${value}`) }))}
+            options={(['pdf', 'searchablePdf', 'jpeg', 'png', 'tiff'] as const).map((value) => ({ value, text: t(`save.format.${value}`) }))}
             onChange={(format) => change({ format })}
           />
         </SettingRow>

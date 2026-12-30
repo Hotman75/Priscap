@@ -249,9 +249,9 @@ export function fakeScanning(scenario: string | null, send: Send): ScanningHandl
     'pages.save': ({ desk, name, format }) => {
       if (format === 'searchablePdf' && text.used === null) throw new BridgeError('error.textNotRead');
       const isPdf = format === 'pdf' || format === 'searchablePdf';
-      const files = isPdf ? 1 : desks[desk].pages.length;
+      const files = isPdf || format === 'tiff' ? 1 : desks[desk].pages.length;
       desks[desk].markSaved();
-      return { name: `${name}.${isPdf ? 'pdf' : format === 'jpeg' ? 'jpg' : format}`, folder, files, bytes: 2_400_000, fits: true, losesPassword: false };
+      return { name: `${name}.${isPdf ? 'pdf' : format === 'jpeg' ? 'jpg' : format === 'tiff' ? 'tif' : format}`, folder, files, bytes: 2_400_000, fits: true, losesPassword: false };
     },
     'pages.showSaved': () => ({}),
     'saveFolder.read': () => ({ name: folder }),

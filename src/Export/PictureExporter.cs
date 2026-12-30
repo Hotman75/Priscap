@@ -4,7 +4,7 @@ using PrinterApp.Imaging;
 
 namespace PrinterApp.Export;
 
-/// <summary>Writes one page as a picture. Nothing in the file tells where the page comes from.</summary>
+/// <summary>Writes pages as pictures. Nothing in the file tells where they come from.</summary>
 public static class PictureExporter
 {
     /// <summary>The picture of an untouched page is written as it came, without compressing it again.</summary>
@@ -27,5 +27,23 @@ public static class PictureExporter
         ArgumentNullException.ThrowIfNull(output);
         var (image, resolution) = PageDrawing.Draw(document, page, int.MaxValue, cancellation);
         PngEncoder.Encode(image, resolution, output);
+    }
+
+    /// <summary>All the pages in one file, without any loss.</summary>
+    /// <param name="output">Left open.</param>
+    /// <exception cref="DocumentException">A page cannot be read.</exception>
+    /// <exception cref="IOException">The output cannot be written.</exception>
+    /// <exception cref="TiffTooLargeException"/>
+    public static void WriteTiff(IOpenDocument document, Stream output, CancellationToken cancellation = default)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(output);
+        var file = new TiffEncoder(output, document.PageCount);
+        for (var page = 0; page < document.PageCount; page++)
+        {
+            cancellation.ThrowIfCancellationRequested();
+            var (image, resolution) = PageDrawing.Draw(document, page, int.MaxValue, cancellation);
+            file.Add(image, resolution, cancellation);
+        }
     }
 }

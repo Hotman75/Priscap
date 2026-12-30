@@ -5,7 +5,7 @@ using PrinterApp.Export;
 
 namespace PrinterApp.App.Work;
 
-/// <summary>Turns pages into the content of files: one for a PDF, one per page for pictures.</summary>
+/// <summary>Turns pages into the content of files: one for a PDF or a TIFF, one per page for other pictures.</summary>
 /// <param name="words">What was read on each page. Null for a file that is not searchable.</param>
 internal sealed class PageWriter(IOpenDocument pages, SaveOrder order, IReadOnlyList<IReadOnlyList<PageWord>>? words = null)
 {
@@ -15,10 +15,11 @@ internal sealed class PageWriter(IOpenDocument pages, SaveOrder order, IReadOnly
     {
         SaveFormat.Pdf or SaveFormat.SearchablePdf => ".pdf",
         SaveFormat.Jpeg => ".jpg",
+        SaveFormat.Tiff => ".tif",
         _ => ".png",
     };
 
-    public int Files => _isPdf ? 1 : pages.PageCount;
+    public int Files => _isPdf || order.Format == SaveFormat.Tiff ? 1 : pages.PageCount;
 
     /// <summary>False once a file could not be made as light as asked.</summary>
     public bool Fits { get; private set; } = true;
@@ -32,6 +33,12 @@ internal sealed class PageWriter(IOpenDocument pages, SaveOrder order, IReadOnly
             var settings = new PdfExportSettings(HealthReport.Same<PdfQuality>(order.Quality), order.MaximumBytes) { Words = words };
             var result = PdfExporter.Write(pages, settings, output, cancellationToken);
             (Fits, LosesPassword) = (result.Fits, result.LosesPassword);
+            return;
+        }
+        if (order.Format == SaveFormat.Tiff)
+        {
+            PictureExporter.WriteTiff(pages, output, cancellationToken);
+            LosesPassword = Enumerable.Range(0, pages.PageCount).Any(pages.IsProtected);
             return;
         }
         if (order.Format == SaveFormat.Jpeg) PictureExporter.WriteJpeg(pages, file, output, cancellationToken);

@@ -120,6 +120,19 @@ public sealed class WorkServiceTests : ScanTest
     }
 
     [Fact]
+    public async Task Saves_all_the_pages_in_one_tiff_file()
+    {
+        await ScanThreeAsync();
+        var order = Order("Letter") with { Format = SaveFormat.Tiff };
+
+        var measure = Work.Measure(order, Cancel);
+        var saved = Work.Save(order, Cancel);
+
+        Assert.Equal(("Letter.tif", 1, measure.Bytes), (saved.Name, saved.Files, saved.Bytes));
+        Assert.Equal([.. "II*\0"u8], File.ReadAllBytes(Path.Combine(System.Documents, "Letter.tif")).Take(4));
+    }
+
+    [Fact]
     public async Task Weighs_but_does_not_save_a_searchable_pdf_when_no_language_can_be_read()
     {
         await ScanThreeAsync();
