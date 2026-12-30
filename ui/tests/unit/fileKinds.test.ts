@@ -1,0 +1,8 @@
+import { expect, test } from 'vitest';
+import { formatFor, kindOf } from '../../app/scan/fileKinds';
+
+test('a kind keeps the format already picked in it', () => {
+  expect(kindOf('archivePdf')).toBe('pdf');
+  expect(formatFor('pdf', 'archivePdf')).toBe('archivePdf');
+  expect(formatFor('image', 'archivePdf')).toBe('jpeg');
+});

@@ -1,14 +1,12 @@
 import { useId } from 'react';
-import { useLocale } from 'react-aria-components';
 import type { WorkDocument } from '../../bridge';
 import { Button } from '../../design-system/components/Button';
 import { Message } from '../../design-system/components/Message';
 import { Select } from '../../design-system/components/Select';
 import { SettingRow } from '../../design-system/components/SettingRow';
 import type { Translate } from '../../locales/translate';
-import { isTextOnly } from '../pages/textFormat';
 import type { Saving } from '../pages/useSaving';
-import { readingNote } from './readingNote';
+import { FormatNotes } from './FormatNotes';
 
 const megabyte = 1_000_000;
 const limits = [10, 5, 2, 1] as const;
@@ -24,11 +22,8 @@ interface Props {
 /** The name, the kind of file and the place. */
 export function SavePanel({ saving, document, size, t }: Props) {
   const id = useId();
-  const { locale } = useLocale();
   const { choices, change, folder, measure } = saving;
   const isPdf = choices.format === 'pdf' || choices.format === 'searchablePdf' || choices.format === 'archivePdf';
-  const isPerPage = choices.format === 'jpeg' || choices.format === 'png';
-  const reading = saving.text ? readingNote(saving.text, locale, t) : null;
   const failure = saving.saving.failure ?? saving.browsing.failure;
 
   return (
@@ -50,13 +45,7 @@ export function SavePanel({ saving, document, size, t }: Props) {
         <SettingRow
           label={t('save.format')}
           fieldId={`${id}format`}
-          note={
-            <>
-              {reading && <p className="setting-row-note" role="status">{reading}</p>}
-              {isTextOnly(choices.format) && <p className="setting-row-note">{t('save.textOnly')}</p>}
-              {isPerPage && document.pages.length > 1 && <p className="setting-row-note">{t('save.perPage')}</p>}
-            </>
-          }
+          note={<FormatNotes format={choices.format} text={saving.text} pageCount={document.pages.length} t={t} />}
         >
           <Select
             id={`${id}format`}

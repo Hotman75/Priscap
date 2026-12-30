@@ -28,6 +28,8 @@ export interface Saving {
   /** About the folder: picking it, or showing what is in it. */
   browsing: Action;
   save(): void;
+  /** Saves in this format, which stays the one picked. */
+  saveAs(format: SaveFormat): void;
   /** What was saved, as long as the pages have not changed since. */
   saved: SavedDocument | null;
   showSaved(): void;
@@ -76,6 +78,14 @@ export function useSaving(bridge: Bridge, desk: PageDesk, { document, settled }:
     };
   }, [bridge, desk, pages, isEmpty, format, quality, maximumBytes, readIn]);
 
+  const save = (what: SaveChoices) => {
+    if (saving.isRunning) return;
+    void saving.run(async () => {
+      await settled();
+      setSaved(await bridge.call('pages.save', { desk, ...what, name: what.name.trim() }));
+    });
+  };
+
   return {
     choices,
     change: (part) => setChoices((all) => ({ ...all, ...part })),
@@ -85,12 +95,10 @@ export function useSaving(bridge: Bridge, desk: PageDesk, { document, settled }:
     text,
     saving,
     browsing,
-    save: () => {
-      if (saving.isRunning) return;
-      void saving.run(async () => {
-        await settled();
-        setSaved(await bridge.call('pages.save', { desk, ...choices, name: choices.name.trim() }));
-      });
+    save: () => save(choices),
+    saveAs: (format) => {
+      setChoices((all) => ({ ...all, format }));
+      save({ ...choices, format });
     },
     saved: document?.isSaved ? saved : null,
     showSaved: () => void browsing.run(() => bridge.call('pages.showSaved', {})),

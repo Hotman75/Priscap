@@ -6,7 +6,6 @@ import { Message } from '../../design-system/components/Message';
 import { Progress } from '../../design-system/components/Progress';
 import '../../design-system/components/icon-button.css';
 import { CorrectButton } from '../correct/CorrectButton';
-import { CorrectScreen } from '../correct/CorrectScreen';
 import type { GuideKind } from '../guides/guides';
 import { PagesPane } from '../pages/PagesPane';
 import { StageHint } from '../pages/StageHint';
@@ -18,6 +17,7 @@ import { useFormats } from '../preferences/useFormats';
 import { counted } from '../print/wording';
 import { usePrinters } from '../printers/printers';
 import { sourceToResume, sourceUsed } from './choices';
+import { CorrectScan } from './CorrectScan';
 import { formatName } from './formatName';
 import { SavedPanel } from './SavedPanel';
 import { SavePanel } from './SavePanel';
@@ -70,24 +70,7 @@ export function ScanScreen({ scan, pages, saving, unfinished, onPrint, onAddPrin
 
   if (isCorrecting && document && pageCount > 0 && !isRunning && !saving.saved) {
     return (
-      <CorrectScreen
-        key={document.id}
-        desk={pages}
-        document={document}
-        title={saving.choices.name.trim() || document.name}
-        back={t('correct.back.scan')}
-        action={{
-          text: saveText,
-          icon: Save,
-          isDisabled: !canSave,
-          run: () => {
-            setCorrecting(false);
-            saving.save();
-          },
-        }}
-        onBack={() => setCorrecting(false)}
-        t={t}
-      />
+      <CorrectScan key={document.id} pages={pages} document={document} saving={saving} onClose={() => setCorrecting(false)} t={t} />
     );
   }
 

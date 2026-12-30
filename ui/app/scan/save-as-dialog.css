@@ -1,0 +1,55 @@
+.save-as {
+  overflow: auto;
+  width: min(520px, 100%);
+  max-height: 100%;
+}
+
+.save-as-kinds {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+
+/* Nothing to say: no gap either. */
+.save-as-notes:empty {
+  display: none;
+}
+
+.save-as-kinds label {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.save-as-kinds label:has(:checked) {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.save-as-kinds label:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.save-as-kinds input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  outline: 0;
+  accent-color: var(--accent);
+}
+
+.save-as-kinds b,
+.save-as-kinds small {
+  display: block;
+}
+
+.save-as-kinds small {
+  color: var(--text-muted);
+  font-size: var(--size-note);
+}

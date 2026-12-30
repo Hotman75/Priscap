@@ -109,6 +109,25 @@ test('a corrected scan is saved, a corrected copy is printed', async ({ page }) 
   await button(page, 'Paul').click();
   await field(page).fill('Anna');
   await page.locator('.correct > header > .button-main').click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('radio', { name: 'PDF' })).toBeFocused();
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByText('1 word corrected')).toBeVisible();
+
+  await page.locator('.correct > header > .button-main').click();
+  await dialog.getByRole('radio', { name: 'Picture' }).check();
+  await dialog.getByRole('combobox').selectOption('png');
+  // Passing by another kind keeps it, and says what that one leaves out.
+  await dialog.getByRole('radio', { name: 'Word' }).check();
+  await expect(dialog.getByText('Only the text read on the pages')).toBeVisible();
+  await dialog.getByRole('radio', { name: 'Picture' }).check();
+  await expect(dialog.getByRole('combobox')).toHaveValue('png');
+  // Zoomed in, the buttons are still within reach.
+  await page.setViewportSize({ width: 480, height: 320 });
+  await dialog.getByRole('button', { name: 'Save' }).scrollIntoViewIfNeeded();
+  await expect(dialog.getByRole('button', { name: 'Save' })).toBeInViewport();
+  await page.setViewportSize({ width: 960, height: 640 });
+  await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(page.locator('.message-ok')).toBeVisible();
 
   await open(page, 'copy');
@@ -118,6 +137,22 @@ test('a corrected scan is saved, a corrected copy is printed', async ({ page }) 
   await expect(page.locator('.correct')).toHaveCount(0);
   await expect(page.locator('.run')).toBeVisible();
 });
+
+for (const locale of ['en-US', 'fr-FR']) {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test.describe(`the kinds of file, ${locale}, ${colorScheme}`, () => {
+      test.use({ locale, colorScheme });
+      test('are read whole', async ({ page }) => {
+        await open(page, 'scan');
+        await expect(words(page).first()).toBeVisible();
+        await page.locator('.correct > header > .button-main').click();
+        await expect(page.getByRole('dialog')).toBeVisible();
+        await page.getByRole('dialog').locator('[value="word"]').check();
+        await check(page, `save-as-${colorScheme}-${locale}`);
+      });
+    });
+  }
+}
 
 /** Up to the settings of an open document. */
 async function openFile(page: Page, scenario = '') {
