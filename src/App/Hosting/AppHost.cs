@@ -12,6 +12,7 @@ using PrinterApp.Bridge.Content;
 using PrinterApp.Bridge.Contract;
 using PrinterApp.Bridge.Messaging;
 using PrinterApp.Devices.Queues;
+using PrinterApp.Documents.Reading;
 using PrinterApp.Storage.Files;
 using PrinterApp.Storage.Journal;
 
@@ -48,7 +49,7 @@ public sealed class AppHost : IDisposable
 
     public ContentStore Content { get; } = new();
 
-    public AppHost(DataFolder folder, LocalJournal journal, ContentItem icon, DeviceNetwork network, IPrintQueues queues, IFilePicker files, ISystemFolders folders, UpdateSetup updates)
+    public AppHost(DataFolder folder, LocalJournal journal, ContentItem icon, DeviceNetwork network, IPrintQueues queues, IFilePicker files, ISystemFolders folders, ITextRecognizer recognizer, UpdateSetup updates)
     {
         (_icon, _files, _folders) = (icon, files, folders);
         Journal = journal;
@@ -57,7 +58,7 @@ public sealed class AppHost : IDisposable
         Trouble = new TroubleService(Printers, network, queues, journal.Failure);
         Documents = new DocumentsService(files);
         Printing = new PrintService(Printers, Documents.Shelf, Content, journal.Failure);
-        Work = new WorkService(WorkRoot(folder), folder, Documents.Shelf, Content, folders, journal.Failure);
+        Work = new WorkService(WorkRoot(folder), folder, Documents.Shelf, Content, folders, recognizer, () => ReadLanguage.Of(Settings.Current.Language), journal.Failure);
         Printing.Printed += Work.NotePrinted;
         Scanning = new ScanService(Printers, Work, folder, journal.Failure);
         Updates = new UpdateService(updates, ProductInfo.Current, folder, Settings, TryHold, journal.Failure);

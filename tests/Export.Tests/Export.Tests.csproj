@@ -1,6 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
   <ItemGroup>
     <Compile Include="../Documents.Tests/Tools/Sheet.cs" LinkBase="Tools" />
+    <Compile Include="../Documents.Tests/Tools/PdfText.cs" LinkBase="Tools" />
     <Compile Include="../Editing.Tests/Tools/*.cs" LinkBase="Tools" />
     <ProjectReference Include="../../src/Editing/Editing.csproj" />
     <ProjectReference Include="../../src/Export/Export.csproj" />

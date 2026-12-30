@@ -64,6 +64,22 @@ internal sealed class PdfDocument : IOpenDocument
         return _isProtected;
     }
 
+    /// <summary>Seen or not.</summary>
+    /// <exception cref="DocumentException"/>
+    public bool HasText(int pageIndex)
+    {
+        CheckIndex(pageIndex);
+        using var page = HoldPage(pageIndex);
+        using (PdfiumLibrary.Enter())
+        {
+            var text = Pdfium.LoadText(page.Page);
+            if (text == 0) throw Refused();
+            var count = Pdfium.CountCharacters(text);
+            Pdfium.CloseText(text);
+            return count > 0;
+        }
+    }
+
     /// <summary>The file itself, with all that a new one would lose: bookmarks, forms, signatures.</summary>
     /// <exception cref="DocumentException"/>
     public void CopyFile(Stream output, CancellationToken cancellation)

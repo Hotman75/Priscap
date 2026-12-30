@@ -47,6 +47,8 @@ public abstract class ScanTest : SimulatorTest
 
     internal FakeFolders System { get; }
 
+    protected FakeTextRecognizer Recognizer { get; } = new();
+
     protected IReadOnlyList<ScanRun?> Told => [.. _told];
 
     protected IReadOnlyList<DeskState> Shown => [.. _shown];
@@ -67,7 +69,7 @@ public abstract class ScanTest : SimulatorTest
 
     /// <summary>As the app does when it starts again.</summary>
     protected WorkService StartWork() =>
-        new(Path.Combine(_folder.Root, "work"), new(Path.Combine(_folder.Root, "data")), Documents.Shelf, Content, System, _reported.Enqueue);
+        new(Path.Combine(_folder.Root, "work"), new(Path.Combine(_folder.Root, "data")), Documents.Shelf, Content, System, Recognizer, () => "fr", _reported.Enqueue);
 
     protected ScanService StartScanning(TimeProvider? clock = null) =>
         new(Printers, Work, new(Path.Combine(_folder.Root, "data")), _reported.Enqueue, clock: clock);

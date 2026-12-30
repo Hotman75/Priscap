@@ -6,6 +6,9 @@ public abstract record PdfPage
     private protected PdfPage()
     {
     }
+
+    /// <summary>Laid over the page without being seen, to be searched and copied.</summary>
+    public IReadOnlyList<PageWord> Words { get; init; } = [];
 }
 
 /// <summary>As it is in its own document. See <see cref="PdfWriter.CanKeep"/>.</summary>

@@ -19,6 +19,7 @@ internal static class PagesCommands
         bridge.Handle(BridgeContract.ClosePages, (desk, _) => Answer.Done(() => work.Close(desk.Desk)));
         bridge.Handle(BridgeContract.PagesToPrint, (desk, cancel) => Task.FromResult(work.ToPrint(desk.Desk, cancel)));
         bridge.Handle(BridgeContract.MeasurePages, (order, cancel) => Task.FromResult(work.Measure(order, cancel)));
+        bridge.Handle(BridgeContract.ReadTextLanguages, (_, _) => Task.FromResult(work.TextLanguages));
         bridge.Handle(BridgeContract.SavePages, (order, cancel) => Task.FromResult(work.Save(order, cancel)));
         bridge.Handle(BridgeContract.ShowSaved, (_, _) => Answer.Done(work.ShowSaved));
         bridge.Handle(BridgeContract.ReadSaveFolder, (_, _) => Task.FromResult(work.Folder));

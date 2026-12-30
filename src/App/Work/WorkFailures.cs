@@ -2,6 +2,7 @@ using PrinterApp.App.Documents;
 using PrinterApp.Bridge.Contract;
 using PrinterApp.Bridge.Messaging;
 using PrinterApp.Documents;
+using PrinterApp.Documents.Reading;
 
 namespace PrinterApp.App.Work;
 
@@ -37,6 +38,7 @@ internal static class WorkFailures
         ArgumentException => new(BridgeErrorCodes.InvalidRequest, inner: ex),
         // Without the cause: it may hold a path.
         DocumentException document => new(DocumentFailures.CodeOf(document.Error)),
+        TextReadingException => new(BridgeErrorCodes.TextNotRead, inner: ex),
         IOException or UnauthorizedAccessException => new(IsDiskFull(ex) ? BridgeErrorCodes.DiskFull : BridgeErrorCodes.StorageFailed, inner: ex),
         _ => null,
     };

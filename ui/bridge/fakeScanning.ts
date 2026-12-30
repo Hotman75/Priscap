@@ -141,6 +141,7 @@ class FakeDesk {
  * @param scenario "feeder": sheets wait there. "jam": the second one gets stuck. "blank": the second page is empty.
  * "worn": the second one gets stuck, as others did before. "stuck": the second sheet stopped moving while it was read.
  * "photo": a frame is suggested. "unfinished": a scan was left behind. "none": no scanner.
+ * "noText": no language can be read. "textAdded": the same, until the user comes back to the window. "otherText": text is read in a language that is not the one of the user.
  */
 export function fakeScanning(scenario: string | null, send: Send): ScanningHandlers {
   const desks: Record<PageDesk, FakeDesk> = { scan: new FakeDesk('scan', send), copy: new FakeDesk('copy', send) };
@@ -149,6 +150,8 @@ export function fakeScanning(scenario: string | null, send: Send): ScanningHandl
   const isWorn = scenario === 'worn';
   let feeder: FeederContent = scenario === 'feeder' || scenario === 'jam' || isWorn || scenario === 'blank' || scenario === 'stuck' ? 'loaded' : 'empty';
   let isJammed = scenario === 'jam' || isWorn;
+  const text = { wanted: 'en', used: scenario === 'noText' || scenario === 'textAdded' ? null : scenario === 'otherText' ? 'fr-FR' : 'en-US' };
+  if (scenario === 'textAdded') window.addEventListener('focus', () => (text.used = 'en-US'), { once: true });
   let folder = 'Documents';
   let unfinished = scenario === 'unfinished' ? [{ id: 'left', name: 'Scan 27 December', pageCount: 2 }] : [];
   let count = 0;
@@ -242,10 +245,13 @@ export function fakeScanning(scenario: string | null, send: Send): ScanningHandl
       const bytes = maximumBytes === null ? usual : Math.min(usual, Math.max(maximumBytes, least));
       return { bytes, fits: maximumBytes === null || bytes <= maximumBytes };
     },
+    'pages.textLanguages': () => text,
     'pages.save': ({ desk, name, format }) => {
-      const files = format === 'pdf' ? 1 : desks[desk].pages.length;
+      if (format === 'searchablePdf' && text.used === null) throw new BridgeError('error.textNotRead');
+      const isPdf = format === 'pdf' || format === 'searchablePdf';
+      const files = isPdf ? 1 : desks[desk].pages.length;
       desks[desk].markSaved();
-      return { name: `${name}.${format === 'jpeg' ? 'jpg' : format}`, folder, files, bytes: 2_400_000, fits: true, losesPassword: false };
+      return { name: `${name}.${isPdf ? 'pdf' : format === 'jpeg' ? 'jpg' : format}`, folder, files, bytes: 2_400_000, fits: true, losesPassword: false };
     },
     'pages.showSaved': () => ({}),
     'saveFolder.read': () => ({ name: folder }),

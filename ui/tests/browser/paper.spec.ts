@@ -142,6 +142,39 @@ test('a page joins the others, is turned, deleted and brought back', async ({ pa
   await expect(thumbnails(page)).toHaveCount(2);
 });
 
+for (const [scanner, note] of [
+  ['', null],
+  ['otherText', 'The text will be read as “French”'],
+  ['noText', 'Windows cannot read any text on this computer.'],
+] as const) {
+  test(`a searchable PDF, ${scanner || 'usual'}`, async ({ page }) => {
+    await open(page, 'scan', scanner);
+    await start(page).click();
+    await expect(button(page, 'Save as PDF')).toBeVisible({ timeout: 10_000 });
+    await page.getByLabel('Format', { exact: true }).selectOption('searchablePdf');
+    const reading = page.locator('.setting-row-note[role=status]');
+    if (note) await expect(reading).toContainText(note);
+    else await expect(reading).toHaveCount(0);
+    await check(page, `scan-searchable-${scanner || 'usual'}`);
+    await start(page).click();
+    await expect(page.locator(scanner === 'noText' ? '.message-blocked' : '.message-ok')).toBeVisible();
+    await check(page, `scan-searchable-${scanner || 'usual'}-saved`);
+  });
+}
+
+test('a language added to Windows is seen on the way back', async ({ page }) => {
+  await open(page, 'scan', 'textAdded');
+  await start(page).click();
+  await expect(button(page, 'Save as PDF')).toBeVisible({ timeout: 10_000 });
+  await page.getByLabel('Format', { exact: true }).selectOption('searchablePdf');
+  const reading = page.locator('.setting-row-note[role=status]');
+  await expect(reading).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(reading).toHaveCount(0);
+  await start(page).click();
+  await expect(page.locator('.message-ok')).toBeVisible();
+});
+
 test('an unsaved scan is not closed without a question', async ({ page }) => {
   await open(page, 'scan');
   await start(page).click();

@@ -38,7 +38,8 @@ public sealed record PageCrop(PageDesk Desk, IReadOnlyList<int> Pages, CropFrame
 /// <param name="Before">The page they go before. Null for the end.</param>
 public sealed record PageMove(PageDesk Desk, IReadOnlyList<int> Pages, int? Before);
 
-public enum SaveFormat { Pdf, Jpeg, Png }
+/// <summary>A searchable PDF looks like a plain one. Its text can also be searched, selected and copied.</summary>
+public enum SaveFormat { Pdf, SearchablePdf, Jpeg, Png }
 
 public enum SaveQuality { Original, Standard, Small }
 
@@ -49,6 +50,11 @@ public sealed record SaveOrder(PageDesk Desk, string Name, SaveFormat Format, Sa
 
 /// <param name="Fits">False when the pages cannot be made as light as asked.</param>
 public sealed record SaveMeasure(long Bytes, bool Fits);
+
+/// <summary>Language tags, such as "fr" or "fr-FR".</summary>
+/// <param name="Wanted">The one of the user.</param>
+/// <param name="Used">The one the text is read in: another one when this computer cannot read the one wanted. Null when it reads none.</param>
+public sealed record TextLanguages(string Wanted, string? Used);
 
 /// <param name="Name">Of the file, or of the first one.</param>
 /// <param name="Folder">Its name only.</param>

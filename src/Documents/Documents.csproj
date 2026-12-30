@@ -4,6 +4,8 @@
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="PrinterApp.Documents.Tests" />
+    <InternalsVisibleTo Include="PrinterApp.Export.Tests" />
+    <InternalsVisibleTo Include="PrinterApp.WindowsOcr.Tests" />
     <PackageReference Include="bblanchon.PDFium.Win32" />
     <ProjectReference Include="../Imaging/Imaging.csproj" />
   </ItemGroup>

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import type { Bridge, PageDesk, SavedDocument, SaveFormat, SaveMeasure, SaveQuality } from '../../bridge';
+import type { Bridge, PageDesk, SavedDocument, SaveFormat, SaveMeasure, SaveQuality, TextLanguages } from '../../bridge';
 import { type Action, useAction } from '../printers/useAction';
 import type { PagesDesk } from './usePagesDesk';
+import { useTextLanguages } from './useTextLanguages';
 
 /** Typing or picking quickly measures only once. */
 const pause = 300;
@@ -20,6 +21,8 @@ export interface Saving {
   chooseFolder(): void;
   /** Null while the pages are measured. */
   measure: SaveMeasure | null;
+  /** For a searchable PDF only. */
+  text: TextLanguages | null;
   saving: Action;
   /** About the folder: picking it, or showing what is in it. */
   browsing: Action;
@@ -42,6 +45,8 @@ export function useSaving(bridge: Bridge, desk: PageDesk, { document, settled }:
   const name = document?.name;
   const pages = document?.pages;
   const { format, quality, maximumBytes } = choices;
+  const text = useTextLanguages(bridge, format === 'searchablePdf');
+  const readIn = text?.used;
 
   useEffect(() => {
     forget();
@@ -68,7 +73,7 @@ export function useSaving(bridge: Bridge, desk: PageDesk, { document, settled }:
       clearTimeout(timer);
       abort.abort();
     };
-  }, [bridge, desk, pages, isEmpty, format, quality, maximumBytes]);
+  }, [bridge, desk, pages, isEmpty, format, quality, maximumBytes, readIn]);
 
   return {
     choices,
@@ -76,6 +81,7 @@ export function useSaving(bridge: Bridge, desk: PageDesk, { document, settled }:
     folder,
     chooseFolder: () => void browsing.run(async () => setFolder((await bridge.call('saveFolder.choose', {})).name)),
     measure,
+    text,
     saving,
     browsing,
     save: () => {

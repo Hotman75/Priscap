@@ -2,6 +2,7 @@ using PrinterApp.App.Tests.Tools;
 using PrinterApp.App.Work;
 using PrinterApp.Bridge.Contract;
 using PrinterApp.Bridge.Messaging;
+using PrinterApp.Documents;
 
 namespace PrinterApp.App.Tests;
 
@@ -94,6 +95,55 @@ public sealed class WorkServiceTests : ScanTest
         var measure = Work.Measure(Order("Letter"), Cancel);
 
         Assert.True(measure is { Bytes: > 1000, Fits: true });
+        Assert.Empty(Directory.GetFiles(System.Documents));
+        Assert.False(DocumentOn().IsSaved);
+    }
+
+    [Fact]
+    public async Task Reads_each_page_once_to_make_a_pdf_searchable()
+    {
+        await ScanThreeAsync();
+        var order = Order("Letter") with { Format = SaveFormat.SearchablePdf };
+
+        var measure = Work.Measure(order, Cancel);
+        var saved = Work.Save(order, Cancel);
+
+        Assert.Equal(new("fr", "fr-FR"), Work.TextLanguages);
+        Assert.Equal((3, "Letter.pdf", measure.Bytes), (Recognizer.PagesRead, saved.Name, saved.Bytes));
+        Assert.True(saved.Bytes > Work.Measure(Order("Letter"), Cancel).Bytes);
+        using var document = DocumentOpener.Open(Path.Combine(System.Documents, "Letter.pdf"), null, Cancel);
+        Assert.Equal(3, document.PageCount);
+
+        Work.Turn(new(PageDesk.Scan, [DocumentOn().Pages[0].Id], 1));
+        Work.Measure(order, Cancel);
+        Assert.Equal(4, Recognizer.PagesRead);
+    }
+
+    [Fact]
+    public async Task Weighs_but_does_not_save_a_searchable_pdf_when_no_language_can_be_read()
+    {
+        await ScanThreeAsync();
+        Recognizer.Installed = null;
+        var order = Order("Letter") with { Format = SaveFormat.SearchablePdf };
+
+        var measure = Work.Measure(order, Cancel);
+        var refusal = Assert.Throws<BridgeException>(() => Work.Save(order, Cancel));
+
+        Assert.Equal(new("fr", null), Work.TextLanguages);
+        Assert.True(measure.Bytes > 1000);
+        Assert.Equal(BridgeErrorCodes.TextNotRead, refusal.Code);
+        Assert.Empty(Directory.GetFiles(System.Documents));
+    }
+
+    [Fact]
+    public async Task Says_when_the_text_cannot_be_read()
+    {
+        await ScanThreeAsync();
+        Recognizer.Fails = true;
+
+        var refusal = Assert.Throws<BridgeException>(() => Work.Save(Order("Letter") with { Format = SaveFormat.SearchablePdf }, Cancel));
+
+        Assert.Equal(BridgeErrorCodes.TextNotRead, refusal.Code);
         Assert.Empty(Directory.GetFiles(System.Documents));
         Assert.False(DocumentOn().IsSaved);
     }

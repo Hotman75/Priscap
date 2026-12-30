@@ -10,6 +10,14 @@ public static class PdfWriter
     private const int CropSteps = 1 << 24;
 
     /// <summary>
+    /// Whether a page comes with its text: words read on it would be found twice. Some scanners make PDF files
+    /// of mere pictures, which have none.
+    /// </summary>
+    /// <exception cref="DocumentException"/>
+    public static bool HasOwnText(PdfPage page) =>
+        page is KeptPage { Origin: { Document: PdfDocument document } origin } && document.HasText(origin.Page);
+
+    /// <summary>
     /// Whether a page can be written without being drawn. A picture that was cropped cannot: what was taken out
     /// would still be in the file.
     /// </summary>
@@ -84,7 +92,7 @@ public static class PdfWriter
     {
         if (pages[0] is not KeptPage { Origin.Document: PdfDocument first } || first.PageCount != pages.Count) return null;
         for (var i = 0; i < pages.Count; i++)
-            if (pages[i] is not KeptPage { Origin: { Turns: 0, Crop: null } origin } || origin.Document != first || origin.Page != i) return null;
+            if (pages[i] is not KeptPage { Words.Count: 0, Origin: { Turns: 0, Crop: null } origin } || origin.Document != first || origin.Page != i) return null;
         return first;
     }
 
@@ -122,6 +130,7 @@ public static class PdfWriter
                 places[i] = count++;
             }
         }
+        AddWords(pages, places, document, cancellation);
         if (Enumerable.Range(0, count).SequenceEqual(places)) return;
         using (PdfiumLibrary.Enter())
             fixed (int* first = places)
@@ -139,6 +148,27 @@ public static class PdfWriter
             {
                 throw DocumentException.OnPage(page, e);
             }
+        }
+    }
+
+    private static void AddWords(IReadOnlyList<PdfPage> pages, int[] places, PdfiumNewDocumentHandle document, CancellationToken cancellation)
+    {
+        if (pages.All(p => p.Words.Count == 0)) return;
+        PdfWords words;
+        using (PdfiumLibrary.Enter()) words = new(document, pages);
+        try
+        {
+            for (var i = 0; i < pages.Count; i++)
+            {
+                cancellation.ThrowIfCancellationRequested();
+                if (pages[i].Words.Count == 0) continue;
+                // One page at a time: what is shown on the screen is drawn in between.
+                using (PdfiumLibrary.Enter()) words.Lay(places[i], pages[i].Words);
+            }
+        }
+        finally
+        {
+            using (PdfiumLibrary.Enter()) words.Dispose();
         }
     }
 

@@ -56,6 +56,8 @@ public static class BridgeErrorCodes
     /// <summary>The folder to save in is gone, or cannot be written to.</summary>
     public const string FolderUnavailable = "error.folderUnavailable";
     public const string DiskFull = "error.diskFull";
+    /// <summary>This computer reads no text, or failed to.</summary>
+    public const string TextNotRead = "error.textNotRead";
 
     public static IReadOnlyList<string> All { get; } =
     [
@@ -64,6 +66,6 @@ public static class BridgeErrorCodes
         DocumentGone, DocumentUnsupported, DocumentDamaged, DocumentTooLarge, DocumentEmpty, DocumentUnreadable, DocumentNotOnDisk, WrongPassword,
         PagesNotUnderstood, NoSuchPage, TooManyPages, NoPrintFormat, AlreadyPrinting,
         PrinterBusy, PrinterNotAccepting, PrintNotAllowed, PrintSettingsRefused, PrintRefused,
-        AlreadyScanning, NoScanner, ScanNotPossible, PagesGone, FolderUnavailable, DiskFull,
+        AlreadyScanning, NoScanner, ScanNotPossible, PagesGone, FolderUnavailable, DiskFull, TextNotRead,
     ];
 }

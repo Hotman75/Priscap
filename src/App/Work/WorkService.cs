@@ -3,6 +3,7 @@ using PrinterApp.App.Documents;
 using PrinterApp.Bridge.Content;
 using PrinterApp.Bridge.Contract;
 using PrinterApp.Bridge.Messaging;
+using PrinterApp.Documents.Reading;
 using PrinterApp.Editing;
 using PrinterApp.Editing.Pages;
 using PrinterApp.Storage.Files;
@@ -16,6 +17,7 @@ public sealed class WorkService : IDisposable
     private readonly Desk _scan, _copy;
     private readonly DocumentShelf _shelf;
     private readonly PageSaver _saver;
+    private readonly PageReader _reader;
     private readonly SaveFolderChoice _folder;
     private readonly SemaphoreSlim _drawing = new(2);
     private readonly Task _cleaning;
@@ -28,7 +30,9 @@ public sealed class WorkService : IDisposable
     private ImmutableArray<EditedPage>? _printedCopy;
 
     /// <param name="root">For the copies of the pages. On this computer, whatever drive the app is on.</param>
-    internal WorkService(string root, DataFolder data, DocumentShelf shelf, ContentStore content, ISystemFolders system, Action<Exception> report)
+    /// <param name="language">The one the user reads, for instance "fr".</param>
+    internal WorkService(
+        string root, DataFolder data, DocumentShelf shelf, ContentStore content, ISystemFolders system, ITextRecognizer recognizer, Func<string> language, Action<Exception> report)
     {
         _shelf = shelf;
         _scans = new(Path.Combine(root, "scans"), TimeProvider.System, report);
@@ -37,7 +41,8 @@ public sealed class WorkService : IDisposable
         _copy = new(PageDesk.Copy, _copies, new(content, _drawing));
         _folder = new(data, system, report);
         var traces = new SaveTraces(Path.Combine(root, "saving"));
-        _saver = new(_folder, system, traces);
+        _reader = new(recognizer, language);
+        _saver = new(_folder, system, traces, _reader);
         var left = FindLeft(traces, report);
         // A photocopy is not kept: what a forced stop left is of no use.
         _cleaning = Task.Run(() =>
@@ -113,7 +118,9 @@ public sealed class WorkService : IDisposable
         return new(id, document.Name, count, false);
     }
 
-    internal SaveMeasure Measure(SaveOrder order, CancellationToken cancellationToken) => PageSaver.Measure(Settled(order.Desk), order, cancellationToken);
+    internal TextLanguages TextLanguages => _reader.Languages;
+
+    internal SaveMeasure Measure(SaveOrder order, CancellationToken cancellationToken) => _saver.Measure(Settled(order.Desk), order, cancellationToken);
 
     internal SavedDocument Save(SaveOrder order, CancellationToken cancellationToken)
     {
@@ -179,6 +186,7 @@ public sealed class WorkService : IDisposable
         _scan.Close(keeps: true);
         _copy.Close(keeps: false);
         _cleaning.Wait(TimeSpan.FromSeconds(1));
+        _reader.Dispose();
     }
 
     private Desk Settled(PageDesk desk) => IsReceiving(desk) ? throw new BridgeException(BridgeErrorCodes.AlreadyScanning) : Of(desk);

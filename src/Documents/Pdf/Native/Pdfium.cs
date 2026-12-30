@@ -126,6 +126,36 @@ internal static unsafe partial class Pdfium
     [LibraryImport(Library, EntryPoint = "FPDFPage_GenerateContent")]
     public static partial int WriteContent(nint page);
 
+    /// <param name="meanings">Which character each code stands for.</param>
+    /// <param name="signs">The sign of the font each code leads to, on two bytes.</param>
+    [LibraryImport(Library, EntryPoint = "FPDFText_LoadPage")]
+    public static partial nint LoadText(PdfiumPageHandle page);
+
+    [LibraryImport(Library, EntryPoint = "FPDFText_ClosePage")]
+    public static partial void CloseText(nint text);
+
+    [LibraryImport(Library, EntryPoint = "FPDFText_CountChars")]
+    public static partial int CountCharacters(nint text);
+
+    [LibraryImport(Library, EntryPoint = "FPDFText_LoadCidType2Font")]
+    public static partial nint LoadFont(
+        PdfiumNewDocumentHandle document, byte* font, uint fontLength, [MarshalAs(UnmanagedType.LPUTF8Str)] string meanings, byte* signs, uint signsLength);
+
+    [LibraryImport(Library, EntryPoint = "FPDFFont_Close")]
+    public static partial void CloseFont(nint font);
+
+    [LibraryImport(Library, EntryPoint = "FPDFPageObj_CreateTextObj")]
+    public static partial nint CreateText(PdfiumNewDocumentHandle document, nint font, float size);
+
+    [LibraryImport(Library, EntryPoint = "FPDFText_SetCharcodes")]
+    public static partial int SetTextCodes(nint text, uint* codes, nuint count);
+
+    [LibraryImport(Library, EntryPoint = "FPDFTextObj_SetTextRenderMode")]
+    public static partial int SetTextMode(nint text, int mode);
+
+    [LibraryImport(Library, EntryPoint = "FPDFPageObj_Transform")]
+    public static partial void TransformObject(nint pageObject, double a, double b, double c, double d, double e, double f);
+
     [LibraryImport(Library, EntryPoint = "FPDF_SaveAsCopy")]
     public static partial int Save(PdfiumNewDocumentHandle document, PdfiumFileWrite* output, CULong flags);
 }

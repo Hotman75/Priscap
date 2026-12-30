@@ -22,6 +22,7 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Web.WebView2" />
     <ProjectReference Include="../App/App.csproj" />
+    <ProjectReference Include="../WindowsOcr/WindowsOcr.csproj" />
     <ProjectReference Include="../WindowsPlatform/WindowsPlatform.csproj" />
     <EmbeddedResource Include="../../assets/app.ico" LogicalName="app.ico" />
     <EmbeddedResource Include="../../assets/app.svg" LogicalName="app.svg" />

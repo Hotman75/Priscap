@@ -6,7 +6,7 @@ namespace PrinterApp.Repository.Tests;
 public class ArchitectureTests
 {
     // Only these may use Windows; the core must stay portable.
-    private static readonly string[] WindowsProjects = ["src/WindowsShell/WindowsShell.csproj"];
+    private static readonly string[] WindowsProjects = ["src/WindowsShell/WindowsShell.csproj", "src/WindowsOcr/WindowsOcr.csproj"];
 
     [Fact]
     public void The_core_does_not_target_windows()

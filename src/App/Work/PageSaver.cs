@@ -1,22 +1,27 @@
 using System.Collections.Immutable;
 using PrinterApp.Bridge.Contract;
 using PrinterApp.Bridge.Messaging;
+using PrinterApp.Documents;
+using PrinterApp.Editing;
 using PrinterApp.Editing.Pages;
 using PrinterApp.Export;
 
 namespace PrinterApp.App.Work;
 
 /// <summary>Saves pages in the folder of the user. Never writes over a file, and never leaves a part of one under its final name.</summary>
-internal sealed class PageSaver(SaveFolderChoice folder, ISystemFolders system, SaveTraces traces)
+internal sealed class PageSaver(SaveFolderChoice folder, ISystemFolders system, SaveTraces traces, PageReader reader)
 {
     private const int MostAttempts = 1000;
 
     private volatile string? _last;
 
-    public static SaveMeasure Measure(Desk desk, SaveOrder order, CancellationToken cancellationToken) => WorkFailures.Translate(() =>
+    public SaveMeasure Measure(Desk desk, SaveOrder order, CancellationToken cancellationToken) => WorkFailures.Translate(() =>
     {
-        using var pages = desk.Document.Open(PagesOf(desk, order));
-        var writer = new PageWriter(pages, order);
+        var document = desk.Document;
+        var kept = PagesOf(desk, order);
+        using var pages = document.Open(kept);
+        // Without a language, the weight is still worth knowing: the text adds little to it.
+        var writer = new PageWriter(pages, order, LanguagesFor(order)?.Used is { } language ? reader.Read(document, kept, pages, language, cancellationToken) : null);
         long bytes = 0;
         for (var file = 0; file < writer.Files; file++)
         {
@@ -36,7 +41,8 @@ internal sealed class PageSaver(SaveFolderChoice folder, ISystemFolders system, 
         if (!Directory.Exists(place)) throw new BridgeException(BridgeErrorCodes.FolderUnavailable);
 
         using var pages = WorkFailures.Translate(() => document.Open(kept));
-        var writer = new PageWriter(pages, order);
+        var words = WorkFailures.Translate(() => ReadFor(order, document, kept, pages, cancellationToken));
+        var writer = new PageWriter(pages, order, words);
         var name = FileNames.Clean(order.Name, writer.Extension) ?? FileNames.Clean(document.Name, writer.Extension) ?? "Scan";
         List<string> parts = [];
         try
@@ -60,6 +66,15 @@ internal sealed class PageSaver(SaveFolderChoice folder, ISystemFolders system, 
     {
         if (_last is not { } file || !File.Exists(file)) throw new BridgeException(BridgeErrorCodes.DocumentGone);
         system.Show(file);
+    }
+
+    private TextLanguages? LanguagesFor(SaveOrder order) => order.Format == SaveFormat.SearchablePdf ? reader.Languages : null;
+
+    private IReadOnlyList<IReadOnlyList<PageWord>>? ReadFor(
+        SaveOrder order, WorkingDocument document, ImmutableArray<EditedPage> kept, IOpenDocument pages, CancellationToken cancellationToken)
+    {
+        if (LanguagesFor(order) is not { } languages) return null;
+        return reader.Read(document, kept, pages, languages.Used ?? throw new BridgeException(BridgeErrorCodes.TextNotRead), cancellationToken);
     }
 
     private static ImmutableArray<EditedPage> PagesOf(Desk desk, SaveOrder order)

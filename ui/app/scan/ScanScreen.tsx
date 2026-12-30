@@ -133,7 +133,7 @@ export function ScanScreen({ scan, pages, saving, unfinished, onPrint, onAddPrin
   ) : saved ? undefined : (
     <Button kind="main" className="print-start" disabled={pageCount === 0 || saving.saving.isRunning || saving.choices.name.trim() === ''} onClick={saving.save}>
       <Save size={20} aria-hidden />
-      {saving.saving.isRunning ? t('save.running') : t('save.start', { format: t(`save.format.${saving.choices.format}`) })}
+      {saving.saving.isRunning ? t('save.running') : t('save.start', { format: t(`save.format.${saving.choices.format === 'searchablePdf' ? 'pdf' : saving.choices.format}`) })}
     </Button>
   );
   const pagesText = counted('print.pageCount', pageCount, t);

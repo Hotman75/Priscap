@@ -38,6 +38,13 @@ public abstract class ExportTest : EditingTest
         return document;
     }
 
+    internal WorkingDocument Photos(int count)
+    {
+        var work = Store().Create("Photos");
+        for (var i = 0; i < count; i++) work.Add(new MemoryStream(Noise()), cancellation: Token);
+        return work;
+    }
+
     internal static bool Contains(byte[] file, string text) => file.AsSpan().IndexOf(Encoding.ASCII.GetBytes(text)) >= 0;
 
     /// <summary>A photo-like page, that no compression makes light.</summary>

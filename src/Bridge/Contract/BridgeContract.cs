@@ -86,6 +86,8 @@ public static class BridgeContract
     public static readonly Command<DeskReference, OpenedDocument> PagesToPrint = new("pages.toPrint");
     /// <summary>The size that the file would have.</summary>
     public static readonly Command<SaveOrder, SaveMeasure> MeasurePages = new("pages.measure");
+    /// <summary>What the text of a searchable PDF would be read in.</summary>
+    public static readonly Command<Nothing, TextLanguages> ReadTextLanguages = new("pages.textLanguages");
     public static readonly Command<SaveOrder, SavedDocument> SavePages = new("pages.save");
     /// <summary>Shows the last file saved in its folder.</summary>
     public static readonly Command<Nothing, Nothing> ShowSaved = new("pages.showSaved");
@@ -137,7 +139,7 @@ public static class BridgeContract
         ChooseDocument, OpenDropped, UnlockDocument, JoinDocuments, CloseDocument,
         ReadPrintOffer, PreviewPrint, ReadInkGain, StartPrint, CancelPrint, ReadPrint, DismissPrint,
         ReadScanOffer, ReadFeeder, StartScan, StopScan, ReadScan, DismissScan,
-        ReadPages, TurnPages, CropPages, DeletePages, MovePages, UndoPages, RedoPages, ClosePages, PagesToPrint, MeasurePages, SavePages, ShowSaved,
+        ReadPages, TurnPages, CropPages, DeletePages, MovePages, UndoPages, RedoPages, ClosePages, PagesToPrint, MeasurePages, ReadTextLanguages, SavePages, ShowSaved,
         ReadSaveFolder, ChooseSaveFolder, ReadUnfinished, ResumeUnfinished, DiscardUnfinished,
         ReadUpdates, CheckUpdates, PostponeUpdate, InstallUpdate, CancelUpdate, DismissUpdateResult,
         CheckTrouble, RepairTrouble, UndoRepair,

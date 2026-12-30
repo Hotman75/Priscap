@@ -465,7 +465,7 @@ export interface SaveFolder {
   readonly name: string;
 }
 
-export type SaveFormat = 'pdf' | 'jpeg' | 'png';
+export type SaveFormat = 'pdf' | 'searchablePdf' | 'jpeg' | 'png';
 
 export interface SaveMeasure {
   readonly bytes: number;
@@ -607,6 +607,11 @@ export interface SupplyToBuy {
 export interface TankVerdict {
   readonly isInkCheaper: boolean;
   readonly months: number | null;
+}
+
+export interface TextLanguages {
+  readonly wanted: string;
+  readonly used: string | null;
 }
 
 export type ThemeChoice = 'system' | 'light' | 'dark';
@@ -772,6 +777,7 @@ export interface Commands {
   'pages.close': { request: DeskReference; response: Record<string, never> };
   'pages.toPrint': { request: DeskReference; response: OpenedDocument };
   'pages.measure': { request: SaveOrder; response: SaveMeasure };
+  'pages.textLanguages': { request: Record<string, never>; response: TextLanguages };
   'pages.save': { request: SaveOrder; response: SavedDocument };
   'pages.showSaved': { request: Record<string, never>; response: Record<string, never> };
   'saveFolder.read': { request: Record<string, never>; response: SaveFolder };
@@ -802,4 +808,4 @@ export interface Events {
   'updates.changed': UpdateState;
 }
 
-export type ErrorCode = 'error.unexpected' | 'error.unknownCommand' | 'error.invalidRequest' | 'error.canceled' | 'error.storageFailed' | 'error.addressInvalid' | 'error.noAnswer' | 'error.nameNotFound' | 'error.notAPrinter' | 'error.certificateRefused' | 'error.printerGone' | 'error.cannotIdentify' | 'error.cannotContinue' | 'error.documentGone' | 'error.documentUnsupported' | 'error.documentDamaged' | 'error.documentTooLarge' | 'error.documentEmpty' | 'error.documentUnreadable' | 'error.documentNotOnDisk' | 'error.wrongPassword' | 'error.pagesNotUnderstood' | 'error.noSuchPage' | 'error.tooManyPages' | 'error.noPrintFormat' | 'error.alreadyPrinting' | 'error.printerBusy' | 'error.printerNotAccepting' | 'error.printNotAllowed' | 'error.printSettingsRefused' | 'error.printRefused' | 'error.alreadyScanning' | 'error.noScanner' | 'error.scanNotPossible' | 'error.pagesGone' | 'error.folderUnavailable' | 'error.diskFull';
+export type ErrorCode = 'error.unexpected' | 'error.unknownCommand' | 'error.invalidRequest' | 'error.canceled' | 'error.storageFailed' | 'error.addressInvalid' | 'error.noAnswer' | 'error.nameNotFound' | 'error.notAPrinter' | 'error.certificateRefused' | 'error.printerGone' | 'error.cannotIdentify' | 'error.cannotContinue' | 'error.documentGone' | 'error.documentUnsupported' | 'error.documentDamaged' | 'error.documentTooLarge' | 'error.documentEmpty' | 'error.documentUnreadable' | 'error.documentNotOnDisk' | 'error.wrongPassword' | 'error.pagesNotUnderstood' | 'error.noSuchPage' | 'error.tooManyPages' | 'error.noPrintFormat' | 'error.alreadyPrinting' | 'error.printerBusy' | 'error.printerNotAccepting' | 'error.printNotAllowed' | 'error.printSettingsRefused' | 'error.printRefused' | 'error.alreadyScanning' | 'error.noScanner' | 'error.scanNotPossible' | 'error.pagesGone' | 'error.folderUnavailable' | 'error.diskFull' | 'error.textNotRead';

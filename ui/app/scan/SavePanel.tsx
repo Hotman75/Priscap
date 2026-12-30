@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { useLocale } from 'react-aria-components';
 import type { WorkDocument } from '../../bridge';
 import { Button } from '../../design-system/components/Button';
 import { Message } from '../../design-system/components/Message';
@@ -6,6 +7,7 @@ import { Select } from '../../design-system/components/Select';
 import { SettingRow } from '../../design-system/components/SettingRow';
 import type { Translate } from '../../locales/translate';
 import type { Saving } from '../pages/useSaving';
+import { readingNote } from './readingNote';
 
 const megabyte = 1_000_000;
 const limits = [10, 5, 2, 1] as const;
@@ -21,8 +23,10 @@ interface Props {
 /** The name, the kind of file and the place. */
 export function SavePanel({ saving, document, size, t }: Props) {
   const id = useId();
+  const { locale } = useLocale();
   const { choices, change, folder, measure } = saving;
-  const isPdf = choices.format === 'pdf';
+  const isPdf = choices.format === 'pdf' || choices.format === 'searchablePdf';
+  const reading = saving.text ? readingNote(saving.text, locale, t) : null;
   const failure = saving.saving.failure ?? saving.browsing.failure;
 
   return (
@@ -44,12 +48,18 @@ export function SavePanel({ saving, document, size, t }: Props) {
         <SettingRow
           label={t('save.format')}
           fieldId={`${id}format`}
-          note={!isPdf && document.pages.length > 1 && <p className="setting-row-note">{t('save.perPage')}</p>}
+          note={
+            reading ? (
+              <p className="setting-row-note" role="status">{reading}</p>
+            ) : (
+              !isPdf && document.pages.length > 1 && <p className="setting-row-note">{t('save.perPage')}</p>
+            )
+          }
         >
           <Select
             id={`${id}format`}
             value={choices.format}
-            options={(['pdf', 'jpeg', 'png'] as const).map((value) => ({ value, text: t(`save.format.${value}`) }))}
+            options={(['pdf', 'searchablePdf', 'jpeg', 'png'] as const).map((value) => ({ value, text: t(`save.format.${value}`) }))}
             onChange={(format) => change({ format })}
           />
         </SettingRow>

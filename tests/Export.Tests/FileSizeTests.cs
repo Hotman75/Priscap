@@ -96,11 +96,4 @@ public sealed class FileSizeTests : ExportTest
         using var document = OpenFixture("text-embedded.pdf");
         Assert.Throws<ArgumentOutOfRangeException>(() => PdfExporter.Write(document, new(MaximumBytes: maximum), new MemoryStream(), Token));
     }
-
-    private Editing.WorkingDocument Photos(int count)
-    {
-        var work = Store().Create("Photos");
-        for (var i = 0; i < count; i++) work.Add(new MemoryStream(Noise()), cancellation: Token);
-        return work;
-    }
 }
