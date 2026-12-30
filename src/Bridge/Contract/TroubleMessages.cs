@@ -40,3 +40,6 @@ public sealed record TroubleRepair(string Id, TroubleCause Cause, string Queue, 
 public enum TroubleRepairOutcome { Done, Changed, Refused, Failed, Late }
 
 public sealed record TroubleRepairResult(TroubleRepairOutcome Outcome);
+
+/// <param name="Summary">What the user sees on the screen, and nothing else.</param>
+public sealed record TroubleReport(string Summary);

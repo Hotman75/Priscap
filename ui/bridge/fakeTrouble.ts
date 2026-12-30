@@ -1,5 +1,6 @@
 import type { TroubleCause, TroubleFinding, TroubleStep } from './contract.generated';
 import type { Handlers } from './fakeCore';
+import { BridgeError } from './client';
 import { Unanswered } from './unanswered';
 
 type TroubleHandlers = Pick<Handlers, Extract<keyof Handlers, `trouble.${string}`>>;
@@ -53,6 +54,10 @@ export function fakeTrouble(scenario: string | null): TroubleHandlers {
     'trouble.undo': () => {
       isRepaired = false;
       return { outcome: 'done' };
+    },
+    'trouble.report': () => {
+      if (scenario === 'noBrowser') throw new BridgeError('error.browserNotOpened');
+      return {};
     },
   };
 }

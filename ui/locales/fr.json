@@ -540,6 +540,7 @@
   "error.diskFull": "Le disque est plein. Faites de la place, ou choisissez un autre dossier.",
   "error.textNotRead": "Le texte n’a pas pu être lu. Choisissez le format PDF pour enregistrer les pages sans texte cherchable.",
   "error.tiffTooLarge": "Ces pages sont trop lourdes pour un seul fichier TIFF. Enregistrez-les en PDF, ou en plusieurs fois.",
+  "error.browserNotOpened": "Le navigateur ne s’est pas ouvert. Copiez le résumé, puis collez-le dans un signalement sur GitHub.",
   "print.empty.title": "Déposez un fichier à imprimer",
   "print.empty.text": "Un PDF ou une image. Rien n’est envoyé sur Internet.",
   "print.choose": "Choisir un fichier",
@@ -1034,8 +1035,9 @@
   "trouble.finish": "Terminé",
   "trouble.undo": "Annuler la réparation",
   "trouble.nothing": "Tout semble normal de notre côté.",
-  "trouble.nothing.do": "Copiez ce résumé pour demander de l’aide. Il ne contient ni nom, ni adresse, ni numéro de série.",
+  "trouble.nothing.do": "Copiez ce résumé, ou signalez-le publiquement sur GitHub. Il ne contient ni nom, ni adresse, ni numéro de série.",
   "trouble.documentBlocked.alone": "Windows n’arrive pas à imprimer un document.",
   "trouble.nothing.partial": "Rien d’anormal dans ce que nous avons pu vérifier.",
-  "trouble.copy": "Copier le résumé"
+  "trouble.copy": "Copier le résumé",
+  "trouble.report": "Signaler sur GitHub"
 }

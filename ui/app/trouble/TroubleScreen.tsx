@@ -1,4 +1,4 @@
-import { Copy, Wrench } from 'lucide-react';
+import { Copy, Globe, Wrench } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import type { PrinterCard, TroubleFinding } from '../../bridge';
 import { Button } from '../../design-system/components/Button';
@@ -8,6 +8,8 @@ import { Page } from '../../design-system/components/Page';
 import { useClipboard } from '../clipboard/useClipboard';
 import { type GuideKind, guideOf } from '../guides/guides';
 import { usePreferences } from '../preferences/preferences';
+import { usePrinters } from '../printers/printers';
+import { useAction } from '../printers/useAction';
 import { blockingCause } from '../printers/wording';
 import { StepList } from './StepList';
 import './trouble-screen.css';
@@ -144,10 +146,13 @@ function Cause({ finding, printer, trouble, undo, onGuide }: CauseProps) {
   );
 }
 
-/** @param children the other things that can be done from here. */
+/** The user reads the report in the browser, and publishes it or not.
+ @param children the other things that can be done from here. */
 function CopySummary({ text, children }: { text: string; children: ReactNode }) {
   const { t } = usePreferences();
+  const { bridge } = usePrinters();
   const { state, put } = useClipboard();
+  const report = useAction();
   return (
     <>
       <div className="trouble-actions">
@@ -155,8 +160,13 @@ function CopySummary({ text, children }: { text: string; children: ReactNode }) 
           <Copy size={18} aria-hidden />
           {t(state === 'done' ? 'common.copied' : 'trouble.copy')}
         </Button>
+        <Button disabled={report.isRunning} onClick={() => void report.run(() => bridge.call('trouble.report', { summary: text }))}>
+          <Globe size={18} aria-hidden />
+          {t('trouble.report')}
+        </Button>
         {children}
       </div>
+      {report.failure && <Message text={t(report.failure.code, report.failure.parameters)} />}
       <pre className="trouble-summary">{text}</pre>
       <p className={state === 'failed' ? 'page-note' : 'for-screen-readers'} role="status">
         {state === 'done' ? t('common.copied') : state === 'failed' ? t('common.copyFailed') : ''}

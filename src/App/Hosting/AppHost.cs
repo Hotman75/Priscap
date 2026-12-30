@@ -47,15 +47,18 @@ public sealed class AppHost : IDisposable
 
     public TroubleService Trouble { get; }
 
+    public ProblemReport Report { get; }
+
     public ContentStore Content { get; } = new();
 
-    public AppHost(DataFolder folder, LocalJournal journal, ContentItem icon, DeviceNetwork network, IPrintQueues queues, IFilePicker files, ISystemFolders folders, ITextRecognizer recognizer, UpdateSetup updates)
+    public AppHost(DataFolder folder, LocalJournal journal, ContentItem icon, DeviceNetwork network, IPrintQueues queues, IFilePicker files, ISystemFolders folders, ISystemBrowser browser, ITextRecognizer recognizer, UpdateSetup updates)
     {
         (_icon, _files, _folders) = (icon, files, folders);
         Journal = journal;
         Settings = new SettingsService(folder, journal.Failure);
         Printers = new PrintersService(folder, Content, network, journal.Failure, note: journal.Information);
         Trouble = new TroubleService(Printers, network, queues, journal.Failure);
+        Report = new ProblemReport(ProductInfo.Current.RepositoryUrl, browser, journal.Failure);
         Documents = new DocumentsService(files);
         Printing = new PrintService(Printers, Documents.Shelf, Content, journal.Failure);
         Work = new WorkService(WorkRoot(folder), folder, Documents.Shelf, Content, folders, recognizer, () => ReadLanguage.Of(Settings.Current.Language), journal.Failure);
@@ -86,7 +89,7 @@ public sealed class AppHost : IDisposable
         PrintCommands.Attach(bridge, Printing);
         ScanCommands.Attach(bridge, Scanning);
         PagesCommands.Attach(bridge, Work);
-        TroubleCommands.Attach(bridge, Trouble);
+        TroubleCommands.Attach(bridge, Trouble, Report);
         UpdateCommands.Attach(bridge, Updates);
         bridge.Start();
         _bridge = bridge;

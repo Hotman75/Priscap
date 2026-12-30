@@ -116,6 +116,8 @@ public static class BridgeContract
     public static readonly Command<TroubleRepair, TroubleRepairResult> RepairTrouble = new("trouble.repair");
     /// <summary>Puts back what a repair changed. A deleted document does not come back.</summary>
     public static readonly Command<TroubleRepair, TroubleRepairResult> UndoRepair = new("trouble.undo");
+    /// <summary>Opens a report in the browser, for the user to read and publish.</summary>
+    public static readonly Command<TroubleReport, Nothing> ReportTrouble = new("trouble.report");
 
     public static readonly Event<AppSettings> SettingsChanged = new("settings.changed");
     public static readonly Event<PrinterList> PrintersChanged = new("printers.changed");
@@ -142,7 +144,7 @@ public static class BridgeContract
         ReadPages, TurnPages, CropPages, DeletePages, MovePages, UndoPages, RedoPages, ClosePages, PagesToPrint, MeasurePages, ReadTextLanguages, SavePages, ShowSaved,
         ReadSaveFolder, ChooseSaveFolder, ReadUnfinished, ResumeUnfinished, DiscardUnfinished,
         ReadUpdates, CheckUpdates, PostponeUpdate, InstallUpdate, CancelUpdate, DismissUpdateResult,
-        CheckTrouble, RepairTrouble, UndoRepair,
+        CheckTrouble, RepairTrouble, UndoRepair, ReportTrouble,
     ];
 
     public static IReadOnlyList<EventDescriptor> Events { get; } = [SettingsChanged, PrintersChanged, PrinterFoundAgain, PageCostsChanged, SearchChanged, PrintChanged, ScanChanged, PagesChanged, UpdatesChanged];

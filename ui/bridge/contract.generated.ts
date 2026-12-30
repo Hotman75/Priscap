@@ -649,6 +649,10 @@ export interface TroubleRepairResult {
   readonly outcome: TroubleRepairOutcome;
 }
 
+export interface TroubleReport {
+  readonly summary: string;
+}
+
 export type TroubleStep = 'network' | 'printer' | 'message' | 'queue' | 'windows';
 
 export interface TypedAddress {
@@ -794,6 +798,7 @@ export interface Commands {
   'trouble.check': { request: TroubleCheck; response: TroubleFinding };
   'trouble.repair': { request: TroubleRepair; response: TroubleRepairResult };
   'trouble.undo': { request: TroubleRepair; response: TroubleRepairResult };
+  'trouble.report': { request: TroubleReport; response: Record<string, never> };
 }
 
 export interface Events {
@@ -808,4 +813,4 @@ export interface Events {
   'updates.changed': UpdateState;
 }
 
-export type ErrorCode = 'error.unexpected' | 'error.unknownCommand' | 'error.invalidRequest' | 'error.canceled' | 'error.storageFailed' | 'error.addressInvalid' | 'error.noAnswer' | 'error.nameNotFound' | 'error.notAPrinter' | 'error.certificateRefused' | 'error.printerGone' | 'error.cannotIdentify' | 'error.cannotContinue' | 'error.documentGone' | 'error.documentUnsupported' | 'error.documentDamaged' | 'error.documentTooLarge' | 'error.documentEmpty' | 'error.documentUnreadable' | 'error.documentNotOnDisk' | 'error.wrongPassword' | 'error.pagesNotUnderstood' | 'error.noSuchPage' | 'error.tooManyPages' | 'error.noPrintFormat' | 'error.alreadyPrinting' | 'error.printerBusy' | 'error.printerNotAccepting' | 'error.printNotAllowed' | 'error.printSettingsRefused' | 'error.printRefused' | 'error.alreadyScanning' | 'error.noScanner' | 'error.scanNotPossible' | 'error.pagesGone' | 'error.folderUnavailable' | 'error.diskFull' | 'error.textNotRead' | 'error.tiffTooLarge';
+export type ErrorCode = 'error.unexpected' | 'error.unknownCommand' | 'error.invalidRequest' | 'error.canceled' | 'error.storageFailed' | 'error.addressInvalid' | 'error.noAnswer' | 'error.nameNotFound' | 'error.notAPrinter' | 'error.certificateRefused' | 'error.printerGone' | 'error.cannotIdentify' | 'error.cannotContinue' | 'error.documentGone' | 'error.documentUnsupported' | 'error.documentDamaged' | 'error.documentTooLarge' | 'error.documentEmpty' | 'error.documentUnreadable' | 'error.documentNotOnDisk' | 'error.wrongPassword' | 'error.pagesNotUnderstood' | 'error.noSuchPage' | 'error.tooManyPages' | 'error.noPrintFormat' | 'error.alreadyPrinting' | 'error.printerBusy' | 'error.printerNotAccepting' | 'error.printNotAllowed' | 'error.printSettingsRefused' | 'error.printRefused' | 'error.alreadyScanning' | 'error.noScanner' | 'error.scanNotPossible' | 'error.pagesGone' | 'error.folderUnavailable' | 'error.diskFull' | 'error.textNotRead' | 'error.tiffTooLarge' | 'error.browserNotOpened';

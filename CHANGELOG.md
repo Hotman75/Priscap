@@ -6,7 +6,7 @@
 - Scan from the glass or the feeder, turn, crop and move the pages, and save them as PDF, PDF/A for archiving, JPEG, PNG or TIFF. The text of a PDF can be searched.
 - Photocopy.
 - Ink: levels, optional saving, what a page costs, and the share a printer spends on its own upkeep when it can be measured or estimated.
-- Help when a printer stops, and "It won't print", which looks for the cause step by step.
+- Help when a printer stops, and "It won't print", which looks for the cause step by step, and prepares a report on GitHub when it finds none.
 - New versions are signed, and installed only when asked.
 - English and French, light and dark themes.
 - Archive that runs without installation.

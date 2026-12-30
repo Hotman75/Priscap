@@ -105,6 +105,16 @@ for (const [scenario, text] of Object.entries({ '': 'Everything looks fine on ou
   });
 }
 
+test('a report opens in the browser, or the user is told', async ({ page }) => {
+  await open(page, '');
+  await button(page, 'Report on GitHub').click();
+  await expect(page.getByText('The browser did not open.')).toHaveCount(0);
+  await open(page, 'noBrowser');
+  await button(page, 'Report on GitHub').click();
+  await expect(page.getByText('The browser did not open.')).toBeVisible();
+  await check(page, 'noBrowser');
+});
+
 test.describe('in French', () => {
   test.use({ locale: 'fr-FR' });
   test('the longest texts fit', async ({ page }) => {

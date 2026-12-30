@@ -67,7 +67,7 @@ internal static class Program
             ProgramName = Path.GetFileName(Environment.ProcessPath),
         };
         using var host = new AppHost(folder, journal, new ContentItem("image/svg+xml", () => Resources.Open("app.svg")!),
-            DeviceNetwork.Local(new ArpMacAddressReader(), InstalledPrinterHosts.Read), new WindowsPrintQueues(), files, folders, new WindowsTextRecognizer(), updates);
+            DeviceNetwork.Local(new ArpMacAddressReader(), InstalledPrinterHosts.Read), new WindowsPrintQueues(), files, folders, new SystemBrowser(), new WindowsTextRecognizer(), updates);
         using var window = new MainWindow(host, folder);
         files.Attach(window, () => host.Settings.Current.Language);
         folders.Attach(window, () => host.Settings.Current.Language);

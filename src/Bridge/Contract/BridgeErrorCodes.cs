@@ -61,6 +61,8 @@ public static class BridgeErrorCodes
     /// <summary>One TIFF file cannot hold all of the pages.</summary>
     public const string TiffTooLarge = "error.tiffTooLarge";
 
+    public const string BrowserNotOpened = "error.browserNotOpened";
+
     public static IReadOnlyList<string> All { get; } =
     [
         Unexpected, UnknownCommand, InvalidRequest, Canceled, StorageFailed,
@@ -69,5 +71,6 @@ public static class BridgeErrorCodes
         PagesNotUnderstood, NoSuchPage, TooManyPages, NoPrintFormat, AlreadyPrinting,
         PrinterBusy, PrinterNotAccepting, PrintNotAllowed, PrintSettingsRefused, PrintRefused,
         AlreadyScanning, NoScanner, ScanNotPossible, PagesGone, FolderUnavailable, DiskFull, TextNotRead, TiffTooLarge,
+        BrowserNotOpened,
     ];
 }

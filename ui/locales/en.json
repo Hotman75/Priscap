@@ -540,6 +540,7 @@
   "error.diskFull": "The disk is full. Make some room, or choose another folder.",
   "error.textNotRead": "The text could not be read. Choose the PDF format to save the pages without searchable text.",
   "error.tiffTooLarge": "These pages are too heavy for one TIFF file. Save them as PDF, or in several times.",
+  "error.browserNotOpened": "The browser did not open. Copy the summary, then paste it in a report on GitHub.",
   "print.empty.title": "Drop a file to print",
   "print.empty.text": "A PDF or a picture. Nothing is sent over the Internet.",
   "print.choose": "Choose a file",
@@ -1034,8 +1035,9 @@
   "trouble.finish": "Done",
   "trouble.undo": "Undo the repair",
   "trouble.nothing": "Everything looks fine on our side.",
-  "trouble.nothing.do": "Copy this summary to ask for help. It has no name, address or serial number.",
+  "trouble.nothing.do": "Copy this summary, or report it publicly on GitHub. It has no name, address or serial number.",
   "trouble.documentBlocked.alone": "Windows cannot print a document.",
   "trouble.nothing.partial": "Nothing wrong in what we could check.",
-  "trouble.copy": "Copy the summary"
+  "trouble.copy": "Copy the summary",
+  "trouble.report": "Report on GitHub"
 }
