@@ -7,7 +7,9 @@ namespace PrinterApp.TextEdit;
 /// <param name="Color">Of the ink of the word.</param>
 /// <param name="Words">The word to write again first, then its neighbors, the closest first.</param>
 /// <param name="Rows">Those the line stands on, in the strip.</param>
-internal sealed record SeenLine(LineStrip Strip, Mask Ink, (float R, float G, float B) Color, IReadOnlyList<SeenWord> Words, (int Top, int Bottom) Rows)
+/// <param name="Side">What stays in place when the line gets longer.</param>
+/// <param name="Begin">Where the words that tell the side start.</param>
+internal sealed record SeenLine(LineStrip Strip, Mask Ink, (float R, float G, float B) Color, IReadOnlyList<SeenWord> Words, (int Top, int Bottom) Rows, LineSide Side, double Begin)
 {
     // Between the noise of the paper and the heart of a letter.
     private const float Faintest = 0.12f, Fullest = 0.86f;
@@ -41,7 +43,8 @@ internal sealed record SeenLine(LineStrip Strip, Mask Ink, (float R, float G, fl
         // The word first: without it, there is nothing to compare.
         if (See(at) is not { } seen) return null;
         var others = Enumerable.Range(0, line.Count).Where(i => i != at && line[i].Text.Length > 2).OrderBy(i => Math.Abs(i - at)).Take(12).Select(See).OfType<SeenWord>();
-        return new(strip, ink, AsDark(found.Color, strip, distances, ink, seen.Box), [seen, .. others], rows);
+        var (side, begin) = LineAlignment.Find(words, target, lean);
+        return new(strip, ink, AsDark(found.Color, strip, distances, ink, seen.Box), [seen, .. others], rows, side, begin);
 
         SeenWord? See(int i)
         {

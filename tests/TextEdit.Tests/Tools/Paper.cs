@@ -39,6 +39,14 @@ internal sealed class Paper : IDisposable
         return x;
     }
 
+    /// <param name="side">Where the text is, from <paramref name="x"/>: 0 starts there, 1 ends there, 0.5 is centered on it.</param>
+    public void WriteAt(double side, string text, float x, float baseline, float size = 46, SKFontStyle? style = null)
+    {
+        using var face = SKFontManager.Default.MatchFamily("Arial", style ?? SKFontStyle.Normal);
+        using var font = new SKFont(face, size) { Subpixel = true, LinearMetrics = true, Hinting = SKFontHinting.None };
+        Write(text, x - (float)side * font.MeasureText(text), baseline, "Arial", size, style);
+    }
+
     public void Rule(float x0, float y0, float x1, float y1)
     {
         using var paint = new SKPaint { Color = SKColors.Black, StrokeWidth = 4, IsAntialias = true };

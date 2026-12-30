@@ -2,7 +2,7 @@ using PrinterApp.Imaging;
 
 namespace PrinterApp.TextEdit;
 
-/// <summary>Takes a word off its line, moves what follows it, and writes the new one.</summary>
+/// <summary>Takes a word off its line, moves what stands around it, and writes the new one.</summary>
 internal sealed class LineWriter(PixelImage page, SeenLine line, FontMatch font)
 {
     private const float Inked = 0.4f;
@@ -15,12 +15,17 @@ internal sealed class LineWriter(PixelImage page, SeenLine line, FontMatch font)
         using var letters = new Lettering(font.Typeface, font.Size);
         var (start, baseline, strength) = FindPlace(letters);
         var end = FindEnd();
-        var shift = FindShift(letters, text, end);
-        var last = end + shift;
+        var (side, begin) = FindSide();
+        var longer = FindShift(letters, text, begin, end);
+        // What stands before the word goes back, and what follows it goes on.
+        var back = side switch { LineSide.End => longer, LineSide.Middle => longer / 2, _ => 0 };
+        var shift = longer - back;
+        start -= back;
+        var (first, last) = (begin - back, end + shift);
         var ink = text.Length == 0 ? default : letters.Measure(text).Ink;
         var written = (int)Math.Ceiling(start + ink.Right) + 2;
 
-        var (from, to) = (Math.Max(0, Math.Min(_old.Left, (int)(start + ink.Left)) - 3), Math.Min(_strip.Width, Math.Max(Math.Max(end, last), written) + 3));
+        var (from, to) = (Math.Max(0, Math.Min(Math.Min(begin, first), (int)(start + ink.Left)) - 3), Math.Min(_strip.Width, Math.Max(Math.Max(end, last), written) + 3));
         var word = text.Length == 0 ? null : letters.Draw(text, to - from, _strip.Height, start - from, baseline);
 
         var place = Bound(from, to);
@@ -31,7 +36,7 @@ internal sealed class LineWriter(PixelImage page, SeenLine line, FontMatch font)
             {
                 var row = _strip.RowOf(x, y);
                 if (row < 0 || row >= page.Height) continue;
-                var level = Behind(x, y, end, shift);
+                var level = Behind(x, y, (begin, end), back, shift);
                 if (word is not null)
                 {
                     var part = Math.Min(1, word[x - from, y] * strength);
@@ -40,22 +45,25 @@ internal sealed class LineWriter(PixelImage page, SeenLine line, FontMatch font)
                 Put(picture, x - place.X, row - place.Y, level);
             }
         }
-        return (picture, place, Fits(end, Math.Max(last, written - 2)));
+        return (picture, place, FitsBefore(begin, first) && Fits(end, Math.Max(last, written - 2)));
     }
 
-    /// <summary>The page without the word: the end of the line as it was, elsewhere on it, and plain paper where nothing is left.</summary>
-    private (float R, float G, float B) Behind(int x, int y, int end, int shift)
+    /// <summary>The page without the word: the rest of the line as it was, elsewhere on it, and plain paper where nothing is left.</summary>
+    private (float R, float G, float B) Behind(int x, int y, (int Begin, int End) inked, int back, int shift)
     {
         // Above and below the line stand its neighbors, and the frame of a table.
         var isOnLine = y >= line.Rows.Top && y < line.Rows.Bottom;
-        if (!isOnLine || x < _old.Left - 3) return _strip.At(x, y);
-        var source = x - shift;
-        if (source > _old.Right + 1 && source < end + 2)
+        if (!isOnLine) return _strip.At(x, y);
+        var (before, after) = (x + back, x - shift);
+        if (before >= inked.Begin - 3 && before < _old.Left - 3) return Moved(before);
+        if (after > _old.Right + 1 && after < inked.End + 2) return Moved(after);
+        return x >= inked.Begin - 3 && x < inked.End + 2 ? _strip.PaperAt(x) : _strip.At(x, y);
+
+        (float R, float G, float B) Moved(int source)
         {
             var (p, from, to) = (_strip.At(source, y), _strip.PaperAt(source), _strip.PaperAt(x));
             return (p.R - from.R + to.R, p.G - from.G + to.G, p.B - from.B + to.B);
         }
-        return x < end + 2 ? _strip.PaperAt(x) : _strip.At(x, y);
     }
 
     /// <summary>Lays the old word over itself: the new one starts from the same place, with as much ink.</summary>
@@ -105,11 +113,38 @@ internal sealed class LineWriter(PixelImage page, SeenLine line, FontMatch font)
         return end;
     }
 
-    private int FindShift(Lettering letters, string text, int end)
+    /// <summary>
+    /// The side was told from the words that were read. If the ink goes on before them, a word was missed or dots lead to a
+    /// price: the line is then left where it starts.
+    /// </summary>
+    private (LineSide Side, int Begin) FindSide()
+    {
+        if (line.Side == LineSide.Start) return (LineSide.Start, _old.Left);
+        var begin = FindBegin();
+        return begin < line.Begin - 0.5 * font.Size ? (LineSide.Start, _old.Left) : (line.Side, begin);
+    }
+
+    /// <summary>Where the ink of the line starts, after a wide gap or the frame of a table.</summary>
+    private int FindBegin()
+    {
+        var gap = (int)(1.3 * font.Size);
+        var begin = _old.Left;
+        for (var x = _old.Left - 1; x >= 0 && begin - x <= gap; x--)
+        {
+            if (IsRule(x)) break;
+            if (HasInk(x)) begin = x;
+        }
+        return begin;
+    }
+
+    /// <summary>How much longer the line gets.</summary>
+    private int FindShift(Lettering letters, string text, int begin, int end)
     {
         if (text.Length == 0)
         {
             for (var x = _old.Right + 2; x < end; x++) if (HasInk(x)) return _old.Left - x;
+            // The last word of its line: the space before it goes too.
+            for (var x = _old.Left - 3; x >= begin; x--) if (HasInk(x)) return x + 1 - _old.Right;
             return 0;
         }
         var ((before, was), (after, now)) = (letters.Measure(line.Target.Text), letters.Measure(text));
@@ -122,6 +157,14 @@ internal sealed class LineWriter(PixelImage page, SeenLine line, FontMatch font)
     {
         if (last > _strip.Width - (int)(0.5 * font.Size)) return false;
         for (var x = end + 2; x < last + 0.25 * font.Size; x++) if (HasInk(Math.Min(x, _strip.Width - 1))) return false;
+        return true;
+    }
+
+    private bool FitsBefore(int begin, int first)
+    {
+        if (first >= begin) return true;
+        if (first < (int)(0.5 * font.Size)) return false;
+        for (var x = begin - 3; x > first - 0.25 * font.Size; x--) if (HasInk(Math.Max(x, 0))) return false;
         return true;
     }
 

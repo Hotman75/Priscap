@@ -4,7 +4,7 @@ using PrinterApp.Imaging;
 namespace PrinterApp.TextEdit;
 
 /// <summary>
-/// Writes a word of a page again, with the closest font of this computer, and moves what follows on its line. The paper
+/// Writes a word of a page again, with the closest font of this computer, and moves the rest of its line. The paper
 /// behind is made plain: it is a clean correction, and it does not pretend to be the paper of the original.
 /// </summary>
 public static class TextCorrector

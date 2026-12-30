@@ -2,7 +2,7 @@ using PrinterApp.Imaging;
 
 namespace PrinterApp.TextEdit;
 
-/// <summary>A word written again, with what follows it on its line.</summary>
+/// <summary>A word written again, with what moved on its line.</summary>
 /// <param name="Picture">What replaces that part of the page.</param>
 /// <param name="Place">In pixels of the page that was given.</param>
 /// <param name="Family">The font it was written with.</param>
