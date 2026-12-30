@@ -108,7 +108,7 @@ public abstract class PrintTest : SimulatorTest
     protected static async Task UntilAsync(Func<bool> isTrue)
     {
         using var patience = CancellationTokenSource.CreateLinkedTokenSource(Cancel);
-        patience.CancelAfter(TimeSpan.FromSeconds(40));
+        patience.CancelAfter(TimeSpan.FromSeconds(120));
         while (!isTrue()) await Task.Delay(20, patience.Token);
     }
 

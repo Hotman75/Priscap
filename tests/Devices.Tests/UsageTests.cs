@@ -50,8 +50,8 @@ public sealed class UsageTests : SimulatorTest
     [Fact]
     public async Task A_silent_printer_is_not_one_that_does_not_tell()
     {
-        // Nobody answers at this address of the machine.
-        var usage = await new PrinterUsageReader("127.0.0.9", "HP Officejet 5740 series", []).ReadAsync(Cancel);
+        // A name that never exists: on some machines, a web server answers at every local address.
+        var usage = await new PrinterUsageReader("nobody.invalid", "HP Officejet 5740 series", []).ReadAsync(Cancel);
         Assert.Equal((false, null), (usage.HasAnswered, usage.Pages));
     }
 

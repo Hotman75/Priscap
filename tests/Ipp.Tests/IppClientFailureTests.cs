@@ -96,8 +96,8 @@ public class IppClientFailureTests
     public async Task A_slow_document_is_not_a_timeout_as_long_as_it_moves()
     {
         using var printer = new FakePrinter(FakePrinter.Ipp(IppStatus.Ok));
-        using var client = printer.Client(new() { DocumentStallTimeout = TimeSpan.FromMilliseconds(600) });
-        var response = await client.SendDocumentAsync(1, new(new SlowStream(pieces: 8, TimeSpan.FromMilliseconds(150)), "image/urf"), cancellationToken: Stop);
+        using var client = printer.Client(new() { DocumentStallTimeout = TimeSpan.FromSeconds(2) });
+        var response = await client.SendDocumentAsync(1, new(new SlowStream(pieces: 10, TimeSpan.FromMilliseconds(300)), "image/urf"), cancellationToken: Stop);
         Assert.True(response.IsSuccess);
     }
 

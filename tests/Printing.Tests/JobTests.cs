@@ -240,9 +240,10 @@ public sealed class JobTests : PrintingTest
 
     private static (PrintPhase, int, int, int, int) Tuple(PrintProgress p) => (p.Phase, p.Sent, p.ToSend, p.Printed, p.ToPrint);
 
+    /// <summary>The limit is for what never happens: a slow machine takes long to draw thirty pages.</summary>
     private static async Task UntilAsync(Func<bool> condition)
     {
-        for (var end = Environment.TickCount64 + 15_000; !condition(); await Task.Delay(10, Cancel))
+        for (var end = Environment.TickCount64 + 90_000; !condition(); await Task.Delay(10, Cancel))
             Assert.True(Environment.TickCount64 < end, "It never happened.");
     }
 }

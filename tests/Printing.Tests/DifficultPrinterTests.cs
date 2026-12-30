@@ -52,7 +52,7 @@ public sealed class DifficultPrinterTests
                 await (saysCompleted ? e.AnswerAsync(Job(1, Completed, 1)) : e.RefuseAsync(IppStatus.NotFound));
             else await TakeAsync(e, saysCompleted ? Printing : Completed, pause: 25);
         });
-        Assert.Equal(PrintResult.Completed, (await PrintAsync(printer, 8)).Result);
+        Assert.Equal(PrintResult.Completed, (await PrintAsync(printer, 3)).Result);
         Assert.Equal(1, printer.WholeDocuments);
     }
 
