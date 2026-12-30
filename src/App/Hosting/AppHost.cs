@@ -5,11 +5,13 @@ using PrinterApp.App.Printers;
 using PrinterApp.App.Printing;
 using PrinterApp.App.Scanning;
 using PrinterApp.App.Settings;
+using PrinterApp.App.Troubleshooting;
 using PrinterApp.App.Updates;
 using PrinterApp.App.Work;
 using PrinterApp.Bridge.Content;
 using PrinterApp.Bridge.Contract;
 using PrinterApp.Bridge.Messaging;
+using PrinterApp.Devices.Queues;
 using PrinterApp.Storage.Files;
 using PrinterApp.Storage.Journal;
 
@@ -42,14 +44,17 @@ public sealed class AppHost : IDisposable
 
     public UpdateService Updates { get; }
 
+    public TroubleService Trouble { get; }
+
     public ContentStore Content { get; } = new();
 
-    public AppHost(DataFolder folder, LocalJournal journal, ContentItem icon, DeviceNetwork network, IFilePicker files, ISystemFolders folders, UpdateSetup updates)
+    public AppHost(DataFolder folder, LocalJournal journal, ContentItem icon, DeviceNetwork network, IPrintQueues queues, IFilePicker files, ISystemFolders folders, UpdateSetup updates)
     {
         (_icon, _files, _folders) = (icon, files, folders);
         Journal = journal;
         Settings = new SettingsService(folder, journal.Failure);
         Printers = new PrintersService(folder, Content, network, journal.Failure, note: journal.Information);
+        Trouble = new TroubleService(Printers, network, queues, journal.Failure);
         Documents = new DocumentsService(files);
         Printing = new PrintService(Printers, Documents.Shelf, Content, journal.Failure);
         Work = new WorkService(WorkRoot(folder), folder, Documents.Shelf, Content, folders, journal.Failure);
@@ -80,6 +85,7 @@ public sealed class AppHost : IDisposable
         PrintCommands.Attach(bridge, Printing);
         ScanCommands.Attach(bridge, Scanning);
         PagesCommands.Attach(bridge, Work);
+        TroubleCommands.Attach(bridge, Trouble);
         UpdateCommands.Attach(bridge, Updates);
         bridge.Start();
         _bridge = bridge;

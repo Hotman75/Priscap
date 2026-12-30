@@ -26,11 +26,34 @@ public static class InstalledPrinterHosts
         }
     }
 
+    /// <param name="ports">As the spooler gives them: several names may be separated by commas.</param>
+    /// <returns>Nothing when Windows does not tell.</returns>
+    internal static IReadOnlyList<string> OfPorts(string ports)
+    {
+        try
+        {
+            using var tcpPorts = Registry.LocalMachine.OpenSubKey(TcpPorts);
+            return [.. NamesOf(ports).Select(port => TargetOf(tcpPorts, port)).OfType<string>()];
+        }
+        catch (Exception ex) when (ex is SecurityException or UnauthorizedAccessException or IOException)
+        {
+            return [];
+        }
+    }
+
     /// <summary>A printer may share its work between several ports.</summary>
+    private static string[] NamesOf(string ports) => ports.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
     private static string[] PortsOf(RegistryKey printers, string name)
     {
         using var printer = printers.OpenSubKey(name);
-        return (printer?.GetValue("Port") as string ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return NamesOf(printer?.GetValue("Port") as string ?? "");
+    }
+
+    private static string? TargetOf(RegistryKey? tcpPorts, string port)
+    {
+        using var known = tcpPorts?.OpenSubKey(port);
+        return PortHost.TargetOf(port, known?.GetValue("HostName") as string, known?.GetValue("IPAddress") as string);
     }
 
     private static IReadOnlyList<string> HostsOf(RegistryKey? tcpPorts, string port)

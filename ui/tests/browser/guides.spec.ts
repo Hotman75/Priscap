@@ -84,7 +84,7 @@ test('a guide that is not enough leads to more help, and the menu leaves it', as
   await page.getByRole('navigation').getByRole('button', { name: 'Printer' }).click();
   await button(page, 'See how').click();
   await button(page, 'That didn’t help').click();
-  await expect(title(page)).toContainText('coming soon');
+  await expect(title(page)).toHaveText('It won’t print');
 });
 
 for (const [tab, screen] of ['scan', 'copy'].entries()) {

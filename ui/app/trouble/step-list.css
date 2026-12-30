@@ -1,0 +1,33 @@
+.step > svg {
+  flex: none;
+  color: var(--text-muted);
+}
+
+.step-done > svg {
+  color: var(--ok);
+}
+
+.step-cause > svg {
+  color: var(--warning);
+}
+
+.step-waiting,
+.step-skipped {
+  color: var(--text-muted);
+}
+
+.step-cause {
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .step-running > svg {
+    animation: step-turn 1.2s linear infinite;
+  }
+
+  @keyframes step-turn {
+    to {
+      transform: rotate(1turn);
+    }
+  }
+}

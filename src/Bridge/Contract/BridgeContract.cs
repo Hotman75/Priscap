@@ -108,6 +108,13 @@ public static class BridgeContract
     /// <summary>Forgets how the last update ended.</summary>
     public static readonly Command<Nothing, Nothing> DismissUpdateResult = new("updates.dismiss");
 
+    /// <summary>Checks one thing that may prevent printing. Changes nothing.</summary>
+    public static readonly Command<TroubleCheck, TroubleFinding> CheckTrouble = new("trouble.check");
+    /// <summary>Repairs what was found, if it is still so.</summary>
+    public static readonly Command<TroubleRepair, TroubleRepairResult> RepairTrouble = new("trouble.repair");
+    /// <summary>Puts back what a repair changed. A deleted document does not come back.</summary>
+    public static readonly Command<TroubleRepair, TroubleRepairResult> UndoRepair = new("trouble.undo");
+
     public static readonly Event<AppSettings> SettingsChanged = new("settings.changed");
     public static readonly Event<PrinterList> PrintersChanged = new("printers.changed");
     /// <summary>The printer had moved to another address.</summary>
@@ -133,6 +140,7 @@ public static class BridgeContract
         ReadPages, TurnPages, CropPages, DeletePages, MovePages, UndoPages, RedoPages, ClosePages, PagesToPrint, MeasurePages, SavePages, ShowSaved,
         ReadSaveFolder, ChooseSaveFolder, ReadUnfinished, ResumeUnfinished, DiscardUnfinished,
         ReadUpdates, CheckUpdates, PostponeUpdate, InstallUpdate, CancelUpdate, DismissUpdateResult,
+        CheckTrouble, RepairTrouble, UndoRepair,
     ];
 
     public static IReadOnlyList<EventDescriptor> Events { get; } = [SettingsChanged, PrintersChanged, PrinterFoundAgain, PageCostsChanged, SearchChanged, PrintChanged, ScanChanged, PagesChanged, UpdatesChanged];

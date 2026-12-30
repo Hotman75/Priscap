@@ -479,7 +479,7 @@ test('a printer is renamed, then removed', async ({ page }) => {
 test('the printer tab always leads back to the printer', async ({ page }) => {
   await page.goto('/');
   await button(page, 'It won’t print').click();
-  await expect(title(page)).toContainText('coming soon');
+  await expect(title(page)).toHaveText('It won’t print');
   await page.getByRole('navigation').getByRole('button', { name: 'Printer' }).click();
   await expect(title(page)).toHaveText('Your HP Officejet 5740 is ready.');
 });

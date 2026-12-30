@@ -2,6 +2,7 @@ import type { GuideKind } from '../guides/guides';
 import type { Section } from '../navigation/sections';
 import { usePrinters } from '../printers/printers';
 import { PlaceholderScreen } from '../screens/PlaceholderScreen';
+import { TroubleScreen } from '../trouble/TroubleScreen';
 import { AddScreen } from './AddScreen';
 import { CartridgeLogScreen } from './CartridgeLogScreen';
 import { CompareCostsScreen } from './CompareCostsScreen';
@@ -14,6 +15,7 @@ import { SettingsScreen } from './SettingsScreen';
 import { UnknownMessageScreen } from './UnknownMessageScreen';
 
 interface Props {
+  app: { name: string; version: string };
   page: PrinterPage;
   onOpen(page: PrinterPage): void;
   onNavigate(section: Section): void;
@@ -22,7 +24,7 @@ interface Props {
   onGuide(kind: GuideKind, printerId: string | null): void;
 }
 
-export function PrinterSection({ page, goingAgain, onOpen, onNavigate, onGuide }: Props) {
+export function PrinterSection({ app, page, goingAgain, onOpen, onNavigate, onGuide }: Props) {
   const { selected } = usePrinters();
   const goHome = () => onOpen('home');
   // The same element in both cases: a search under way goes on.
@@ -44,6 +46,8 @@ export function PrinterSection({ page, goingAgain, onOpen, onNavigate, onGuide }
       return <SentScreen key={selected.id} printer={selected} onBack={goHome} />;
     case 'message':
       return <UnknownMessageScreen key={selected.id} printer={selected} onBack={goHome} />;
+    case 'troubleshooting':
+      return <TroubleScreen key={selected.id} app={app} printer={selected} onBack={goHome} onGuide={onGuide} />;
     default:
       return <PlaceholderScreen {...comingPages[page]} onBack={goHome} />;
   }

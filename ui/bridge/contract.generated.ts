@@ -14,6 +14,11 @@ export interface AppSettings {
   readonly updateChecks: UpdateCheckChoice;
 }
 
+export interface BlockedDocument {
+  readonly number: number;
+  readonly name: string;
+}
+
 export interface CartridgeCost {
   readonly cartridge: string;
   readonly name: string;
@@ -605,6 +610,41 @@ export interface TankVerdict {
 
 export type ThemeChoice = 'system' | 'light' | 'dark';
 
+export type TroubleCause = 'noNetwork' | 'noAnswer' | 'printerMessage' | 'serviceStopped' | 'queuePaused' | 'documentBlocked' | 'deletionStuck' | 'markedOffline' | 'oldAddress';
+
+export interface TroubleCheck {
+  readonly id: string;
+  readonly step: TroubleStep;
+}
+
+export interface TroubleFinding {
+  readonly outcome: TroubleOutcome;
+  readonly note: TroubleNote | null;
+  readonly cause: TroubleCause | null;
+  readonly queue: string | null;
+  readonly document: BlockedDocument | null;
+  readonly others: readonly (string)[] | null;
+}
+
+export type TroubleNote = 'addressChanged' | 'notInSystem' | 'unread';
+
+export type TroubleOutcome = 'fine' | 'cause' | 'skipped';
+
+export interface TroubleRepair {
+  readonly id: string;
+  readonly cause: TroubleCause;
+  readonly queue: string;
+  readonly document: BlockedDocument | null;
+}
+
+export type TroubleRepairOutcome = 'done' | 'changed' | 'refused' | 'failed';
+
+export interface TroubleRepairResult {
+  readonly outcome: TroubleRepairOutcome;
+}
+
+export type TroubleStep = 'network' | 'printer' | 'message' | 'queue' | 'windows';
+
 export interface TypedAddress {
   readonly address: string;
 }
@@ -744,6 +784,9 @@ export interface Commands {
   'updates.install': { request: Record<string, never>; response: Record<string, never> };
   'updates.cancel': { request: Record<string, never>; response: Record<string, never> };
   'updates.dismiss': { request: Record<string, never>; response: Record<string, never> };
+  'trouble.check': { request: TroubleCheck; response: TroubleFinding };
+  'trouble.repair': { request: TroubleRepair; response: TroubleRepairResult };
+  'trouble.undo': { request: TroubleRepair; response: TroubleRepairResult };
 }
 
 export interface Events {

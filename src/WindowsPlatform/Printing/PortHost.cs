@@ -19,4 +19,12 @@ public static class PortHost
         var exact = new UriBuilder(uri.Scheme is "https" or "ipps" ? "ipps" : "ipp", uri.Host, uri.Port, uri.AbsolutePath);
         return [exact.Uri.AbsoluteUri, uri.Host];
     }
+
+    /// <returns>The one place where the port sends its documents now. Null when it does not tell.</returns>
+    public static string? TargetOf(string port, string? hostName, string? address)
+    {
+        // An internet port gives its whole address first, then its host.
+        var hosts = Of(port, hostName, address).ToList();
+        return hosts.Find(host => !host.Contains("://", StringComparison.Ordinal));
+    }
 }

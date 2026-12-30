@@ -1,0 +1,16 @@
+.trouble-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+/* What will be copied, exactly. */
+.trouble-summary {
+  margin: 0;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: var(--size-note);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}

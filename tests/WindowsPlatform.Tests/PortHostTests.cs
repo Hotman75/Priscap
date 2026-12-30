@@ -20,6 +20,16 @@ public class PortHostTests
     public void Finds_the_device_behind_a_port(string port, string? hostName, string? address, params string[] expected) =>
         Assert.Equal(expected, PortHost.Of(port, hostName, address));
 
+    [Theory]
+    [InlineData("IP_10.0.0.5", "10.0.0.5", null, "10.0.0.5")]
+    [InlineData("Office", "printer.local", "10.0.0.5", "printer.local")]
+    [InlineData("Office", " ", "10.0.0.5", "10.0.0.5")]
+    [InlineData("Office", "fe80::1", null, "fe80::1")]
+    [InlineData("http://10.0.0.5:8631/printers/Office", null, null, "10.0.0.5")]
+    [InlineData("USB001", null, null, null)]
+    public void Tells_where_a_port_sends_its_documents_now(string port, string? hostName, string? address, string? expected) =>
+        Assert.Equal(expected, PortHost.TargetOf(port, hostName, address));
+
     [Fact]
     public void Reads_the_printers_of_this_computer()
     {

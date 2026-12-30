@@ -4,7 +4,9 @@ import type { AppSettings, Commands, Events } from './contract.generated';
 import { fakePrinters } from './fakePrinters';
 import { fakePrinting } from './fakePrinting';
 import { fakeScanning } from './fakeScanning';
+import { fakeTrouble } from './fakeTrouble';
 import { fakeUpdates } from './fakeUpdates';
+import { Unanswered } from './unanswered';
 import type { Transport } from './transport';
 
 export type Handlers = { [N in keyof Commands]: (request: Commands[N]['request']) => Commands[N]['response'] };
@@ -26,6 +28,7 @@ export function fakeCore(initial: AppSettings = { theme: 'system', language: 'sy
     ...fakePrinters(address.get('printers'), send),
     ...fakePrinting(address.get('print'), dropped, send),
     ...fakeScanning(address.get('scan'), send),
+    ...fakeTrouble(address.get('trouble')),
     ...fakeUpdates(address.get('updates'), send),
     'app.info': () => ({ name: 'Printer app', version: '0.0.0', repositoryUrl: 'https://repository.example', iconUrl }),
     'app.reportFailure': ({ details }) => {
@@ -47,6 +50,7 @@ export function fakeCore(initial: AppSettings = { theme: 'system', language: 'sy
       try {
         answer({ kind: 'response', id, ok: true, data: handlers[name](data) });
       } catch (error) {
+        if (error instanceof Unanswered) return;
         if (!(error instanceof BridgeError)) throw error;
         answer({ kind: 'response', id, ok: false, error: { code: error.code, parameters: error.parameters } });
       }

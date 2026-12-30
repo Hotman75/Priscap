@@ -5,4 +5,8 @@
   <ItemGroup>
     <ProjectReference Include="../Devices/Devices.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="PrinterApp.WindowsPlatform.Tests" />
+  </ItemGroup>
+
 </Project>

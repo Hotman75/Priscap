@@ -17,6 +17,9 @@ public sealed record DeviceNetwork(
     /// <summary>Null when this computer does not tell.</summary>
     public IMacAddressReader? MacAddresses { get; init; }
 
+    /// <summary>Whether this computer is on a network at all.</summary>
+    public Func<bool> IsConnected { get; init; } = NetworkPresence.IsConnected;
+
     /// <param name="macAddresses">Null when this computer does not tell.</param>
     /// <param name="knownHosts">The addresses of the printers that were added to this computer.</param>
     public static DeviceNetwork Local(IMacAddressReader? macAddresses, Func<IReadOnlyList<string>> knownHosts) => new(

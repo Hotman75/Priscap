@@ -110,7 +110,7 @@ export function App({ info }: { info: AppInfo }) {
             onHelp={() => openPrinterPage('troubleshooting')}
           />
         ) : section === 'printer' ? (
-          <PrinterSection page={printerPage} goingAgain={goingAgain} onOpen={openPrinterPage} onNavigate={navigate} onGuide={openGuide} />
+          <PrinterSection app={info} page={printerPage} goingAgain={goingAgain} onOpen={openPrinterPage} onNavigate={navigate} onGuide={openGuide} />
         ) : section === 'print' ? (
           <PrintScreen desk={desk} onAddPrinter={() => openPrinterPage('add')} onHelp={() => openPrinterPage('troubleshooting')} onGuide={openGuide} />
         ) : section === 'scan' ? (
