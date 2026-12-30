@@ -26,7 +26,11 @@ export function useUnprinted(correction: Correction, run: PrintRun | null): Guar
 
   useEffect(() => {
     if (!sent || !run || run.id === sent.after || !isOver(run)) return;
-    if (run.stage === 'completed') printed.current = sent.look;
+    if (run.stage === 'completed') {
+      printed.current = sent.look;
+      // Nothing is left to lose: the question would no longer be true.
+      setWaiting((asked) => (asked?.look === sent.look ? null : asked));
+    }
     setSent(null);
   }, [sent, run]);
 

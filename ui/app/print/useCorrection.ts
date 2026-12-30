@@ -123,6 +123,7 @@ export function useCorrection(bridge: Bridge, file: OpenDocument, printerId: str
     });
   };
 
+  const held = () => (isThere(shown.current?.id) && shown.current?.isCorrected ? shown.current.look : null);
   const isThere = (id: string | undefined) => id !== undefined && (documentId === id || file.parts.some((part) => part.id === id));
 
   return {
@@ -149,8 +150,10 @@ export function useCorrection(bridge: Bridge, file: OpenDocument, printerId: str
       if (!isThere(holder) || (id !== undefined && id !== holder) || !pages.document) return null;
       const look = lookOf(pages.document);
       if (hasDraft.current) return `${look}\ndraft`;
-      return isCorrected(pages.document) && look !== givenUp.current ? look : null;
+      // Without the last ones, those the open document already holds are still there.
+      if (look === givenUp.current) return held();
+      return isCorrected(pages.document) ? look : null;
     },
-    held: () => (isThere(shown.current?.id) && shown.current?.isCorrected ? shown.current.look : null),
+    held,
   };
 }

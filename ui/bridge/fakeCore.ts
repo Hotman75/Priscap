@@ -18,11 +18,12 @@ export function fakeCore(initial: AppSettings = { theme: 'system', language: 'sy
   let settings = initial;
   let receive: (message: unknown) => void = () => {};
   const address = new URLSearchParams(location.search);
-  /** The real core takes its time: `slow` says how many milliseconds. */
+  /** The real core takes its time: `slow` says how many milliseconds, and `slowed` for which command only. */
   const delay = Number(address.get('slow') ?? 0);
-  const answer = (message: unknown) => (delay > 0 ? setTimeout(() => receive(message), delay) : queueMicrotask(() => receive(message)));
+  const slowed = address.get('slowed');
+  const answer = (message: unknown, name?: string) => (delay > 0 && (!slowed || slowed === name) ? setTimeout(() => receive(message), delay) : queueMicrotask(() => receive(message)));
 
-  const send: Send = (name, data) => answer({ kind: 'event', name, data });
+  const send: Send = (name, data) => answer({ kind: 'event', name, data }, name);
 
   const dropped = new Map<string, string>();
   const documents: FakeDocuments = new Map();
@@ -51,11 +52,11 @@ export function fakeCore(initial: AppSettings = { theme: 'system', language: 'sy
       const { kind, id, name, data } = message as { kind: string; id: number; name: keyof Commands; data: never };
       if (kind !== 'request') return;
       try {
-        answer({ kind: 'response', id, ok: true, data: handlers[name](data) });
+        answer({ kind: 'response', id, ok: true, data: handlers[name](data) }, name);
       } catch (error) {
         if (error instanceof Unanswered) return;
         if (!(error instanceof BridgeError)) throw error;
-        answer({ kind: 'response', id, ok: false, error: { code: error.code, parameters: error.parameters } });
+        answer({ kind: 'response', id, ok: false, error: { code: error.code, parameters: error.parameters } }, name);
       }
     },
     sendFiles: (token, files) => void dropped.set(token, files[0]!.name),

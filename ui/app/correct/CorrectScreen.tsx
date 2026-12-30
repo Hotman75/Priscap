@@ -35,8 +35,9 @@ interface Props {
   busyText?: string;
   /** Told whether something is typed that is not on the page yet. */
   onDraft?(isDraft: boolean): void;
-  /** The corrected pages could not be made. */
+  /** The corrected pages could not be made, or another file not be opened. */
   failure?: BridgeError | null;
+  /** The way out when the corrected pages cannot be made. */
   onLeaveAsItWas?(): void;
   t: Translate;
 }
@@ -68,6 +69,13 @@ export function CorrectScreen({ desk, document, title, back, action, onBack, isB
     onDraft?.(isDraft);
     return () => onDraft?.(false);
   }, [isDraft]);
+
+  // Another tab closes this screen: what was typed goes on the page, as when going to another word.
+  const layDraft = useRef(() => {});
+  layDraft.current = () => {
+    if (isDraft && !writing.isBusy) void writing.apply();
+  };
+  useEffect(() => () => layDraft.current(), []);
 
   // The keyboard goes on from the word that was just left.
   useLayoutEffect(() => {
@@ -179,7 +187,7 @@ export function CorrectScreen({ desk, document, title, back, action, onBack, isB
           {desk.editing.failure && <Message tone="blocked" isBanner text={t(desk.editing.failure.code, desk.editing.failure.parameters)} />}
           {unmade && (
             <Message tone="blocked" isBanner text={t(unmade.code, unmade.parameters)}>
-              <Button onClick={onLeaveAsItWas}>{t('correct.leaveAsItWas')}</Button>
+              {onLeaveAsItWas && <Button onClick={onLeaveAsItWas}>{t('correct.leaveAsItWas')}</Button>}
             </Message>
           )}
           {failure && (
@@ -189,7 +197,7 @@ export function CorrectScreen({ desk, document, title, back, action, onBack, isB
           )}
           {writing.isTight && (
             <Message isBanner text={t('correct.tight')}>
-              <Button onClick={() => edit('pages.undo')}>{t('correct.tight.undo')}</Button>
+              <Button disabled={isBusy} onClick={() => edit('pages.undo')}>{t('correct.tight.undo')}</Button>
               <Button kind="quiet" onClick={writing.forget}>
                 {t('correct.tight.keep')}
               </Button>

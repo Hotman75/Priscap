@@ -254,7 +254,7 @@ test('the keyboard goes back to the word when the core takes its time', async ({
 });
 
 test('nothing changes while the corrected pages are being made', async ({ page }) => {
-  await openFile(page, '&slow=700');
+  await openFile(page, '&slow=4000&slowed=pages.toPrint');
   await page.locator('.correct-way').click();
   await correctPaul(page);
   await button(page, 'Back to settings').click();
@@ -293,4 +293,32 @@ test('closing a corrected document that is still being printed says so', async (
   await expect(page.getByRole('alertdialog')).toContainText('still being printed');
   await button(page, 'Keep them').click();
   await expect(page.locator('.run')).toBeVisible();
+});
+
+test('what was typed is on the page after a visit to another tab', async ({ page }) => {
+  await openFile(page);
+  await page.locator('.correct-way').click();
+  await button(page, 'Paul').click();
+  await field(page).fill('Anna');
+  await page.locator('.top-bar-tab').nth(1).click();
+  await page.locator('.top-bar-tab', { hasText: /^Print$/ }).click();
+  await expect(button(page, 'Anna')).toBeVisible();
+  await expect(page.getByText('1 word corrected')).toBeVisible();
+});
+
+test('corrections kept in the document are still asked about once later ones are given up', async ({ page }) => {
+  await openFile(page);
+  await page.locator('.correct-way').click();
+  await correctPaul(page);
+  await button(page, 'Back to settings').click();
+  await expect(page.locator('.print-start')).toBeEnabled();
+  await page.locator('.correct-way').click();
+  await button(page, 'Martin').click();
+  await field(page).fill('!!!');
+  await field(page).press('Enter');
+  await expect(page.getByText('2 words corrected')).toBeVisible();
+  await button(page, 'Back to settings').click();
+  await button(page, 'Go back without the corrections').click();
+  await button(page, 'Close this file').click();
+  await expect(page.getByRole('alertdialog')).toBeVisible();
 });
