@@ -27,7 +27,8 @@ public abstract class PrintingTest : IAsyncLifetime
     protected static PrintTiming Fast { get; } = new()
     {
         BetweenReadings = TimeSpan.FromMilliseconds(15),
-        LongestSilence = TimeSpan.FromSeconds(2),
+        // Long enough for a slow machine that runs every test at once.
+        LongestSilence = TimeSpan.FromSeconds(30),
         BriefStop = TimeSpan.Zero,
         AfterCancel = TimeSpan.FromSeconds(10),
     };

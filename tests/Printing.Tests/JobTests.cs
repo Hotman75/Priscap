@@ -46,7 +46,7 @@ public sealed class JobTests : PrintingTest
         var recipe = await RecipeAsync("printer", Gray);
         await ChangeAsync("printer", scenario);
         var printing = PrintAsync("printer", document, recipe);
-        await UntilAsync(() => Progress.Any(p => p.Reasons.Contains("printer-stopped")));
+        await UntilAsync(() => Progress.Any(p => p.Reasons.Contains("printer-stopped")), printing);
         Assert.False(printing.IsCompleted);
         await ChangeAsync("printer", "normal");
         Assert.Equal(PrintResult.Completed, (await printing).Result);
@@ -60,9 +60,9 @@ public sealed class JobTests : PrintingTest
         using var document = new ColoredDocument(30);
         var recipe = await RecipeAsync("printer", Gray);
         var printing = PrintAsync("printer", document, recipe, timing: Fast with { BriefStop = TimeSpan.FromMinutes(5) });
-        await UntilAsync(() => Progress.Any(p => p.Printed > 0));
+        await UntilAsync(() => Progress.Any(p => p.Printed > 0), printing);
         await ChangeAsync("printer", scenario);
-        await UntilAsync(() => Progress.Any(p => p.Phase == PrintPhase.Stopped));
+        await UntilAsync(() => Progress.Any(p => p.Phase == PrintPhase.Stopped), printing);
         await ChangeAsync("printer", "normal");
         Assert.Equal(PrintResult.Completed, (await printing).Result);
     }
@@ -125,9 +125,9 @@ public sealed class JobTests : PrintingTest
         using var document = new ColoredDocument(1);
         var recipe = await RecipeAsync("printer", Gray with { Copies = 30 });
         var printing = PrintAsync("printer", document, recipe);
-        await UntilAsync(() => Progress.Any(p => p.Printed > 0));
+        await UntilAsync(() => Progress.Any(p => p.Printed > 0), printing);
         await ChangeAsync("printer", scenario);
-        await UntilAsync(() => Progress.Any(p => p.Phase == PrintPhase.Stopped));
+        await UntilAsync(() => Progress.Any(p => p.Phase == PrintPhase.Stopped), printing);
         Assert.Equal(waitsForPaper, Progress.Last(p => p.Phase == PrintPhase.Stopped).WaitsForPaper);
         await ChangeAsync("printer", "normal");
         await printing;
@@ -164,8 +164,8 @@ public sealed class JobTests : PrintingTest
     {
         using var document = new ColoredDocument(1);
         var recipe = await RecipeAsync("printer", Gray with { Copies = 99 });
-        var printing = PrintAsync("printer", document, recipe);
-        await UntilAsync(() => Progress.Any(p => p.Printed > 0));
+        var printing = PrintAsync("printer", document, recipe, timing: Fast with { LongestSilence = TimeSpan.FromSeconds(2) });
+        await UntilAsync(() => Progress.Any(p => p.Printed > 0), printing);
         await ChangeAsync("printer", "offline");
         Assert.Equal(PrintError.ContactLost, (await Assert.ThrowsAsync<PrintException>(() => printing)).Error);
     }
@@ -176,7 +176,7 @@ public sealed class JobTests : PrintingTest
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(Cancel);
         using var document = new ColoredDocument(1);
         var printing = PrintAsync("printer", document, await RecipeAsync("printer", Gray with { Copies = 99 }), stop.Token);
-        await UntilAsync(() => Progress.Any(p => p.Printed > 0));
+        await UntilAsync(() => Progress.Any(p => p.Printed > 0), printing);
         await stop.CancelAsync();
         var outcome = await printing;
         Assert.Equal(PrintResult.Canceled, outcome.Result);
@@ -241,9 +241,13 @@ public sealed class JobTests : PrintingTest
     private static (PrintPhase, int, int, int, int) Tuple(PrintProgress p) => (p.Phase, p.Sent, p.ToSend, p.Printed, p.ToPrint);
 
     /// <summary>The limit is for what never happens: a slow machine takes long to draw thirty pages.</summary>
-    private static async Task UntilAsync(Func<bool> condition)
+    private static async Task UntilAsync(Func<bool> condition, Task<PrintOutcome>? printing = null)
     {
         for (var end = Environment.TickCount64 + 90_000; !condition(); await Task.Delay(10, Cancel))
+        {
+            // What a print that is over has to say is worth more than a wait for nothing.
+            if (printing is { IsCompleted: true } && !condition()) Assert.Fail($"The print ended first: {await printing}");
             Assert.True(Environment.TickCount64 < end, "It never happened.");
+        }
     }
 }
