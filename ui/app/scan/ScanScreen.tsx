@@ -16,6 +16,7 @@ import { useFormats } from '../preferences/useFormats';
 import { counted } from '../print/wording';
 import { usePrinters } from '../printers/printers';
 import { sourceToResume, sourceUsed } from './choices';
+import { formatName } from './formatName';
 import { SavedPanel } from './SavedPanel';
 import { SavePanel } from './SavePanel';
 import { lacksScanner } from './scanner';
@@ -133,7 +134,7 @@ export function ScanScreen({ scan, pages, saving, unfinished, onPrint, onAddPrin
   ) : saved ? undefined : (
     <Button kind="main" className="print-start" disabled={pageCount === 0 || saving.saving.isRunning || saving.choices.name.trim() === ''} onClick={saving.save}>
       <Save size={20} aria-hidden />
-      {saving.saving.isRunning ? t('save.running') : t('save.start', { format: t(`save.format.${saving.choices.format === 'searchablePdf' ? 'pdf' : saving.choices.format}`) })}
+      {saving.saving.isRunning ? t('save.running') : t('save.start', { format: formatName(saving.choices.format, t) })}
     </Button>
   );
   const pagesText = counted('print.pageCount', pageCount, t);

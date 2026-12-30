@@ -133,6 +133,20 @@ public sealed class WorkServiceTests : ScanTest
     }
 
     [Fact]
+    public async Task Saves_a_file_to_be_archived()
+    {
+        await ScanThreeAsync();
+        var order = Order("Letter") with { Format = SaveFormat.ArchivePdf };
+
+        var measure = Work.Measure(order, Cancel);
+        var saved = Work.Save(order, Cancel);
+
+        Assert.Equal(("Letter.pdf", 1, measure.Bytes), (saved.Name, saved.Files, saved.Bytes));
+        Assert.True(File.ReadAllBytes(Path.Combine(System.Documents, "Letter.pdf")).AsSpan().IndexOf("pdfaid:part"u8) > 0);
+        Assert.Equal(0, Recognizer.PagesRead);
+    }
+
+    [Fact]
     public async Task Weighs_but_does_not_save_a_searchable_pdf_when_no_language_can_be_read()
     {
         await ScanThreeAsync();

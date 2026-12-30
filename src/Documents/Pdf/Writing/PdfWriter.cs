@@ -174,17 +174,8 @@ public static class PdfWriter
 
     private static void AddPicture(PdfiumNewDocumentHandle document, int at, PdfPage page)
     {
-        switch (page)
-        {
-            case PicturePage picture:
-                using (PdfiumLibrary.Enter()) PdfPictures.Add(document, at, picture.Size, picture.Jpeg, new(1, 0, 0, 1, 0, 0));
-                break;
-            case KeptPage { Origin: { Crop: null, Document: ImageDocument image } origin } when image.ReadJpeg() is { } jpeg:
-                using (PdfiumLibrary.Enter()) PdfPictures.Add(document, at, image, jpeg, origin.Turns);
-                break;
-            default:
-                throw new ArgumentException("This page has to be drawn first.", nameof(page));
-        }
+        var (size, jpeg, toSeen) = PdfPictures.Find(page);
+        using (PdfiumLibrary.Enter()) PdfPictures.Add(document, at, size, jpeg, toSeen);
     }
 
     /// <summary>Called inside of the lock of the library.</summary>

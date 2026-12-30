@@ -3,7 +3,7 @@
 ## Unreleased
 - Find and add network printers, without a driver or administrator rights.
 - Print PDF files and pictures, with a preview of each sheet; several documents in one go.
-- Scan from the glass or the feeder, turn, crop and move the pages, and save them as PDF, JPEG, PNG or TIFF. The text of a PDF can be searched.
+- Scan from the glass or the feeder, turn, crop and move the pages, and save them as PDF, PDF/A for archiving, JPEG, PNG or TIFF. The text of a PDF can be searched.
 - Photocopy.
 - Ink: levels, optional saving, what a page costs, and the share a printer spends on its own upkeep when it can be measured or estimated.
 - Help when a printer stops, and "It won't print", which looks for the cause step by step.

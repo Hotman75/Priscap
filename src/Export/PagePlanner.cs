@@ -1,13 +1,22 @@
 using PrinterApp.Documents;
 using PrinterApp.Documents.Pdf.Writing;
+using PrinterApp.Documents.Pdf.Writing.Archive;
 
 namespace PrinterApp.Export;
 
 /// <summary>Chooses, for each page, between leaving it as it is and drawing it.</summary>
-internal sealed class PagePlanner(IOpenDocument document, CancellationToken cancellation)
+/// <param name="isArchive">The file is for <see cref="ArchiveWriter"/>.</param>
+/// <param name="wanted">What is asked for, if anything.</param>
+internal sealed class PagePlanner(IOpenDocument document, bool isArchive, PictureQuality? wanted, CancellationToken cancellation)
 {
     /// <summary>Under this, drawing a page would lose its text for little.</summary>
     private const long LightPage = 200 * 1024;
+
+    /// <summary>
+    /// How the pages that cannot be kept are first drawn. In a file to be archived these are all those of a PDF:
+    /// drawing them better than asked would take twice the time and the memory.
+    /// </summary>
+    private readonly PictureQuality _first = isArchive ? wanted ?? PictureQuality.Finest : PictureQuality.Finest;
 
     private readonly Dictionary<int, bool> _staysTheSame = [];
     private PlannedPage[]? _originals;
@@ -30,7 +39,8 @@ internal sealed class PagePlanner(IOpenDocument document, CancellationToken canc
         for (var i = 0; i < pages.Length; i++)
         {
             cancellation.ThrowIfCancellationRequested();
-            pages[i] = Originals[i].Bytes > limit ? Lighter(Originals[i], Draw(i, quality)) : Originals[i];
+            var isDone = Originals[i].IsDrawn && quality == _first;
+            pages[i] = Originals[i].Bytes > limit && !isDone ? Lighter(Originals[i], Draw(i, quality)) : Originals[i];
             if (pages[i].Page is PicturePage && (drawn += pages[i].Bytes) > maximum) return null;
         }
         return Settle(pages, quality);
@@ -66,9 +76,9 @@ internal sealed class PagePlanner(IOpenDocument document, CancellationToken canc
         for (var i = 0; i < pages.Length; i++)
         {
             cancellation.ThrowIfCancellationRequested();
-            pages[i] = document.GetOrigin(i) is { } origin && On(i, () => PdfWriter.CanKeep(origin))
+            pages[i] = document.GetOrigin(i) is { } origin && On(i, () => isArchive ? ArchiveWriter.CanKeep(origin) : PdfWriter.CanKeep(origin))
                 ? new(new KeptPage(origin), 0)
-                : Draw(i, PictureQuality.Finest);
+                : Draw(i, _first);
         }
         return pages;
     }

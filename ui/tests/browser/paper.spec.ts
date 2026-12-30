@@ -172,6 +172,17 @@ test('pages saved as one TIFF file', async ({ page }) => {
   await expect(page.locator('.message-ok')).toBeVisible();
 });
 
+test('pages saved as a file to be archived', async ({ page }) => {
+  await open(page, 'scan');
+  await start(page).click();
+  await expect(button(page, 'Save as PDF')).toBeVisible({ timeout: 10_000 });
+  await page.getByLabel('Format', { exact: true }).selectOption('archivePdf');
+  await expect(page.getByLabel('Quality', { exact: true })).toBeVisible();
+  await check(page, 'scan-archive');
+  await button(page, 'Save as PDF/A').click();
+  await expect(page.locator('.message-ok')).toBeVisible();
+});
+
 test('a language added to Windows is seen on the way back', async ({ page }) => {
   await open(page, 'scan', 'textAdded');
   await start(page).click();

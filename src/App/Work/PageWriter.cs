@@ -9,11 +9,11 @@ namespace PrinterApp.App.Work;
 /// <param name="words">What was read on each page. Null for a file that is not searchable.</param>
 internal sealed class PageWriter(IOpenDocument pages, SaveOrder order, IReadOnlyList<IReadOnlyList<PageWord>>? words = null)
 {
-    private readonly bool _isPdf = order.Format is SaveFormat.Pdf or SaveFormat.SearchablePdf;
+    private readonly bool _isPdf = order.Format is SaveFormat.Pdf or SaveFormat.SearchablePdf or SaveFormat.ArchivePdf;
 
     public string Extension => order.Format switch
     {
-        SaveFormat.Pdf or SaveFormat.SearchablePdf => ".pdf",
+        _ when _isPdf => ".pdf",
         SaveFormat.Jpeg => ".jpg",
         SaveFormat.Tiff => ".tif",
         _ => ".png",
@@ -30,7 +30,7 @@ internal sealed class PageWriter(IOpenDocument pages, SaveOrder order, IReadOnly
     {
         if (_isPdf)
         {
-            var settings = new PdfExportSettings(HealthReport.Same<PdfQuality>(order.Quality), order.MaximumBytes) { Words = words };
+            var settings = new PdfExportSettings(HealthReport.Same<PdfQuality>(order.Quality), order.MaximumBytes) { Words = words, IsArchive = order.Format == SaveFormat.ArchivePdf };
             var result = PdfExporter.Write(pages, settings, output, cancellationToken);
             (Fits, LosesPassword) = (result.Fits, result.LosesPassword);
             return;

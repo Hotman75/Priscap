@@ -1,5 +1,6 @@
 using PrinterApp.Documents;
 using PrinterApp.Documents.Pdf.Writing;
+using PrinterApp.Documents.Pdf.Writing.Archive;
 
 namespace PrinterApp.Export;
 
@@ -17,27 +18,28 @@ public static class PdfExporter
         if (settings.MaximumBytes is <= 0 or > PdfExportSettings.HighestMaximum)
             throw new ArgumentOutOfRangeException(nameof(settings), settings.MaximumBytes, "This size cannot be asked for.");
         if (settings.Words is { } words && words.Count != document.PageCount) throw new ArgumentException("Each page needs its words.", nameof(settings));
+        if (settings is { IsArchive: true, Words: not null }) throw new ArgumentException("A file to be archived holds no words.", nameof(settings));
         var wanted = PictureQuality.Of(settings.Quality);
-        var planner = new PagePlanner(document, cancellation);
+        var planner = new PagePlanner(document, settings.IsArchive, wanted, cancellation);
         var pages = wanted is { } quality ? planner.Reduce(quality)! : planner.Plan();
         var (written, result) = settings.MaximumBytes is { } maximum
-            ? WriteWithin(maximum, pages, wanted, planner, settings.Words, output, cancellation)
-            : WriteAll(pages, settings.Words, output, cancellation);
+            ? WriteWithin(maximum, pages, wanted, planner, settings, output, cancellation)
+            : WriteAll(pages, settings, output, cancellation);
         var losesPassword = Enumerable.Range(0, document.PageCount).Any(document.IsProtected) && !PdfWriter.IsWholeFile(ToPages(written, settings.Words));
         return result with { LosesPassword = losesPassword };
     }
 
     private static (IReadOnlyList<PlannedPage> Pages, PdfExportResult Result) WriteAll(
-        IReadOnlyList<PlannedPage> pages, IReadOnlyList<IReadOnlyList<PageWord>>? words, Stream output, CancellationToken cancellation)
+        IReadOnlyList<PlannedPage> pages, PdfExportSettings settings, Stream output, CancellationToken cancellation)
     {
         var counter = new CountingOutput(output);
-        PdfWriter.Write(ToPages(pages, words), counter, cancellation);
+        WriteFile(pages, settings, counter, cancellation);
         return (pages, new(counter.Length, Fits: true, CountDrawn(pages), LosesPassword: false));
     }
 
     private static (IReadOnlyList<PlannedPage> Pages, PdfExportResult Result) WriteWithin(
         long maximum, IReadOnlyList<PlannedPage> first, PictureQuality? wanted, PagePlanner planner,
-        IReadOnlyList<IReadOnlyList<PageWord>>? words, Stream output, CancellationToken cancellation)
+        PdfExportSettings settings, Stream output, CancellationToken cancellation)
     {
         var whole = TryWrite(first);
         if (whole.Result.Fits) return whole;
@@ -52,10 +54,16 @@ public static class PdfExporter
         (IReadOnlyList<PlannedPage> Pages, PdfExportResult Result) TryWrite(IReadOnlyList<PlannedPage> pages)
         {
             var file = new BoundedOutput(maximum);
-            PdfWriter.Write(ToPages(pages, words), file, cancellation);
+            WriteFile(pages, settings, file, cancellation);
             if (file.Fits) file.CopyKeptTo(output);
             return (pages, new(file.Length, file.Fits, CountDrawn(pages), LosesPassword: false));
         }
+    }
+
+    private static void WriteFile(IReadOnlyList<PlannedPage> pages, PdfExportSettings settings, Stream output, CancellationToken cancellation)
+    {
+        if (settings.IsArchive) ArchiveWriter.Write([.. pages.Select(p => p.Page)], output, cancellation);
+        else PdfWriter.Write(ToPages(pages, settings.Words), output, cancellation);
     }
 
     private static PdfPage[] ToPages(IReadOnlyList<PlannedPage> pages, IReadOnlyList<IReadOnlyList<PageWord>>? words) =>

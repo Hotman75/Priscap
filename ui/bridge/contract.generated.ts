@@ -465,7 +465,7 @@ export interface SaveFolder {
   readonly name: string;
 }
 
-export type SaveFormat = 'pdf' | 'searchablePdf' | 'jpeg' | 'png' | 'tiff';
+export type SaveFormat = 'pdf' | 'searchablePdf' | 'archivePdf' | 'jpeg' | 'png' | 'tiff';
 
 export interface SaveMeasure {
   readonly bytes: number;
