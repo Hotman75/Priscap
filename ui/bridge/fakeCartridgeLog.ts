@@ -37,13 +37,16 @@ const scenarios: Readonly<Record<string, readonly LoggedCartridge[]>> = {
 export function fakeCartridgeLog(scenario: string | null) {
   let cartridges = scenarios[scenario ?? 'ready'] ?? scenarios.ready!;
   let openings = 0;
-  let lastRead = -Infinity;
+  let isOpening = false;
   const answer = (): CartridgeLog => ({ currency: 'EUR', countsPages: scenario !== 'pagesUncounted', since: cartridges[0]?.stays.at(-1)?.since ?? null, cartridges });
   return {
     read() {
       // The link reads the log first, then its screen does. In development, each opens twice in a row.
-      if (performance.now() - lastRead > 50) openings++;
-      lastRead = performance.now();
+      if (!isOpening) {
+        openings++;
+        isOpening = true;
+        setTimeout(() => (isOpening = false));
+      }
       if (scenario === 'logUnread' && openings === 2) throw new BridgeError('error.unexpected');
       return answer();
     },
