@@ -18,7 +18,7 @@ public sealed class TextFileTests : ExportTest
         using var work = Scan(words.Length);
         using var document = work.Open();
         var file = new MemoryStream();
-        TextExporter.Write(document, words, format, file, Token);
+        TextExporter.Write(document, words, format, new("Letter", "en"), file, Token);
         return file.ToArray();
     }
 
@@ -51,6 +51,19 @@ public sealed class TextFileTests : ExportTest
         Assert.Equal(["First", "", "Third"], content.Descendants(T + "p").Select(p => p.Value));
         Assert.Equal(["M0", "M1", "M2"], content.Descendants(S + "style").Select(s => (string?)s.Attribute(S + "master-page-name")));
         Assert.Equal(3, Part(file, "styles.xml").Descendants(S + "master-page").Count());
+    }
+
+    [Fact]
+    public void LibreOffice_gets_an_indent_on_the_side_where_the_text_starts()
+    {
+        var file = Write(TextFormat.OpenDocument, new Typed()
+            .LineFromRight("שלום לכולם היום אנחנו נפגשים בגינה המשותפת כדי לדבר על העבודות", 525, 100)
+            .LineFromRight("של האביב ועל התקציב לשנה הבאה וגם על הזרעים", 525, 116)
+            .LineFromRight("פסקה שנייה מוזחת כולה", 450, 170).Words);
+
+        XNamespace look = "urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0";
+        var indents = Part(file, "content.xml").Descendants(S + "paragraph-properties").Select(p => ((string?)p.Attribute(look + "margin-left"))!);
+        Assert.Contains(indents, i => i != "0pt");
     }
 
     [Fact]

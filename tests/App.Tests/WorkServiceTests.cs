@@ -150,6 +150,9 @@ public sealed class WorkServiceTests : ScanTest
     [InlineData(SaveFormat.Word, "Letter.docx")]
     [InlineData(SaveFormat.OpenDocument, "Letter.odt")]
     [InlineData(SaveFormat.PlainText, "Letter.txt")]
+    [InlineData(SaveFormat.Markdown, "Letter.md")]
+    [InlineData(SaveFormat.WebPage, "Letter.html")]
+    [InlineData(SaveFormat.Epub, "Letter.epub")]
     public async Task Saves_the_text_of_all_the_pages_in_one_file(SaveFormat format, string name)
     {
         await ScanThreeAsync();
@@ -158,9 +161,12 @@ public sealed class WorkServiceTests : ScanTest
         var measure = Work.Measure(order, Cancel);
         var saved = Work.Save(order, Cancel);
 
-        Assert.Equal((name, 1, measure.Bytes, 3), (saved.Name, saved.Files, saved.Bytes, Recognizer.PagesRead));
+        Assert.Equal((name, 1, 3), (saved.Name, saved.Files, Recognizer.PagesRead));
+        // A book holds a number and a time of its own, that do not always shrink the same.
+        Assert.InRange(saved.Bytes - measure.Bytes, format == SaveFormat.Epub ? -40 : 0, format == SaveFormat.Epub ? 40 : 0);
         var file = Path.Combine(System.Documents, name);
-        if (format == SaveFormat.PlainText) Assert.Equal("Bonjour\r\n\r\nBonjour\r\n\r\nBonjour\r\n", File.ReadAllText(file));
+        if (format is SaveFormat.PlainText or SaveFormat.Markdown) Assert.Equal("Bonjour\r\n\r\nBonjour\r\n\r\nBonjour\r\n", File.ReadAllText(file));
+        else if (format == SaveFormat.WebPage) Assert.Contains("<html lang=\"fr-FR\"", File.ReadAllText(file), StringComparison.Ordinal);
         else Assert.Equal([.. "PK"u8], File.ReadAllBytes(file).Take(2));
     }
 

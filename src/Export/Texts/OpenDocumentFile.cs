@@ -132,8 +132,9 @@ internal static class OpenDocumentFile
             x.WriteAttributeString("margin-top", Look, Points(paragraph.Before));
             x.WriteAttributeString("margin-bottom", Look, "0pt");
             x.WriteAttributeString("line-height-at-least", Style, Points(paragraph.LineHeight));
-            x.WriteAttributeString(paragraph.IsRightToLeft ? "margin-right" : "margin-left", Look, Points(paragraph.Indent));
-            x.WriteAttributeString(paragraph.IsRightToLeft ? "margin-left" : "margin-right", Look, Points(paragraph.EndIndent));
+            // LibreOffice counts "left" from where the text starts, even for text read from the right.
+            x.WriteAttributeString("margin-left", Look, Points(paragraph.Indent));
+            x.WriteAttributeString("margin-right", Look, Points(paragraph.EndIndent));
             x.WriteAttributeString("text-indent", Look, Points(paragraph.FirstIndent));
             x.WriteAttributeString("text-align", Look, paragraph.Side switch { TextSide.Center => "center", TextSide.End => "end", _ => "start" });
             if (paragraph.IsRightToLeft) x.WriteAttributeString("writing-mode", Style, "rl-tb");

@@ -6,7 +6,7 @@ export const fileKinds = {
   word: ['word'],
   openDocument: ['openDocument'],
   image: ['jpeg', 'png', 'tiff'],
-  plainText: ['plainText'],
+  text: ['plainText', 'markdown', 'webPage', 'epub'],
 } as const satisfies Record<string, readonly SaveFormat[]>;
 
 export type FileKind = keyof typeof fileKinds;

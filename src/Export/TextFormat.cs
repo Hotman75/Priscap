@@ -1,3 +1,3 @@
 namespace PrinterApp.Export;
 
-public enum TextFormat { Word, OpenDocument, Plain }
+public enum TextFormat { Word, OpenDocument, Plain, Markdown, WebPage, Epub }

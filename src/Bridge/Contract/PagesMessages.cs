@@ -42,7 +42,7 @@ public sealed record PageMove(PageDesk Desk, IReadOnlyList<int> Pages, int? Befo
 
 /// <summary>A searchable PDF looks like a plain one. Its text can also be searched, selected and copied.
 /// The formats for text only hold what was read on the pages.</summary>
-public enum SaveFormat { Pdf, SearchablePdf, ArchivePdf, Word, OpenDocument, PlainText, Jpeg, Png, Tiff }
+public enum SaveFormat { Pdf, SearchablePdf, ArchivePdf, Word, OpenDocument, PlainText, Markdown, WebPage, Epub, Jpeg, Png, Tiff }
 
 public enum SaveQuality { Original, Standard, Small }
 

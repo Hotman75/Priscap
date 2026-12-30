@@ -96,12 +96,8 @@ internal static class TextLayout
         return shift > next.Size * 0.8 && !IsListItem(last.Text) || (current.Count > 1 && shift < -next.Size * 0.8);
     }
 
-    private static bool IsListItem(string text)
-    {
-        if (text.Length > 1 && "•·‣▪●○–—-*".Contains(text[0], StringComparison.Ordinal) && text[1] == ' ') return true;
-        var digits = text.TakeWhile(char.IsAsciiDigit).Count();
-        return digits is > 0 and < 3 && text.Length > digits + 1 && text[digits] is '.' or ')' && text[digits + 1] == ' ';
-    }
+    /// <summary>A long dash starts what somebody says: a line of its own, but not an item.</summary>
+    private static bool IsListItem(string text) => TextMarker.Of(text) is not null || text.StartsWith("— ", StringComparison.Ordinal);
 
     private static TextParagraph Make(List<TextLine> lines, double lead, double trail, double room, double pitch, double? above)
     {

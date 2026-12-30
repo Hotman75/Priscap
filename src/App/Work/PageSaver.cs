@@ -22,7 +22,7 @@ internal sealed class PageSaver(SaveFolderChoice folder, ISystemFolders system, 
         using var pages = document.Open(kept);
         // Without a language, the weight of a PDF is still worth knowing: the text adds little to it.
         var isRead = PageWriter.TextOf(order.Format) is not null || LanguagesFor(order)?.Used is not null;
-        var writer = new PageWriter(pages, order, isRead ? ReadFor(order, document, kept, pages, cancellationToken) : null);
+        var writer = new PageWriter(pages, order, isRead ? ReadFor(order, document, kept, pages, cancellationToken) : null, DetailsOf(order.Name));
         long bytes = 0;
         for (var file = 0; file < writer.Files; file++)
         {
@@ -44,13 +44,14 @@ internal sealed class PageSaver(SaveFolderChoice folder, ISystemFolders system, 
         using var pages = WorkFailures.Translate(() => document.Open(kept));
         var words = WorkFailures.Translate(() => ReadFor(order, document, kept, pages, cancellationToken));
         if (PageWriter.TextOf(order.Format) is not null && words?.Any(w => w.Count > 0) != true) throw new BridgeException(BridgeErrorCodes.NoTextFound);
-        var writer = new PageWriter(pages, order, words);
-        var name = FileNames.Clean(order.Name, writer.Extension) ?? FileNames.Clean(document.Name, writer.Extension) ?? "Scan";
+        var extension = PageWriter.ExtensionOf(order.Format);
+        var name = FileNames.Clean(order.Name, extension) ?? FileNames.Clean(document.Name, extension) ?? "Scan";
+        var writer = new PageWriter(pages, order, words, DetailsOf(name));
         List<string> parts = [];
         try
         {
             var bytes = WorkFailures.Translate(() => WriteParts(writer, place, parts, cancellationToken));
-            var files = InFolder(() => GiveNames(parts, place, name, writer.Extension));
+            var files = InFolder(() => GiveNames(parts, place, name, extension));
             _last = files[0];
             desk.MarkSaved(document, kept);
             return new(Path.GetFileName(files[0]), placeName, files.Count, bytes, writer.Fits, writer.LosesPassword);
@@ -71,6 +72,9 @@ internal sealed class PageSaver(SaveFolderChoice folder, ISystemFolders system, 
     }
 
     private TextLanguages? LanguagesFor(SaveOrder order) => order.Format == SaveFormat.SearchablePdf || PageWriter.TextOf(order.Format) is not null ? reader.Languages : null;
+
+    /// <summary>"und" is the tag for a language that is not known.</summary>
+    private TextDetails DetailsOf(string title) => new(title, reader.Languages.Used ?? "und");
 
     private IReadOnlyList<IReadOnlyList<PageWord>>? ReadFor(
         SaveOrder order, WorkingDocument document, ImmutableArray<EditedPage> kept, IOpenDocument pages, CancellationToken cancellationToken)

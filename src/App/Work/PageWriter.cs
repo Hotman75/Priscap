@@ -7,18 +7,22 @@ namespace PrinterApp.App.Work;
 
 /// <summary>Turns pages into the content of files: one for a PDF, a text or a TIFF, one per page for other pictures.</summary>
 /// <param name="words">What was read on each page. Null for a file that holds no text.</param>
-internal sealed class PageWriter(IOpenDocument pages, SaveOrder order, IReadOnlyList<IReadOnlyList<PageWord>>? words = null)
+/// <param name="details">For a file of text.</param>
+internal sealed class PageWriter(IOpenDocument pages, SaveOrder order, IReadOnlyList<IReadOnlyList<PageWord>>? words, TextDetails details)
 {
     private readonly bool _isPdf = order.Format is SaveFormat.Pdf or SaveFormat.SearchablePdf or SaveFormat.ArchivePdf;
 
     private readonly TextFormat? _text = TextOf(order.Format);
 
-    public string Extension => order.Format switch
+    public static string ExtensionOf(SaveFormat format) => format switch
     {
-        _ when _isPdf => ".pdf",
+        SaveFormat.Pdf or SaveFormat.SearchablePdf or SaveFormat.ArchivePdf => ".pdf",
         SaveFormat.Word => ".docx",
         SaveFormat.OpenDocument => ".odt",
         SaveFormat.PlainText => ".txt",
+        SaveFormat.Markdown => ".md",
+        SaveFormat.WebPage => ".html",
+        SaveFormat.Epub => ".epub",
         SaveFormat.Jpeg => ".jpg",
         SaveFormat.Tiff => ".tif",
         _ => ".png",
@@ -37,6 +41,9 @@ internal sealed class PageWriter(IOpenDocument pages, SaveOrder order, IReadOnly
         SaveFormat.Word => TextFormat.Word,
         SaveFormat.OpenDocument => TextFormat.OpenDocument,
         SaveFormat.PlainText => TextFormat.Plain,
+        SaveFormat.Markdown => TextFormat.Markdown,
+        SaveFormat.WebPage => TextFormat.WebPage,
+        SaveFormat.Epub => TextFormat.Epub,
         _ => null,
     };
 
@@ -51,7 +58,7 @@ internal sealed class PageWriter(IOpenDocument pages, SaveOrder order, IReadOnly
         }
         if (_text is not null || order.Format == SaveFormat.Tiff)
         {
-            if (_text is { } format) TextExporter.Write(pages, words ?? throw new InvalidOperationException("The pages were not read."), format, output, cancellationToken);
+            if (_text is { } format) TextExporter.Write(pages, words ?? throw new InvalidOperationException("The pages were not read."), format, details, output, cancellationToken);
             else PictureExporter.WriteTiff(pages, output, cancellationToken);
             LosesPassword = Enumerable.Range(0, pages.PageCount).Any(pages.IsProtected);
             return;

@@ -327,8 +327,8 @@ export function fakeScanning(scenario: string | null, send: Send, documents: Fak
       return { font: font ?? 'Arial', fits: next.length <= 16 };
     },
     'pages.save': ({ desk, name, format }) => {
-      const extension = { pdf: 'pdf', searchablePdf: 'pdf', archivePdf: 'pdf', word: 'docx', openDocument: 'odt', plainText: 'txt', jpeg: 'jpg', png: 'png', tiff: 'tif' }[format];
-      const isText = ['docx', 'odt', 'txt'].includes(extension);
+      const extension = { pdf: 'pdf', searchablePdf: 'pdf', archivePdf: 'pdf', word: 'docx', openDocument: 'odt', plainText: 'txt', markdown: 'md', webPage: 'html', epub: 'epub', jpeg: 'jpg', png: 'png', tiff: 'tif' }[format];
+      const isText = ['docx', 'odt', 'txt', 'md', 'html', 'epub'].includes(extension);
       if ((format === 'searchablePdf' || isText) && text.used === null) throw new BridgeError('error.textNotRead');
       const files = format === 'jpeg' || format === 'png' ? desks[desk].pages.length : 1;
       desks[desk].markSaved();

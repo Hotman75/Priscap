@@ -183,7 +183,7 @@ test('pages saved as a file to be archived', async ({ page }) => {
   await expect(page.locator('.message-ok')).toBeVisible();
 });
 
-for (const [format, name] of [['word', 'Word'], ['openDocument', 'LibreOffice'], ['plainText', 'text']] as const) {
+for (const [format, name] of [['word', 'Word'], ['openDocument', 'LibreOffice'], ['plainText', 'text'], ['markdown', 'Markdown'], ['webPage', 'web page'], ['epub', 'EPUB']] as const) {
   test(`the text of pages saved for ${name}`, async ({ page }) => {
     await open(page, 'scan');
     await start(page).click();
