@@ -111,22 +111,37 @@ internal static class WordFile
         if (isLastOfPage) WritePage(x, page);
         x.WriteEndElement();
 
-        Start(x, "r");
-        Start(x, "rPr");
-        var size = ((int)Math.Round(paragraph.Size * 2)).ToString(CultureInfo.InvariantCulture);
-        Empty(x, "sz", ("val", size));
-        Empty(x, "szCs", ("val", size));
-        if (paragraph.IsRightToLeft) Empty(x, "rtl");
-        x.WriteEndElement();
         for (var i = 0; i < paragraph.Parts.Count; i++)
         {
+            var isBold = paragraph.Parts[i].IsBold;
+            if (i == 0 || isBold != paragraph.Parts[i - 1].IsBold)
+            {
+                if (i > 0) x.WriteEndElement();
+                Start(x, "r");
+                WriteLetters(x, paragraph, isBold);
+            }
             if (i > 0) Empty(x, "tab");
             Start(x, "t");
             x.WriteAttributeString("xml", "space", null, "preserve");
             x.WriteString(OfficeFile.Clean(paragraph.Parts[i].Text));
             x.WriteEndElement();
         }
+        if (paragraph.Parts.Count > 0) x.WriteEndElement();
         x.WriteEndElement();
+    }
+
+    private static void WriteLetters(XmlWriter x, TextParagraph paragraph, bool isBold)
+    {
+        Start(x, "rPr");
+        if (isBold)
+        {
+            Empty(x, "b");
+            Empty(x, "bCs");
+        }
+        var size = ((int)Math.Round(paragraph.Size * 2)).ToString(CultureInfo.InvariantCulture);
+        Empty(x, "sz", ("val", size));
+        Empty(x, "szCs", ("val", size));
+        if (paragraph.IsRightToLeft) Empty(x, "rtl");
         x.WriteEndElement();
     }
 

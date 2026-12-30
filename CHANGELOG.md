@@ -4,7 +4,7 @@
 - Find and add network printers, without a driver or administrator rights.
 - Print PDF files and pictures, with a preview of each sheet; several documents in one go.
 - Scan from the glass or the feeder, turn, crop and move the pages, and save them as PDF, PDF/A for archiving, JPEG, PNG, TIFF or SVG. The text of a PDF can be searched.
-- Save the text read on scanned pages for Word, for LibreOffice, for PowerPoint, or as plain text, Markdown, a web page or an EPUB book.
+- Save the text read on scanned pages for Word, for LibreOffice, for PowerPoint, or as plain text, Markdown, a web page or an EPUB book. Headings, bulleted lists, tables and lines in bold are kept.
 - Correct the words of a scanned page, or of a document before it is printed.
 - Photocopy.
 - Ink: levels, optional saving, what a page costs, and the share a printer spends on its own upkeep when it can be measured or estimated.

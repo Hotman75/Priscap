@@ -16,7 +16,7 @@ internal static partial class MarkdownFile
             switch (blocks[i])
             {
                 case TextHeading heading: text.WriteLine($"{new string('#', heading.Level)} {Escape(heading.Text)}"); break;
-                case TextPassage passage: text.WriteLine(EscapeStart(Escape(passage.Text))); break;
+                case TextPassage passage: text.WriteLine(Whole(passage.Text, passage.IsBold)); break;
                 case TextList list: WriteList(text, list); break;
                 case TextTable table: WriteTable(text, table); break;
             }
@@ -36,7 +36,7 @@ internal static partial class MarkdownFile
                 text.WriteLine();
             }
             var bullet = item.Number is { } number ? number.ToString(CultureInfo.InvariantCulture) + sign : "-";
-            text.WriteLine($"{bullet} {EscapeStart(Escape(item.Rest))}");
+            text.WriteLine($"{bullet} {Whole(item.Rest, item.IsBold)}");
         }
     }
 
@@ -45,9 +45,19 @@ internal static partial class MarkdownFile
     {
         for (var i = 0; i < table.Rows.Count; i++)
         {
-            text.WriteLine($"| {string.Join(" | ", table.Rows[i].Select(c => Escape(c).Replace("|", "\\|", StringComparison.Ordinal)))} |");
+            text.WriteLine($"| {string.Join(" | ", table.Rows[i].Select(c => Cell(c, isHead: i == 0)))} |");
             if (i == 0) text.WriteLine($"|{string.Concat(table.Rows[i].Select(_ => " --- |"))}");
         }
+    }
+
+    /// <summary>A text that starts its line.</summary>
+    private static string Whole(string text, bool isBold) => isBold ? $"**{Escape(text)}**" : EscapeStart(Escape(text));
+
+    /// <summary>The head of a table is shown in bold letters without being told.</summary>
+    private static string Cell(TextCell cell, bool isHead)
+    {
+        var text = Escape(cell.Text).Replace("|", "\\|", StringComparison.Ordinal);
+        return cell.IsBold && !isHead ? $"**{text}**" : text;
     }
 
     /// <summary>Keeps the signs of the page from being taken for those of Markdown, and leaves the harmless ones alone.</summary>

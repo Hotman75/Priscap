@@ -33,7 +33,7 @@ internal static class HtmlBody
                 break;
             case TextPassage passage:
                 Start(x, "p", block);
-                x.WriteString(OfficeFile.Clean(passage.Text));
+                WriteText(x, passage.Text, passage.IsBold);
                 break;
             case TextList list:
                 Start(x, list.IsNumbered ? "ol" : "ul", block);
@@ -45,6 +45,13 @@ internal static class HtmlBody
                 break;
         }
         x.WriteFullEndElement();
+    }
+
+    private static void WriteText(XmlWriter x, string text, bool isBold)
+    {
+        if (isBold) x.WriteStartElement("strong", Namespace);
+        x.WriteString(OfficeFile.Clean(text));
+        if (isBold) x.WriteEndElement();
     }
 
     private static void Start(XmlWriter x, string name, TextBlock block)
@@ -64,7 +71,7 @@ internal static class HtmlBody
                 if (number != expected) x.WriteAttributeString("value", number.ToString(CultureInfo.InvariantCulture));
                 expected = number + 1;
             }
-            x.WriteString(OfficeFile.Clean(item.Rest));
+            WriteText(x, item.Rest, item.IsBold);
             x.WriteFullEndElement();
         }
     }
@@ -78,7 +85,7 @@ internal static class HtmlBody
             foreach (var cell in row)
             {
                 x.WriteStartElement("td", Namespace);
-                x.WriteString(OfficeFile.Clean(cell));
+                WriteText(x, cell.Text, cell.IsBold);
                 x.WriteFullEndElement();
             }
             x.WriteFullEndElement();

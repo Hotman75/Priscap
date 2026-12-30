@@ -10,9 +10,8 @@ internal static class TextLines
     /// <param name="words">In the order they are read.</param>
     public static List<TextLine> Of(IReadOnlyList<PageWord> words, PageSize page)
     {
-        var placed = Straight([.. words.Where(w => !string.IsNullOrWhiteSpace(w.Text)).Select(w => Placed.From(w, page))], page.Width);
-        // Numbers say nothing: they go the same way everywhere.
-        var isRightToLeft = placed.Sum(w => !w.Word.Text.Any(char.IsLetter) ? 0 : WritingDirection.IsRightToLeft(w.Word.Text) ? 1 : -1) > 0;
+        var placed = Straight([.. words.Where(w => !string.IsNullOrWhiteSpace(w.Text)).SelectMany(WithDot).Select(w => Placed.From(w, page))], page.Width);
+        var isRightToLeft = TextDirection.IsRightToLeft(placed.Select(w => w.Word.Text));
         List<TextLine> lines = [];
         List<List<Placed>> parts = [];
         foreach (var word in placed)
@@ -58,10 +57,30 @@ internal static class TextLines
         double Lead(Placed w) => isRightToLeft ? page.Width - w.Right : w.Left;
         double Trail(Placed w) => isRightToLeft ? page.Width - w.Left : w.Right;
         List<Placed> all = [.. parts.SelectMany(p => p)];
-        List<TextPart> texts = [.. parts.Select(p => new TextPart(Write(p), p.Min(Lead)))];
+        List<string> texts = [.. parts.Select(Write)];
         var height = all.Max(w => w.Height);
-        var (size, under) = LetterSize.Of(string.Concat(texts.Select(t => t.Text)), height);
-        return new(texts, all.Min(Lead), all.Max(Trail), all.Average(w => w.Foot) - under, size, all[0].Right - all[0].Left, isRightToLeft);
+        var (size, under) = LetterSize.Of(string.Concat(texts), height);
+        return new([.. parts.Select((p, i) => new TextPart(texts[i], p.Min(Lead)) { Stroke = StrokeOf(p) * page.Width })], all.Min(Lead), all.Max(Trail), all.Average(w => w.Foot) - under, size, all[0].Right - all[0].Left, isRightToLeft);
+    }
+
+    /// <summary>The dot of an item becomes a word of its line.</summary>
+    private static IEnumerable<PageWord> WithDot(PageWord word)
+    {
+        if (word.Dot is not { } dot) return [word];
+        var slope = word.End.X == word.Start.X ? 0 : (word.End.Y - word.Start.Y) / (word.End.X - word.Start.X);
+        var isAfter = dot > Math.Max(word.Start.X, word.End.X);
+        var edge = isAfter ? Math.Max(word.Start.X, word.End.X) : Math.Min(word.Start.X, word.End.X);
+        // It goes to the text, whatever the space between them: they are not two cells.
+        PagePoint At(double x) => new(x, word.Start.Y + slope * (x - word.Start.X));
+        var (start, end) = isAfter ? (At(edge), At(dot)) : (At(dot), At(edge));
+        return [new(Dot, start, end, new(start.X + word.Top.X - word.Start.X, start.Y + word.Top.Y - word.Start.Y)), word];
+    }
+
+    /// <summary>The usual one, long words counting more.</summary>
+    private static double? StrokeOf(List<Placed> words)
+    {
+        List<double> strokes = [.. words.Where(w => w.Word.Stroke is not null).SelectMany(w => Enumerable.Repeat(w.Word.Stroke!.Value, w.Word.Text.Length)).Order()];
+        return strokes.Count == 0 ? null : strokes[strokes.Count / 2];
     }
 
     private static string Write(List<Placed> words)
@@ -74,6 +93,8 @@ internal static class TextLines
         }
         return text.ToString();
     }
+
+    private const string Dot = "•";
 
     private enum Step { Word, Part, Line }
 
@@ -98,7 +119,10 @@ internal static class TextLines
             var ahead = isRightToLeft ? Left - next.Right : next.Left - Right;
             // A number or a foreign name inside of a line goes the other way.
             var gap = Math.Max(ahead, isRightToLeft ? next.Left - Right : double.NegativeInfinity);
-            return gap < -height ? Step.Line : gap > height * PartGap ? Step.Part : Step.Word;
+            if (gap < -height) return Step.Line;
+            // A dot belongs to the text after it: how far that text stands tells whether it is another cell.
+            if (next.Word.Text == Dot) gap += next.Right - next.Left;
+            return gap > height * PartGap ? Step.Part : Step.Word;
         }
     }
 }

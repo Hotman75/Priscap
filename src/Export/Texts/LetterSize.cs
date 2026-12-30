@@ -12,6 +12,9 @@ internal static class LetterSize
 
     private const string TallLetters = "bdfhijklt", LowLetters = "gjpqy", Marks = "()[]{}|/";
 
+    /// <summary>They stand between the foot and the top of the small letters. The dot of an item has the height of its line.</summary>
+    private const string LowSigns = "•·‣▪●○–—…";
+
     /// <param name="height">From the top of the highest letter to the foot of the lowest.</param>
     /// <returns>The size, and how far the lowest letter goes under the others.</returns>
     public static (double Size, double Under) Of(string text, double height)
@@ -20,7 +23,7 @@ internal static class LetterSize
         var isLow = false;
         foreach (var rune in text.EnumerateRunes())
         {
-            if (Rune.IsWhiteSpace(rune)) continue;
+            if (Rune.IsWhiteSpace(rune) || rune.IsBmp && LowSigns.Contains((char)rune.Value, StringComparison.Ordinal)) continue;
             var sign = rune.Value < 128 ? (char)rune.Value : '\0';
             var isMark = Marks.Contains(sign, StringComparison.Ordinal);
             // Accents, and the signs of the other writings, take all the height.
@@ -29,5 +32,12 @@ internal static class LetterSize
         }
         var size = height / ((isTall ? Tall : Small) + (isLow ? Below : 0));
         return (size, isLow ? size * Below : 0);
+    }
+
+    /// <summary>How high the same line would be with a tall letter in it.</summary>
+    public static double Full(string text, double height)
+    {
+        var (size, under) = Of(text, height);
+        return size * Tall + under;
     }
 }

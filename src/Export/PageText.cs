@@ -1,5 +1,6 @@
 using PrinterApp.Documents;
 using PrinterApp.Documents.Reading;
+using PrinterApp.Export.Texts;
 
 namespace PrinterApp.Export;
 
@@ -20,6 +21,6 @@ public static class PageText
         // One pixel less: sides are rounded.
         var highest = (int)((recognizer.LongestSide - 1) * 72 / Math.Max(size.Width, size.Height));
         var (picture, _) = PageDrawing.Draw(document, page, Math.Clamp(highest, 1, Resolution), cancellation);
-        return recognizer.Read(picture, language, cancellation);
+        return WordLook.See(picture, recognizer.Read(picture, language, cancellation));
     }
 }

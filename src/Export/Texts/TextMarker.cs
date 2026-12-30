@@ -5,6 +5,8 @@ namespace PrinterApp.Export.Texts;
 /// <param name="Rest">The item itself.</param>
 internal sealed record TextMarker(int? Number, string Rest)
 {
+    public bool IsBold { get; init; }
+
     private const string Dots = "•·‣▪●○–-*";
 
     /// <returns>Null when the text is not an item of a list.</returns>

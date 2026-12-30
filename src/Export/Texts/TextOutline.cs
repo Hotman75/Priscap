@@ -18,7 +18,8 @@ internal static class TextOutline
     {
         List<TextParagraph> all = [.. pages.SelectMany(p => p.Paragraphs)];
         var least = all.Count == 0 ? 0 : UsualSize(all) * Larger;
-        bool IsHeading(TextParagraph paragraph) => paragraph.Size >= least && MayBeHeading(paragraph);
+        HashSet<TextParagraph> bold = new(pages.SelectMany(p => BoldHeadings(p.Paragraphs)), ReferenceEqualityComparer.Instance);
+        bool IsHeading(TextParagraph paragraph) => (paragraph.Size >= least || bold.Contains(paragraph)) && MayBeHeading(paragraph);
         var levels = FindLevels(all.Where(IsHeading));
         List<TextBlock> blocks = [];
         foreach (var page in pages) AddPage(blocks, page.Paragraphs, IsHeading, levels);
@@ -41,10 +42,18 @@ internal static class TextOutline
             // Before the lists: "1. Introduction" in large letters is a heading.
             if (isHeading(first)) blocks.Add(new TextHeading(LevelOf(first.Size, levels), first.Parts[0].Text, first.IsRightToLeft));
             else if (rows.Count == 0 && TextMarker.Of(first.Parts[0].Text) is { } marker && !IsAlone(first, blocks, paragraphs.ElementAtOrDefault(i)))
-                AddItem(blocks, marker, first.IsRightToLeft);
-            else blocks.Add(new TextPassage(string.Join(Gap, first.Parts.Select(p => p.Text)), first.IsRightToLeft));
+                AddItem(blocks, marker with { IsBold = first.Parts[0].IsBold }, first.IsRightToLeft);
+            else blocks.Add(new TextPassage(string.Join(Gap, first.Parts.Select(p => p.Text)), IsBold(first), first.IsRightToLeft));
         }
     }
+
+    /// <summary>A line in bold letters, no larger than the others, is a heading when the text that it announces follows. Several of them together are a text in bold.</summary>
+    private static IEnumerable<TextParagraph> BoldHeadings(IReadOnlyList<TextParagraph> paragraphs) =>
+        paragraphs.Where((p, i) => IsBold(p) && p.Place.Lines == 1 && !".,;".Contains(p.Parts[0].Text[^1], StringComparison.Ordinal)
+            && i + 1 < paragraphs.Count && !IsBold(paragraphs[i + 1])
+            && !(i > 0 && IsBold(paragraphs[i - 1]) && paragraphs[i - 1].Size == p.Size));
+
+    private static bool IsBold(TextParagraph paragraph) => paragraph.Parts.All(p => p.IsBold);
 
     /// <summary>A dash or a star with no other item around can be a minus or the call of a note: the text keeps it.</summary>
     private static bool IsAlone(TextParagraph paragraph, List<TextBlock> before, TextParagraph? next) =>
@@ -79,20 +88,20 @@ internal static class TextOutline
     private static int LevelOf(double size, List<double> levels) => Math.Min(LowestLevel, levels.FindIndex(l => size >= l * SameLevel) + 1);
 
     /// <summary>The fullest row gives the columns. The cells of the others go to the nearest one, in their order.</summary>
-    private static List<IReadOnlyList<string>> CellsOf(List<TextParagraph> rows)
+    private static List<IReadOnlyList<TextCell>> CellsOf(List<TextParagraph> rows)
     {
         var columns = rows.MaxBy(r => r.Parts.Count)!.Parts;
-        return rows.ConvertAll<IReadOnlyList<string>>(row =>
+        return rows.ConvertAll<IReadOnlyList<TextCell>>(row =>
         {
-            var cells = new string[columns.Count];
-            Array.Fill(cells, "");
+            var cells = new TextCell[columns.Count];
+            Array.Fill(cells, new(""));
             var from = 0;
             for (var i = 0; i < row.Parts.Count; i++)
             {
                 // Those that follow need a column each.
                 var last = columns.Count - (row.Parts.Count - i);
                 var at = Enumerable.Range(from, last - from + 1).MinBy(c => Math.Abs(columns[c].At - row.Parts[i].At));
-                cells[at] = row.Parts[i].Text;
+                cells[at] = new(row.Parts[i].Text, row.Parts[i].IsBold);
                 from = at + 1;
             }
             return cells;

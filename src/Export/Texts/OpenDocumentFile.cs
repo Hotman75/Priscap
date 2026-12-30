@@ -9,6 +9,7 @@ namespace PrinterApp.Export.Texts;
 internal static class OpenDocumentFile
 {
     private const string Kind = "application/vnd.oasis.opendocument.text";
+    private const string Bold = "Bold";
     private const string Names = "urn:oasis:names:tc:opendocument:xmlns:";
     private const string Office = Names + "office:1.0", Style = Names + "style:1.0", Text = Names + "text:1.0";
     private const string Look = Names + "xsl-fo-compatible:1.0", Manifest = Names + "manifest:1.0";
@@ -86,6 +87,7 @@ internal static class OpenDocumentFile
     {
         StartRoot(x, "document-content");
         x.WriteStartElement("automatic-styles", Office);
+        if (pages.Any(p => p.Paragraphs.Any(t => t.Parts.Any(part => part.IsBold)))) WriteBoldStyle(x);
         for (var i = 0; i < pages.Count; i++)
         {
             for (var j = 0; j < pages[i].Paragraphs.Count; j++) WriteStyle(x, StyleName(i, j), j == 0 ? i : null, pages[i].Paragraphs[j], pages[i]);
@@ -109,12 +111,31 @@ internal static class OpenDocumentFile
                         x.WriteStartElement("tab", Text);
                         x.WriteEndElement();
                     }
+                    if (parts[k].IsBold)
+                    {
+                        x.WriteStartElement("span", Text);
+                        x.WriteAttributeString("style-name", Text, Bold);
+                    }
                     x.WriteString(OfficeFile.Clean(parts[k].Text));
+                    if (parts[k].IsBold) x.WriteEndElement();
                 }
                 x.WriteEndElement();
             }
         }
         x.WriteEndElement();
+        x.WriteEndElement();
+        x.WriteEndElement();
+    }
+
+    private static void WriteBoldStyle(XmlWriter x)
+    {
+        x.WriteStartElement("style", Style);
+        x.WriteAttributeString("name", Style, Bold);
+        x.WriteAttributeString("family", Style, "text");
+        x.WriteStartElement("text-properties", Style);
+        x.WriteAttributeString("font-weight", Look, "bold");
+        x.WriteAttributeString("font-weight-asian", Style, "bold");
+        x.WriteAttributeString("font-weight-complex", Style, "bold");
         x.WriteEndElement();
         x.WriteEndElement();
     }

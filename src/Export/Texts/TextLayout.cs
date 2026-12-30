@@ -20,7 +20,7 @@ internal static class TextLayout
     {
         var scale = Math.Min(1, LongestSide / Math.Max(page.Width, page.Height));
         var size = new PageSize(page.Width * scale, page.Height * scale);
-        var lines = SameSizes(TextRows.Of(TextLines.Of(words, size)));
+        var lines = TextWeight.Mark(SameSizes(TextRows.Of(TextLines.Of(words, size))));
         if (lines.Count == 0)
         {
             var margin = Math.Min(UsualMargin, Math.Min(size.Width, size.Height) / 8);
@@ -85,7 +85,7 @@ internal static class TextLayout
     private static bool StartsParagraph(List<TextLine> current, TextLine next, double end, double pitch)
     {
         var last = current[^1];
-        if (last.Parts.Count > 1 || next.Parts.Count > 1 || next.Size != last.Size) return true;
+        if (last.Parts.Count > 1 || next.Parts.Count > 1 || next.Size != last.Size || TextWeight.Differ(last, next)) return true;
         var step = next.Foot - last.Foot;
         if (step <= 0 || step > next.Size * pitch * 1.3) return true;
         if (IsListItem(next.Text)) return true;
@@ -111,7 +111,7 @@ internal static class TextLayout
         foreach (var line in lines.Skip(1)) text += TextLines.Between(text, line.Text) + line.Text;
         var rest = lines.Count > 1 ? lines.Skip(1).Min(l => l.Lead) : first.Lead;
         var side = lines.Count > 1 ? TextSide.Start : SideOf(first, lead, trail);
-        return new([new(text, first.Lead)], first.Size, before, height,
+        return new([new(text, first.Lead) { IsBold = lines.All(l => l.IsBold) }], first.Size, before, height,
             side == TextSide.Start ? Even(rest - lead, first.Size) : 0, side == TextSide.Start ? Even(first.Lead - rest, first.Size) : 0, side == TextSide.Start ? 0 : room, side, first.IsRightToLeft, place);
 
         // A line never starts at quite the same place as the others.

@@ -204,6 +204,7 @@ internal static class SlidesFile
         StartDrawing(x, "r");
         StartDrawing(x, "rPr");
         x.WriteAttributeString("sz", Hundredths(box.Size * scale));
+        if (box.IsBold) x.WriteAttributeString("b", "1");
         EmptyDrawing(x, "latin", ("typeface", OfficeFile.Font));
         EmptyDrawing(x, "cs", ("typeface", OfficeFile.Font));
         x.WriteEndElement();
