@@ -10,7 +10,7 @@ internal static class TextLines
     /// <param name="words">In the order they are read.</param>
     public static List<TextLine> Of(IReadOnlyList<PageWord> words, PageSize page)
     {
-        var placed = Straight([.. words.Where(w => !string.IsNullOrWhiteSpace(w.Text)).Select(w => Placed.From(w, page))]);
+        var placed = Straight([.. words.Where(w => !string.IsNullOrWhiteSpace(w.Text)).Select(w => Placed.From(w, page))], page.Width);
         // Numbers say nothing: they go the same way everywhere.
         var isRightToLeft = placed.Sum(w => !w.Word.Text.Any(char.IsLetter) ? 0 : WritingDirection.IsRightToLeft(w.Word.Text) ? 1 : -1) > 0;
         List<TextLine> lines = [];
@@ -44,13 +44,13 @@ internal static class TextLines
     /// <summary>Chinese and Japanese signs follow each other without spaces. Korean ones do not.</summary>
     private static bool IsUnspaced(Rune sign) => sign.Value >= 0x2E80 && sign.Value is not (>= 0x3130 and <= 0x318F or >= 0xA960 and <= 0xA97F or >= 0xAC00 and <= 0xD7FF);
 
-    /// <summary>On a page that leans, the end of a row would stand at the height of the next one.</summary>
-    private static List<Placed> Straight(List<Placed> words)
+    /// <summary>On a page that leans, the end of a row would stand at the height of the next one. The middle of the page stays where it is.</summary>
+    private static List<Placed> Straight(List<Placed> words, double width)
     {
         List<double> slopes = [.. words.Where(w => w.Right - w.Left > w.Height * 2).Select(w => w.Slope).Order()];
         if (slopes.Count == 0) return words;
         var slope = slopes[slopes.Count / 2];
-        return [.. words.Select(w => w with { Foot = w.Foot - slope * (w.Left + w.Right) / 2 })];
+        return [.. words.Select(w => w with { Foot = w.Foot - slope * ((w.Left + w.Right) / 2 - width / 2) })];
     }
 
     private static TextLine Join(List<List<Placed>> parts, PageSize page, bool isRightToLeft)

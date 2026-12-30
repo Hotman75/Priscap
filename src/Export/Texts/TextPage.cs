@@ -9,8 +9,14 @@ internal enum TextSide { Start, Center, End }
 /// <param name="Indent">Of all the lines, from the margin.</param>
 /// <param name="FirstIndent">Of the first line, from the others.</param>
 /// <param name="EndIndent">Of all the lines, from the other margin.</param>
+/// <param name="Place">Where it stands on the page.</param>
 internal sealed record TextParagraph(
-    IReadOnlyList<TextPart> Parts, double Size, double Before, double LineHeight, double Indent, double FirstIndent, double EndIndent, TextSide Side, bool IsRightToLeft);
+    IReadOnlyList<TextPart> Parts, double Size, double Before, double LineHeight, double Indent, double FirstIndent, double EndIndent, TextSide Side, bool IsRightToLeft, TextPlace Place);
+
+/// <summary>In points, from the side where the reading starts, and from the top.</summary>
+/// <param name="Foot">Of the first line.</param>
+/// <param name="Lines">How many there are.</param>
+internal sealed record TextPlace(double Lead, double Trail, double Foot, int Lines);
 
 /// <summary>What is written on a page, ready for a text editor. In points.</summary>
 /// <param name="Lead">The margin on the side where the reading starts.</param>

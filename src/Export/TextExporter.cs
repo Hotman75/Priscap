@@ -33,6 +33,7 @@ public static class TextExporter
             case TextFormat.Markdown: MarkdownFile.Write(TextOutline.Of(pages), file); break;
             case TextFormat.WebPage: HtmlFile.Write(TextOutline.Of(pages), details, file); break;
             case TextFormat.Epub: EpubFile.Write(TextOutline.Of(pages), details, file); break;
+            case TextFormat.Slides: SlidesFile.Write(pages, file); break;
             default: throw new ArgumentOutOfRangeException(nameof(format));
         }
         file.WriteTo(output);

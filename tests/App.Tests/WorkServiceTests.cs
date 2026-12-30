@@ -153,6 +153,7 @@ public sealed class WorkServiceTests : ScanTest
     [InlineData(SaveFormat.Markdown, "Letter.md")]
     [InlineData(SaveFormat.WebPage, "Letter.html")]
     [InlineData(SaveFormat.Epub, "Letter.epub")]
+    [InlineData(SaveFormat.Slides, "Letter.pptx")]
     public async Task Saves_the_text_of_all_the_pages_in_one_file(SaveFormat format, string name)
     {
         await ScanThreeAsync();
@@ -168,6 +169,19 @@ public sealed class WorkServiceTests : ScanTest
         if (format is SaveFormat.PlainText or SaveFormat.Markdown) Assert.Equal("Bonjour\r\n\r\nBonjour\r\n\r\nBonjour\r\n", File.ReadAllText(file));
         else if (format == SaveFormat.WebPage) Assert.Contains("<html lang=\"fr-FR\"", File.ReadAllText(file), StringComparison.Ordinal);
         else Assert.Equal([.. "PK"u8], File.ReadAllBytes(file).Take(2));
+    }
+
+    [Fact]
+    public async Task Saves_each_page_as_a_drawing_of_its_own()
+    {
+        await ScanThreeAsync();
+
+        Work.Save(Order("Letter") with { Format = SaveFormat.Svg }, Cancel);
+
+        var files = Directory.GetFiles(System.Documents);
+        Assert.Equal(3, files.Length);
+        Assert.All(files, f => Assert.Equal(".svg", Path.GetExtension(f)));
+        Assert.All(files, f => Assert.StartsWith("<?xml", File.ReadAllText(f), StringComparison.Ordinal));
     }
 
     [Fact]

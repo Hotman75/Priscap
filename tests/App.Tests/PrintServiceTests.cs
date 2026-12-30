@@ -86,6 +86,7 @@ public sealed class PrintServiceTests : PrintTest
             Printing.Dispose();
             Printers.Dispose();
         }
+        Assert.Equal(PrintStage.Canceled, (await EndAsync()).Stage);
         await UntilAsync(() => File.ReadAllText(ledger).Contains("nterruptedAt\": \"2", StringComparison.Ordinal));
     }
 

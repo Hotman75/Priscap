@@ -23,8 +23,10 @@ internal sealed class PageWriter(IOpenDocument pages, SaveOrder order, IReadOnly
         SaveFormat.Markdown => ".md",
         SaveFormat.WebPage => ".html",
         SaveFormat.Epub => ".epub",
+        SaveFormat.Slides => ".pptx",
         SaveFormat.Jpeg => ".jpg",
         SaveFormat.Tiff => ".tif",
+        SaveFormat.Svg => ".svg",
         _ => ".png",
     };
 
@@ -44,6 +46,7 @@ internal sealed class PageWriter(IOpenDocument pages, SaveOrder order, IReadOnly
         SaveFormat.Markdown => TextFormat.Markdown,
         SaveFormat.WebPage => TextFormat.WebPage,
         SaveFormat.Epub => TextFormat.Epub,
+        SaveFormat.Slides => TextFormat.Slides,
         _ => null,
     };
 
@@ -64,6 +67,7 @@ internal sealed class PageWriter(IOpenDocument pages, SaveOrder order, IReadOnly
             return;
         }
         if (order.Format == SaveFormat.Jpeg) PictureExporter.WriteJpeg(pages, file, output, cancellationToken);
+        else if (order.Format == SaveFormat.Svg) PictureExporter.WriteSvg(pages, file, output, cancellationToken);
         else PictureExporter.WritePng(pages, file, output, cancellationToken);
         LosesPassword |= pages.IsProtected(file);
     }

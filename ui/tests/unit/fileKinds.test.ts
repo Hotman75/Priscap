@@ -5,6 +5,8 @@ test('a kind keeps the format already picked in it', () => {
   expect(kindOf('archivePdf')).toBe('pdf');
   expect(formatFor('pdf', 'archivePdf')).toBe('archivePdf');
   expect(formatFor('image', 'archivePdf')).toBe('jpeg');
+  expect(formatFor('image', 'svg')).toBe('svg');
+  expect(kindOf('slides')).toBe('slides');
   expect(kindOf('epub')).toBe('text');
   expect(formatFor('text', 'word')).toBe('plainText');
 });

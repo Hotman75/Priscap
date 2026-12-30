@@ -5,7 +5,8 @@ export const fileKinds = {
   pdf: ['pdf', 'searchablePdf', 'archivePdf'],
   word: ['word'],
   openDocument: ['openDocument'],
-  image: ['jpeg', 'png', 'tiff'],
+  slides: ['slides'],
+  image: ['jpeg', 'png', 'tiff', 'svg'],
   text: ['plainText', 'markdown', 'webPage', 'epub'],
 } as const satisfies Record<string, readonly SaveFormat[]>;
 

@@ -29,6 +29,17 @@ public static class PictureExporter
         PngEncoder.Encode(image, resolution, output);
     }
 
+    /// <summary>The picture of the page in a drawing of its size: its lines are not drawn again.</summary>
+    /// <inheritdoc cref="WriteJpeg"/>
+    public static void WriteSvg(IOpenDocument document, int page, Stream output, CancellationToken cancellation = default)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(output);
+        using var picture = new MemoryStream();
+        WriteJpeg(document, page, picture, cancellation);
+        SvgFile.Write(document.GetPageSize(page), picture.GetBuffer().AsSpan(0, (int)picture.Length), output);
+    }
+
     /// <summary>All the pages in one file, without any loss.</summary>
     /// <param name="output">Left open.</param>
     /// <exception cref="DocumentException">A page cannot be read.</exception>

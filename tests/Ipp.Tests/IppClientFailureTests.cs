@@ -87,8 +87,10 @@ public class IppClientFailureTests
         var error = await Assert.ThrowsAsync<IppTransportException>(() => client.GetPrinterAttributesAsync(cancellationToken: Stop));
         Assert.Equal(IppTransportError.Timeout, error.Error);
 
+        // Far from its own limit: on a busy machine, the two could come together.
+        using var patient = printer.Client(new() { AnswerTimeout = TimeSpan.FromMinutes(1) });
         using var cancelled = new CancellationTokenSource(50);
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => client.GetPrinterAttributesAsync(cancellationToken: cancelled.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => patient.GetPrinterAttributesAsync(cancellationToken: cancelled.Token));
         silence.Set();
     }
 

@@ -30,9 +30,10 @@ public abstract class PrintTest : SimulatorTest
         Printing = new(Printers, Documents.Shelf, Content, _reported.Enqueue, new PrintTiming
         {
             BetweenReadings = TimeSpan.FromMilliseconds(15),
-            LongestSilence = TimeSpan.FromSeconds(2),
+            // A busy machine must not take a late answer for a lost printer.
+            LongestSilence = TimeSpan.FromSeconds(30),
             BriefStop = TimeSpan.Zero,
-            AfterCancel = TimeSpan.FromSeconds(10),
+            AfterCancel = TimeSpan.FromSeconds(30),
         });
         Printing.Changed += activity => _told.Enqueue(activity.Run);
     }

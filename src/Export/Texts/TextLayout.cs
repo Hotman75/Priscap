@@ -104,14 +104,15 @@ internal static class TextLayout
         var first = lines[0];
         var height = lines.Count > 1 ? (lines[^1].Foot - first.Foot) / (lines.Count - 1) : first.Size * pitch;
         var before = above is { } foot ? Math.Max(0, first.Foot - foot - height) : 0;
-        if (first.Parts.Count > 1) return new(first.Parts, first.Size, before, height, Math.Max(0, first.Lead - lead), 0, 0, TextSide.Start, first.IsRightToLeft);
+        var place = new TextPlace(lines.Min(l => l.Lead), lines.Max(l => l.Trail), first.Foot, lines.Count);
+        if (first.Parts.Count > 1) return new(first.Parts, first.Size, before, height, Math.Max(0, first.Lead - lead), 0, 0, TextSide.Start, first.IsRightToLeft, place);
 
         var text = first.Text;
         foreach (var line in lines.Skip(1)) text += TextLines.Between(text, line.Text) + line.Text;
         var rest = lines.Count > 1 ? lines.Skip(1).Min(l => l.Lead) : first.Lead;
         var side = lines.Count > 1 ? TextSide.Start : SideOf(first, lead, trail);
         return new([new(text, first.Lead)], first.Size, before, height,
-            side == TextSide.Start ? Even(rest - lead, first.Size) : 0, side == TextSide.Start ? Even(first.Lead - rest, first.Size) : 0, side == TextSide.Start ? 0 : room, side, first.IsRightToLeft);
+            side == TextSide.Start ? Even(rest - lead, first.Size) : 0, side == TextSide.Start ? Even(first.Lead - rest, first.Size) : 0, side == TextSide.Start ? 0 : room, side, first.IsRightToLeft, place);
 
         // A line never starts at quite the same place as the others.
         static double Even(double indent, double size) => Math.Abs(indent) < size * 0.5 ? 0 : indent;
