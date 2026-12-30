@@ -37,9 +37,10 @@ internal sealed class PagePictures(ContentStore content, SemaphoreSlim drawing)
             var note = notes.GetValueOrDefault(page.Id);
             return new(
                 page.Id, Address(page, Small), Address(page, Large), Address(page with { Geometry = geometry with { Crop = null } }, Large),
-                original == geometry ? null : Address(page with { Geometry = original }, Large),
+                original == geometry && page.Patches.IsEmpty ? null : Address(page with { Geometry = original, Patches = [] }, Large),
                 size.Width, size.Height, Frame(geometry.Crop, geometry.Turns), geometry.Slant != 0, note is { IsBlank: true }, note is { IsStuck: true },
-                note?.Slant == geometry.Slant ? Frame(note.Content, geometry.Turns) : null);
+                note?.Slant == geometry.Slant ? Frame(note.Content, geometry.Turns) : null,
+                page.Patches.Length, page.Patches.IsEmpty ? null : Address(page with { Patches = [] }, Large));
         }
 
         string Address(EditedPage page, int side)

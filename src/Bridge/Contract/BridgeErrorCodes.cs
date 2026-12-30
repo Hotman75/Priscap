@@ -58,6 +58,7 @@ public static class BridgeErrorCodes
     public const string DiskFull = "error.diskFull";
     /// <summary>This computer reads no text, or failed to.</summary>
     public const string TextNotRead = "error.textNotRead";
+    public const string WordNotCorrected = "error.wordNotCorrected";
     /// <summary>One TIFF file cannot hold all of the pages.</summary>
     public const string TiffTooLarge = "error.tiffTooLarge";
 
@@ -70,7 +71,7 @@ public static class BridgeErrorCodes
         DocumentGone, DocumentUnsupported, DocumentDamaged, DocumentTooLarge, DocumentEmpty, DocumentUnreadable, DocumentNotOnDisk, WrongPassword,
         PagesNotUnderstood, NoSuchPage, TooManyPages, NoPrintFormat, AlreadyPrinting,
         PrinterBusy, PrinterNotAccepting, PrintNotAllowed, PrintSettingsRefused, PrintRefused,
-        AlreadyScanning, NoScanner, ScanNotPossible, PagesGone, FolderUnavailable, DiskFull, TextNotRead, TiffTooLarge,
+        AlreadyScanning, NoScanner, ScanNotPossible, PagesGone, FolderUnavailable, DiskFull, TextNotRead, WordNotCorrected, TiffTooLarge,
         BrowserNotOpened,
     ];
 }

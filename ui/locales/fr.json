@@ -539,6 +539,7 @@
   "error.folderUnavailable": "Ce dossier est inaccessible pour l’instant. Rebranchez le disque, ou choisissez un autre dossier.",
   "error.diskFull": "Le disque est plein. Faites de la place, ou choisissez un autre dossier.",
   "error.textNotRead": "Le texte n’a pas pu être lu. Choisissez le format PDF pour enregistrer les pages sans texte cherchable.",
+  "error.wordNotCorrected": "Ce mot ne peut pas être corrigé ici.",
   "error.tiffTooLarge": "Ces pages sont trop lourdes pour un seul fichier TIFF. Enregistrez-les en PDF, ou en plusieurs fois.",
   "error.browserNotOpened": "Le navigateur ne s’est pas ouvert. Copiez le résumé, puis collez-le dans un signalement sur GitHub.",
   "print.empty.title": "Déposez un fichier à imprimer",

@@ -132,6 +132,15 @@ export interface DroppedFiles {
   readonly token: string;
 }
 
+export interface EditableWord {
+  readonly index: number;
+  readonly text: string;
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
+  readonly height: number;
+}
+
 export type FeederContent = 'unknown' | 'empty' | 'loaded' | 'blocked';
 
 export interface FoundPrinter {
@@ -273,6 +282,11 @@ export interface PageMove {
   readonly before: number | null;
 }
 
+export interface PageReference {
+  readonly desk: PageDesk;
+  readonly page: number;
+}
+
 export interface PageSet {
   readonly desk: PageDesk;
   readonly pages: readonly (number)[];
@@ -282,6 +296,11 @@ export interface PageTurn {
   readonly desk: PageDesk;
   readonly pages: readonly (number)[];
   readonly quarterTurns: number;
+}
+
+export interface PageWords {
+  readonly words: readonly (EditableWord)[];
+  readonly fonts: readonly (string)[];
 }
 
 export interface PaperSize {
@@ -699,6 +718,20 @@ export interface UpdateState {
   readonly isJustInstalled: boolean;
 }
 
+export interface WordChange {
+  readonly desk: PageDesk;
+  readonly page: number;
+  readonly index: number;
+  readonly was: string;
+  readonly text: string;
+  readonly font: string | null;
+}
+
+export interface WordChanged {
+  readonly font: string;
+  readonly fits: boolean;
+}
+
 export interface WorkDocument {
   readonly id: string;
   readonly name: string;
@@ -721,6 +754,8 @@ export interface WorkPage {
   readonly isBlank: boolean;
   readonly isStuck: boolean;
   readonly suggestion: CropFrame | null;
+  readonly corrections: number;
+  readonly uncorrected: string | null;
 }
 
 export interface Commands {
@@ -782,6 +817,8 @@ export interface Commands {
   'pages.toPrint': { request: DeskReference; response: OpenedDocument };
   'pages.measure': { request: SaveOrder; response: SaveMeasure };
   'pages.textLanguages': { request: Record<string, never>; response: TextLanguages };
+  'pages.words': { request: PageReference; response: PageWords };
+  'pages.correct': { request: WordChange; response: WordChanged };
   'pages.save': { request: SaveOrder; response: SavedDocument };
   'pages.showSaved': { request: Record<string, never>; response: Record<string, never> };
   'saveFolder.read': { request: Record<string, never>; response: SaveFolder };
@@ -813,4 +850,4 @@ export interface Events {
   'updates.changed': UpdateState;
 }
 
-export type ErrorCode = 'error.unexpected' | 'error.unknownCommand' | 'error.invalidRequest' | 'error.canceled' | 'error.storageFailed' | 'error.addressInvalid' | 'error.noAnswer' | 'error.nameNotFound' | 'error.notAPrinter' | 'error.certificateRefused' | 'error.printerGone' | 'error.cannotIdentify' | 'error.cannotContinue' | 'error.documentGone' | 'error.documentUnsupported' | 'error.documentDamaged' | 'error.documentTooLarge' | 'error.documentEmpty' | 'error.documentUnreadable' | 'error.documentNotOnDisk' | 'error.wrongPassword' | 'error.pagesNotUnderstood' | 'error.noSuchPage' | 'error.tooManyPages' | 'error.noPrintFormat' | 'error.alreadyPrinting' | 'error.printerBusy' | 'error.printerNotAccepting' | 'error.printNotAllowed' | 'error.printSettingsRefused' | 'error.printRefused' | 'error.alreadyScanning' | 'error.noScanner' | 'error.scanNotPossible' | 'error.pagesGone' | 'error.folderUnavailable' | 'error.diskFull' | 'error.textNotRead' | 'error.tiffTooLarge' | 'error.browserNotOpened';
+export type ErrorCode = 'error.unexpected' | 'error.unknownCommand' | 'error.invalidRequest' | 'error.canceled' | 'error.storageFailed' | 'error.addressInvalid' | 'error.noAnswer' | 'error.nameNotFound' | 'error.notAPrinter' | 'error.certificateRefused' | 'error.printerGone' | 'error.cannotIdentify' | 'error.cannotContinue' | 'error.documentGone' | 'error.documentUnsupported' | 'error.documentDamaged' | 'error.documentTooLarge' | 'error.documentEmpty' | 'error.documentUnreadable' | 'error.documentNotOnDisk' | 'error.wrongPassword' | 'error.pagesNotUnderstood' | 'error.noSuchPage' | 'error.tooManyPages' | 'error.noPrintFormat' | 'error.alreadyPrinting' | 'error.printerBusy' | 'error.printerNotAccepting' | 'error.printNotAllowed' | 'error.printSettingsRefused' | 'error.printRefused' | 'error.alreadyScanning' | 'error.noScanner' | 'error.scanNotPossible' | 'error.pagesGone' | 'error.folderUnavailable' | 'error.diskFull' | 'error.textNotRead' | 'error.wordNotCorrected' | 'error.tiffTooLarge' | 'error.browserNotOpened';

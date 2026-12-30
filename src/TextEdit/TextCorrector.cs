@@ -11,6 +11,9 @@ public static class TextCorrector
 {
     private const int WordsCompared = 6;
 
+    /// <summary>The fonts of this computer that a word can be written with, in alphabetical order.</summary>
+    public static IReadOnlyList<string> Families { get; } = [.. FontCatalog.Installed.Families.Select(f => f.Name).Order(StringComparer.CurrentCultureIgnoreCase)];
+
     /// <summary>Whether this word can be written again: it is not if its line stands upright, or if its letters join.</summary>
     public static bool CanCorrect(PageWord word, int width, int height)
     {

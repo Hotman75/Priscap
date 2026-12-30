@@ -17,9 +17,11 @@ public enum PageEdit { Add, Move, Turn, Delete, Crop, Straighten, Tidy, Correct 
 /// <param name="Width">In points, as shown.</param>
 /// <param name="IsStuck">The sheet stopped moving while it was read: the page has to be scanned again.</param>
 /// <param name="Suggestion">A frame around what the page holds, to propose when cropping.</param>
+/// <param name="Corrections">How many times a word of the page was corrected.</param>
+/// <param name="Uncorrected">The page without its corrections. Null when it has none.</param>
 public sealed record WorkPage(
     int Id, string Thumbnail, string Large, string Whole, string? Original, double Width, double Height,
-    CropFrame? Crop, bool IsStraightened, bool IsBlank, bool IsStuck, CropFrame? Suggestion);
+    CropFrame? Crop, bool IsStraightened, bool IsBlank, bool IsStuck, CropFrame? Suggestion, int Corrections, string? Uncorrected);
 
 /// <param name="IsSaved">Closing it would lose nothing.</param>
 public sealed record WorkDocument(string Id, string Name, IReadOnlyList<WorkPage> Pages, PageEdit? Undo, PageEdit? Redo, bool IsSaved);
@@ -70,3 +72,20 @@ public sealed record UnfinishedScan(string Id, string Name, int PageCount);
 public sealed record UnfinishedScans(IReadOnlyList<UnfinishedScan> Scans);
 
 public sealed record UnfinishedReference(string Id);
+
+public sealed record PageReference(PageDesk Desk, int Page);
+
+/// <summary>A word that can be corrected. Its frame is in fractions of the page as shown.</summary>
+/// <param name="Index">Its rank among all the words of the page.</param>
+public sealed record EditableWord(int Index, string Text, double Left, double Top, double Width, double Height);
+
+/// <param name="Fonts">Those a word can be written with.</param>
+public sealed record PageWords(IReadOnlyList<EditableWord> Words, IReadOnlyList<string> Fonts);
+
+/// <param name="Was">The word as it was shown: nothing is changed if the page holds another one there by now.</param>
+/// <param name="Text">Empty to take the word away.</param>
+/// <param name="Font">Null for the one closest to the page.</param>
+public sealed record WordChange(PageDesk Desk, int Page, int Index, string Was, string Text, string? Font);
+
+/// <param name="Fits">False when the line had no room for the word: it now runs over what is next to it.</param>
+public sealed record WordChanged(string Font, bool Fits);

@@ -77,6 +77,8 @@ public sealed class BridgeDispatcherTests : IDisposable
         Ignore(BridgeContract.PagesToPrint);
         Ignore(BridgeContract.MeasurePages);
         Ignore(BridgeContract.ReadTextLanguages);
+        Ignore(BridgeContract.ReadWords);
+        Ignore(BridgeContract.CorrectWord);
         Ignore(BridgeContract.SavePages);
         Ignore(BridgeContract.ShowSaved);
         Ignore(BridgeContract.ReadSaveFolder);

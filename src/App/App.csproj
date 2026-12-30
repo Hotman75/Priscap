@@ -9,6 +9,7 @@
     <ProjectReference Include="../Printing/Printing.csproj" />
     <ProjectReference Include="../Scanning/Scanning.csproj" />
     <ProjectReference Include="../Storage/Storage.csproj" />
+    <ProjectReference Include="../TextEdit/TextEdit.csproj" />
     <ProjectReference Include="../Updates/Updates.csproj" />
     <InternalsVisibleTo Include="PrinterApp.App.Tests" />
     <!-- Read back at run time by ProductInfo. -->

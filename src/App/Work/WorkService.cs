@@ -18,6 +18,7 @@ public sealed class WorkService : IDisposable
     private readonly DocumentShelf _shelf;
     private readonly PageSaver _saver;
     private readonly PageReader _reader;
+    private readonly WordEditor _words;
     private readonly SaveFolderChoice _folder;
     private readonly SemaphoreSlim _drawing = new(2);
     private readonly Task _cleaning;
@@ -42,6 +43,7 @@ public sealed class WorkService : IDisposable
         _folder = new(data, system, report);
         var traces = new SaveTraces(Path.Combine(root, "saving"));
         _reader = new(recognizer, language);
+        _words = new(_reader);
         _saver = new(_folder, system, traces, _reader);
         var left = FindLeft(traces, report);
         // A photocopy is not kept: what a forced stop left is of no use.
@@ -119,6 +121,10 @@ public sealed class WorkService : IDisposable
     }
 
     internal TextLanguages TextLanguages => _reader.Languages;
+
+    internal PageWords ReadWords(PageReference page, CancellationToken cancellationToken) => _words.Read(Of(page.Desk), page.Page, cancellationToken);
+
+    internal WordChanged Correct(WordChange change, CancellationToken cancellationToken) => _words.Correct(Of(change.Desk), change, cancellationToken);
 
     internal SaveMeasure Measure(SaveOrder order, CancellationToken cancellationToken) => _saver.Measure(Settled(order.Desk), order, cancellationToken);
 

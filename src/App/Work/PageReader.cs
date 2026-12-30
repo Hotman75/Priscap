@@ -36,7 +36,8 @@ internal sealed class PageReader(ITextRecognizer recognizer, Func<string> wanted
         try
         {
             var known = _known.GetOrCreateValue(document);
-            var wantedNow = pages.Select(p => new Reading(p, language)).ToHashSet();
+            // The other pages of the document stay known: their words may be corrected one page after the other.
+            var wantedNow = pages.Concat(document.Pages).Select(p => new Reading(p, language)).ToHashSet();
             foreach (var old in known.Keys.Where(r => !wantedNow.Contains(r)).ToList()) known.Remove(old);
             var words = new IReadOnlyList<PageWord>[pages.Length];
             for (var i = 0; i < pages.Length; i++)

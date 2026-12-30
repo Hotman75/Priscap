@@ -5,7 +5,7 @@ using PrinterApp.Imaging;
 namespace PrinterApp.Export;
 
 /// <summary>A page as a picture, on white.</summary>
-internal static class PageDrawing
+public static class PageDrawing
 {
     /// <summary>For a page which is not a picture: letters are then as clean as those of a printer.</summary>
     private const int DefaultResolution = 300;
@@ -13,12 +13,13 @@ internal static class PageDrawing
     /// <summary>An A4 page at 600 pixels per inch has 35 million of them. Beyond, the page is drawn less finely.</summary>
     private const double MaximumPixels = 50_000_000;
 
-    /// <param name="highest">In pixels per inch. A picture is never enlarged.</param>
+    /// <param name="highest">In pixels per inch. A picture is never enlarged, except up to <paramref name="lowest"/>.</param>
     /// <exception cref="DocumentException"/>
-    public static (PixelImage Image, double Resolution) Draw(IOpenDocument document, int page, int highest, CancellationToken cancellation)
+    public static (PixelImage Image, double Resolution) Draw(IOpenDocument document, int page, int highest, CancellationToken cancellation, int lowest = 0)
     {
+        ArgumentNullException.ThrowIfNull(document);
         var size = document.GetPageSize(page);
-        var resolution = FindResolution(size, Math.Min(highest, document.GetResolution(page) ?? DefaultResolution));
+        var resolution = FindResolution(size, Math.Max(lowest, Math.Min(highest, document.GetResolution(page) ?? DefaultResolution)));
         var (width, height) = (CountPixels(size.Width, resolution), CountPixels(size.Height, resolution));
         var image = PixelImage.Create(width, height, PixelFormat.Rgb24);
         image.Pixels.Span.Fill(byte.MaxValue);
@@ -28,7 +29,7 @@ internal static class PageDrawing
         return (WithoutUselessColor(image), resolution);
     }
 
-    public static byte[] ToJpeg(IOpenDocument document, int page, PictureQuality quality, CancellationToken cancellation)
+    internal static byte[] ToJpeg(IOpenDocument document, int page, PictureQuality quality, CancellationToken cancellation)
     {
         var (image, resolution) = Draw(document, page, quality.Resolution, cancellation);
         var file = new MemoryStream();

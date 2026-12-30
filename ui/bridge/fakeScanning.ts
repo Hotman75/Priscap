@@ -1,5 +1,5 @@
 import { BridgeError } from './client';
-import type { CropFrame, DeskState, FeederContent, PageDesk, PageEdit, ScanProblem, ScanRun, ScanSourceChoice, WorkDocument, WorkPage } from './contract.generated';
+import type { CropFrame, DeskState, EditableWord, FeederContent, PageDesk, PageEdit, ScanProblem, ScanRun, ScanSourceChoice, WorkDocument, WorkPage } from './contract.generated';
 import type { Handlers, Send } from './fakeCore';
 
 type ScanningHandlers = Pick<Handlers, Extract<keyof Handlers, `scan.${string}` | `pages.${string}` | `saveFolder.${string}` | `unfinished.${string}`>>;
@@ -8,8 +8,15 @@ const width = 595;
 const height = 842;
 const whole: CropFrame = { left: 0, top: 0, width: 1, height: 1 };
 
+const sentence = ['Meeting', 'with', 'Paul', 'Martin', 'on', 'Monday', '12', 'March'];
+const fonts = ['Arial', 'Georgia', 'Times New Roman'];
+const letter = 11;
+const baseline = 222;
+
 interface FakePage {
   id: number;
+  words: string[];
+  corrections: number;
   quarterTurns: number;
   crop: CropFrame | null;
   isBlank: boolean;
@@ -17,12 +24,42 @@ interface FakePage {
   suggestion: CropFrame | null;
 }
 
+/** The words of a page one after the other, in points. */
+function placed({ words }: FakePage) {
+  let left = 70;
+  return words.map((text, index) => {
+    const width = text.length * letter;
+    const word = { index, text, left, width };
+    if (text) left += width + letter;
+    return word;
+  });
+}
+
+function wordsOf(page: FakePage): EditableWord[] {
+  if (page.isBlank || page.quarterTurns !== 0) return [];
+  const frame = page.crop ?? whole;
+  return placed(page)
+    .filter(({ text }) => text)
+    .map(({ index, text, left, width: wide }) => ({
+      index,
+      text,
+      left: (left / width - frame.left) / frame.width,
+      top: ((baseline - 19) / height - frame.top) / frame.height,
+      width: wide / width / frame.width,
+      height: 24 / height / frame.height,
+    }));
+}
+
 /** A page with its number, turned, and cut to the frame. */
-function drawing({ id, quarterTurns, isBlank }: FakePage, frame: CropFrame, isAsScanned = false): string {
+function drawing(page: FakePage, frame: CropFrame, isAsScanned = false): string {
+  const { id, quarterTurns, isBlank } = page;
   const isSideways = quarterTurns % 2 === 1;
   const [across, down] = isSideways ? [height, width] : [width, height];
   const lines = Array.from({ length: 14 }, (_, i) => `<path d="M70 ${250 + i * 36}h${i % 4 === 3 ? 240 : 450}" stroke="#999" stroke-width="5"/>`).join('');
-  const text = isBlank ? '' : `<text x="70" y="170" font-family="sans-serif" font-size="80" fill="#0b7fb0">${id}</text>${lines}`;
+  const written = placed(page)
+    .map(({ text, left, width: wide }) => (text ? `<text x="${left}" y="${baseline}" textLength="${wide}" lengthAdjust="spacingAndGlyphs" font-family="Arial" font-size="20">${text.replaceAll('&', '&amp;').replaceAll('<', '&lt;')}</text>` : ''))
+    .join('');
+  const text = isBlank ? '' : `<text x="70" y="170" font-family="sans-serif" font-size="80" fill="#0b7fb0">${id}</text>${written}${lines}`;
   const turn = `translate(${across / 2} ${down / 2}) rotate(${quarterTurns * 90 + (isAsScanned ? 3 : 0)}) translate(${-width / 2} ${-height / 2})`;
   const box = [frame.left * across, frame.top * down, frame.width * across, frame.height * down];
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box.join(' ')}" width="${box[2]}" height="${box[3]}"><rect width="${across}" height="${down}" fill="#fff"/><g transform="${turn}">${text}</g></svg>`;
@@ -45,6 +82,8 @@ function describe(page: FakePage): WorkPage {
     isBlank: page.isBlank,
     isStuck: page.isStuck,
     suggestion: page.suggestion,
+    corrections: page.corrections,
+    uncorrected: page.corrections === 0 ? null : drawing({ ...page, words: sentence }, frame),
   };
 }
 
@@ -167,7 +206,7 @@ export function fakeScanning(scenario: string | null, send: Send): ScanningHandl
   const nextPage = (): FakePage => {
     const id = ++pages;
     return {
-      id, quarterTurns: 0, crop: null, isBlank: scenario === 'blank' && id === 2, isStuck: scenario === 'stuck' && id === 2,
+      id, words: sentence, corrections: 0, quarterTurns: 0, crop: null, isBlank: scenario === 'blank' && id === 2, isStuck: scenario === 'stuck' && id === 2,
       suggestion: scenario === 'photo' ? { left: 0.1, top: 0.1, width: 0.6, height: 0.4 } : null,
     };
   };
@@ -246,6 +285,18 @@ export function fakeScanning(scenario: string | null, send: Send): ScanningHandl
       return { bytes, fits: maximumBytes === null || bytes <= maximumBytes };
     },
     'pages.textLanguages': () => text,
+    'pages.words': ({ desk, page: id }) => {
+      if (text.used === null) throw new BridgeError('error.textNotRead');
+      const page = desks[desk].pages.find((p) => p.id === id);
+      if (!page) throw new BridgeError('error.pagesGone');
+      return { words: wordsOf(page), fonts };
+    },
+    'pages.correct': ({ desk, page: id, index, was, text: next, font }) => {
+      if (desks[desk].pages.find((p) => p.id === id)?.words[index] !== was) throw new BridgeError('error.pagesGone');
+      if (next === '???') throw new BridgeError('error.wordNotCorrected');
+      desks[desk].change('correct', chosen([id], (page) => ({ ...page, words: page.words.with(index, next), corrections: page.corrections + 1 })));
+      return { font: font ?? 'Arial', fits: next.length <= 16 };
+    },
     'pages.save': ({ desk, name, format }) => {
       if (format === 'searchablePdf' && text.used === null) throw new BridgeError('error.textNotRead');
       const isPdf = format === 'pdf' || format === 'searchablePdf' || format === 'archivePdf';
