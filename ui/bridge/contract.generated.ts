@@ -17,6 +17,7 @@ export interface AppSettings {
 export interface BlockedDocument {
   readonly number: number;
   readonly name: string;
+  readonly sent: number;
 }
 
 export interface CartridgeCost {
@@ -610,7 +611,7 @@ export interface TankVerdict {
 
 export type ThemeChoice = 'system' | 'light' | 'dark';
 
-export type TroubleCause = 'noNetwork' | 'noAnswer' | 'printerMessage' | 'serviceStopped' | 'queuePaused' | 'documentBlocked' | 'deletionStuck' | 'markedOffline' | 'oldAddress';
+export type TroubleCause = 'noNetwork' | 'noAnswer' | 'printerMessage' | 'serviceStopped' | 'queuePaused' | 'documentBlocked' | 'documentPaused' | 'documentHeld' | 'deletionStuck' | 'markedOffline' | 'oldAddress';
 
 export interface TroubleCheck {
   readonly id: string;
@@ -626,7 +627,7 @@ export interface TroubleFinding {
   readonly others: readonly (string)[] | null;
 }
 
-export type TroubleNote = 'addressChanged' | 'notInSystem' | 'unread';
+export type TroubleNote = 'addressChanged' | 'notInSystem' | 'unread' | 'untold' | 'stillWaiting';
 
 export type TroubleOutcome = 'fine' | 'cause' | 'skipped';
 
@@ -637,7 +638,7 @@ export interface TroubleRepair {
   readonly document: BlockedDocument | null;
 }
 
-export type TroubleRepairOutcome = 'done' | 'changed' | 'refused' | 'failed';
+export type TroubleRepairOutcome = 'done' | 'changed' | 'refused' | 'failed' | 'late';
 
 export interface TroubleRepairResult {
   readonly outcome: TroubleRepairOutcome;

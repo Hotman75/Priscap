@@ -32,15 +32,18 @@ internal sealed class PrinterQueues(IPrintQueues queues, DeviceNetwork network, 
         if (direct.Count > 0) return direct.ConvertAll(queue => new PrinterQueue(queue, false));
 
         if (printer.Identity.Model is not { Length: >= ShortestModel } model || !model.Any(char.IsAsciiDigit) || !IsOnly(printer, model)) return [];
-        var named = all.Where(queue => ModelName.IsIn(queue.Name, model) || ModelName.IsIn(queue.Driver, model)).ToList();
+        // What a queue of another computer leads to is not known here, and its documents may be those of anybody.
+        var named = all.Where(queue => !queue.IsElsewhere).Where(queue => ModelName.IsIn(queue.Name, model) || ModelName.IsIn(queue.Driver, model)).ToList();
         var found = new List<PrinterQueue>();
+        var isAlone = true;
         foreach (var queue in named.Where(queue => queue.Hosts.Count > 0))
         {
             var place = await PlaceOfAsync(queue.Hosts, printer, cancellationToken);
+            isAlone &= place == Place.Here;
             if (place != Place.Elsewhere) found.Add(new(queue, place == Place.Nowhere));
         }
-        // Nothing tells where such a queue leads, but its model: with two of them, either may be another printer.
-        if (named.Where(queue => queue.Hosts.Count == 0).ToList() is [var only]) found.Add(new(only, false));
+        // Nothing tells where such a queue leads, but its model: with two of them, or a twin elsewhere, it may be another printer.
+        if (isAlone && named.Where(queue => queue.Hosts.Count == 0).ToList() is [var only]) found.Add(new(only, false));
         return found;
     }
 

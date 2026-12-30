@@ -15,6 +15,9 @@ public sealed class TroubleService
     /// <summary>A document that failed while it prints often gets through at the next try.</summary>
     internal TimeSpan LongLook { get; init; } = TimeSpan.FromSeconds(15);
 
+    /// <summary>A document that has just failed is looked at once more.</summary>
+    private const int MostLooks = 3;
+
     private readonly PrintersService _printers;
     private readonly DeviceNetwork _network;
     private readonly IPrintQueues _system;
@@ -47,9 +50,9 @@ public sealed class TroubleService
         {
             TroubleCause.QueuePaused when queue.IsPaused => () => _system.SetPaused(queue.Name, false),
             TroubleCause.MarkedOffline when queue.IsMarkedOffline => () => _system.SetMarkedOffline(queue.Name, false),
-            // The system reuses its numbers: the name has to match too.
+            // The system reuses its numbers: the name and the moment have to match too.
             TroubleCause.DocumentBlocked when repair.Document is { } agreed
-                && queue.Documents.Any(d => d.Number == agreed.Number && d.Name == agreed.Name && d.HasFailed)
+                && queue.Documents.Any(d => d.Number == agreed.Number && d.Name == agreed.Name && d.Sent == agreed.Sent && d.HasFailed)
                 => () => _system.Delete(queue.Name, agreed.Number),
             _ => null,
         }, () =>
@@ -85,7 +88,8 @@ public sealed class TroubleService
     {
         var health = HealthOf(_printers.Find(id));
         var isStopped = health.State == HealthState.Stopped || !health.AcceptsJobs || health.Causes.Any(c => c.Severity == HealthSeverity.Blocking);
-        return isStopped ? Of(TroubleCause.PrinterMessage) : new(TroubleOutcome.Fine);
+        if (isStopped) return Of(TroubleCause.PrinterMessage);
+        return health.State is HealthState.Ready or HealthState.Busy ? new(TroubleOutcome.Fine) : new(TroubleOutcome.Skipped, TroubleNote.Untold);
     }
 
     private async Task<TroubleFinding> CheckQueuesAsync(string id, bool isForDocuments, CancellationToken cancellationToken)
@@ -96,9 +100,15 @@ public sealed class TroubleService
             var queues = await _queues.OfAsync(printer, cancellationToken);
             if (queues.Count == 0) return new(TroubleOutcome.Skipped, TroubleNote.NotInSystem);
             if (!isForDocuments) return QueueDiagnosis.OfSetup(queues);
-            if (!QueueDiagnosis.MayBePassing(queues)) return QueueDiagnosis.OfQueue(queues, queues);
-            await Task.Delay(QueueDiagnosis.IsTryingAgain(queues) ? LongLook : SecondLook, cancellationToken);
-            return QueueDiagnosis.OfQueue(queues, await _queues.OfAsync(printer, cancellationToken));
+            if (!QueueDiagnosis.MayBePassing(queues) && !QueueDiagnosis.IsAboutToPrint(queues)) return QueueDiagnosis.OfQueue(queues, queues);
+            for (var look = 2; ; look++)
+            {
+                await Task.Delay(QueueDiagnosis.IsTryingAgain(queues) ? LongLook : SecondLook, cancellationToken);
+                var now = await _queues.OfAsync(printer, cancellationToken);
+                var finding = QueueDiagnosis.OfQueue(queues, now);
+                if (finding.Outcome == TroubleOutcome.Cause || look == MostLooks || !(QueueDiagnosis.MayBePassing(now) || finding.Note == TroubleNote.StillWaiting)) return finding;
+                queues = now;
+            }
         }
         catch (PrintQueueException ex) when (ex.Problem == PrintQueueProblem.ServiceStopped)
         {
@@ -115,11 +125,13 @@ public sealed class TroubleService
     private async Task<TroubleRepairResult> ChangeAsync(TroubleRepair repair, Func<SystemPrinter, Action?> changeOf, Action onDone, CancellationToken cancellationToken)
     {
         var printer = _printers.Find(repair.Id);
+        var isAsked = false;
         try
         {
             var queue = (await _queues.OfAsync(printer, cancellationToken)).FirstOrDefault(q => !q.IsAstray && q.Queue.Name == repair.Queue);
             if (queue is null || changeOf(queue.Queue) is not { } change) return new(TroubleRepairOutcome.Changed);
             cancellationToken.ThrowIfCancellationRequested();
+            isAsked = true;
             // Once asked, the system does it: what was done is noted even if nobody waits for it any more.
             await SystemWork.RunAsync(() =>
             {
@@ -132,7 +144,12 @@ public sealed class TroubleService
         catch (PrintQueueException ex)
         {
             _report(ex);
-            return new(ex.Problem == PrintQueueProblem.Refused ? TroubleRepairOutcome.Refused : TroubleRepairOutcome.Failed);
+            return new(ex.Problem switch
+            {
+                PrintQueueProblem.Refused => TroubleRepairOutcome.Refused,
+                PrintQueueProblem.Late when isAsked => TroubleRepairOutcome.Late,
+                _ => TroubleRepairOutcome.Failed,
+            });
         }
     }
 

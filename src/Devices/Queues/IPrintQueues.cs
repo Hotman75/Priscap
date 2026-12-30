@@ -26,6 +26,9 @@ public enum PrintQueueProblem
 
     /// <summary>The system does not let this user do it.</summary>
     Refused,
+
+    /// <summary>The system has not answered yet. What was asked may still be done.</summary>
+    Late,
 }
 
 public sealed class PrintQueueException(PrintQueueProblem problem, Exception? inner = null) : Exception($"The print queues of the system did not answer as expected: {problem}.", inner)

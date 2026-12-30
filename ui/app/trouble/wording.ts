@@ -5,9 +5,6 @@ import { type Findings, steps } from './useTroubleshooting';
 
 export const repairable: ReadonlySet<TroubleCause> = new Set(['queuePaused', 'markedOffline', 'documentBlocked']);
 
-/** The steps that depend on what the system knows of the printer. */
-const isAboutSystem = (step: TroubleStep) => step === 'queue' || step === 'windows';
-
 export type StepState = 'done' | 'cause' | 'running' | 'waiting' | 'skipped';
 
 export function stateOf(step: TroubleStep, at: TroubleStep | null, finding: TroubleFinding | undefined): StepState {
@@ -19,10 +16,11 @@ export function stateOf(step: TroubleStep, at: TroubleStep | null, finding: Trou
 export function describeStep(step: TroubleStep, state: StepState, finding: TroubleFinding | undefined, t: Translate): { title: string; note?: string } {
   if (state === 'cause' && finding?.cause) return { title: t(`trouble.found.${finding.cause}`) };
   if (state === 'running' && step === 'printer') return { title: t('trouble.step.printer.running') };
-  if (state === 'skipped' && isAboutSystem(step)) {
-    // The reason is the same for both: told once.
-    const note = step === 'queue' && finding?.note && finding.note !== 'addressChanged' ? t(`trouble.note.${finding.note}`) : undefined;
-    return { title: t(`trouble.skipped.${step === 'queue' ? 'queue' : 'windows'}`), note };
+  if (state === 'skipped' && step !== 'network' && step !== 'printer') {
+    if (finding?.note === 'stillWaiting') return { title: t('trouble.stillWaiting'), note: t('trouble.stillWaiting.do') };
+    // The reason is the same for the queue and for Windows: told once.
+    const note = step !== 'windows' && finding?.note && finding.note !== 'addressChanged' ? t(`trouble.note.${finding.note}`) : undefined;
+    return { title: t(`trouble.skipped.${step}`), note };
   }
   return { title: t(`trouble.step.${step}`), note: state === 'done' && finding?.note === 'addressChanged' ? t('trouble.note.addressChanged') : undefined };
 }
@@ -37,7 +35,7 @@ export function describeFinding({ cause, document, others, queue }: TroubleFindi
   }
   const title = t(`trouble.${cause!}`);
   const count = others?.length ?? 0;
-  const waiting = count > 0 ? ` ${t(`trouble.thenPrints.${counted(count)}`, { count: String(count) })}` : '';
+  const waiting = count > 0 ? ` ${t(`trouble.${cause === 'documentBlocked' ? 'thenPrints' : 'thenPrintsAll'}.${counted(count)}`, { count: String(count) })}` : '';
   if (cause === 'documentBlocked') {
     const deletes = document?.name ? t('trouble.documentBlocked.do', { document: document.name, queue: queue ?? '' }) : t('trouble.documentBlocked.unnamed', { queue: queue ?? '' });
     return { title: count > 0 ? title : t('trouble.documentBlocked.alone'), text: `${deletes}${waiting}` };
@@ -46,8 +44,9 @@ export function describeFinding({ cause, document, others, queue }: TroubleFindi
   return { title, text: cause && repairable.has(cause) ? `${text}${waiting}` : text };
 }
 
-export function describeSettled({ cause, others }: TroubleFinding, t: Translate): { title: string; text?: string } {
-  if (!cause || !repairable.has(cause)) return { title: t('trouble.settled') };
+/** @param isPartial something could not be checked: nothing is promised about it. */
+export function describeSettled({ cause, others }: TroubleFinding, isPartial: boolean, t: Translate): { title: string; text?: string } {
+  if (!cause || !repairable.has(cause)) return { title: t(isPartial ? 'trouble.nothing.partial' : 'trouble.settled') };
   const count = others?.length ?? 0;
   return {
     title: t(cause === 'markedOffline' ? 'trouble.settled.markedOffline' : 'trouble.settled.queue'),

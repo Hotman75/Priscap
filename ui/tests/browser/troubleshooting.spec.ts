@@ -29,7 +29,9 @@ const causes = {
   blockedAlone: 'Repairing removes this unnamed document from the queue',
   stuck: 'A document that Windows is deleting is holding up the others.',
   offline: 'The printer responds, but Windows keeps its documents.',
-  oldAddress: 'The printer has a new address, and Windows does not know it.',
+  held: 'Windows is keeping a document: it thinks the printer is offline or out of paper.',
+  pausedDocument: 'A document is paused in Windows.',
+  oldAddress: 'Windows sends documents to an address where nothing responds.',
 };
 
 for (const [scenario, text] of Object.entries(causes)) {
@@ -56,7 +58,7 @@ test('the queue is shown before the document is removed, then it is fixed', asyn
   await check(page, 'queue');
   await button(page, 'Repair').click();
   await expect(title(page)).toHaveText('It is fixed');
-  await expect(page.getByText('Your 2 documents are printing.')).toBeVisible();
+  await expect(page.getByText('Your 2 documents are waiting their turn.')).toBeVisible();
   await expect(button(page, 'Undo the repair')).toHaveCount(0);
   await check(page, 'fixed');
 });
@@ -79,6 +81,14 @@ test('a refused repair says who can help', async ({ page }) => {
   await check(page, 'refused');
 });
 
+test('a repair that Windows has not answered is not said to have failed', async ({ page }) => {
+  await open(page, 'late');
+  await expect(page.getByText('Your document will then print.')).toBeVisible();
+  await button(page, 'Repair').click();
+  await expect(page.getByText('It may still make this change.')).toBeVisible();
+  await check(page, 'late');
+});
+
 test('a message of the printer leads to what to do', async ({ page }) => {
   await open(page, 'message', '&printers=paperJam');
   await check(page, 'message');
@@ -86,7 +96,7 @@ test('a message of the printer leads to what to do', async ({ page }) => {
   await expect(title(page)).toHaveText('Remove the jammed paper');
 });
 
-for (const [scenario, text] of Object.entries({ '': 'Everything looks fine on our side.', notInSystem: 'other programs do not see it', unread: 'Windows did not answer.', moved: 'We found it again.' })) {
+for (const [scenario, text] of Object.entries({ '': 'Everything looks fine on our side.', notInSystem: 'other programs do not see it', unread: 'Windows did not answer.', untold: 'The printer does not tell how it is.', waiting: 'A document is still waiting', moved: 'We found it again.' })) {
   test(`nothing found: ${scenario || 'all is well'}`, async ({ page }) => {
     await open(page, scenario);
     await expect(page.getByText(text).first()).toBeVisible();
@@ -100,7 +110,7 @@ test.describe('in French', () => {
   test('the longest texts fit', async ({ page }) => {
     await page.goto('/?trouble=oldAddress');
     await page.getByRole('button', { name: 'Ça n’imprime plus' }).click();
-    await expect(page.getByText('Windows utilise une ancienne adresse')).toBeVisible();
+    await expect(page.getByText('Rien ne répond à l’adresse utilisée par Windows')).toBeVisible();
     await check(page, 'fr-oldAddress');
   });
 });

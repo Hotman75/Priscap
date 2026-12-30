@@ -19,15 +19,18 @@ interface Search {
   failure: BridgeError | null;
 }
 
+/** What was agreed to and not done, or not known to be. */
+export type RepairProblem = Exclude<TroubleRepairOutcome, 'done' | 'changed'>;
+
 export interface Troubleshooting extends Search {
   /** What stands in the way. */
   cause: TroubleFinding | undefined;
-  /** What stood in the way earlier, and no longer does. */
+  /** What stood in the way earlier, and no longer does, with the documents that wait now. */
   settled: TroubleFinding | undefined;
   isOver: boolean;
   isRepairing: boolean;
   /** The repair was agreed to, and could not be done. */
-  problem: TroubleRepairOutcome | null;
+  problem: RepairProblem | null;
   canUndo: boolean;
   look(): void;
   repair(): void;
@@ -41,9 +44,9 @@ export function useTroubleshooting({ id, health }: PrinterCard): Troubleshooting
   const { bridge } = usePrinters();
   const [search, setSearch] = useState<Search>({ findings: {}, at: 'network', failure: null });
   const [last, setLast] = useState<{ step: TroubleStep; finding: TroubleFinding }>();
-  const [repaired, setRepaired] = useState<TroubleRepair | null>(null);
+  const [repaired, setRepaired] = useState<readonly TroubleRepair[]>([]);
   const [isRepairing, setRepairing] = useState(false);
-  const [problem, setProblem] = useState<TroubleRepairOutcome | null>(null);
+  const [problem, setProblem] = useState<RepairProblem | null>(null);
   const running = useRef<AbortController>(undefined);
 
   const lookFrom = useCallback(
@@ -120,12 +123,13 @@ export function useTroubleshooting({ id, health }: PrinterCard): Troubleshooting
     setProblem(null);
     try {
       const { outcome } = await bridge.call(command, repair);
-      if (outcome === 'refused' || outcome === 'failed') return setProblem(outcome);
-      // Deleting a document is not something to take back.
-      setRepaired(command === 'trouble.repair' && outcome === 'done' && !repair.document ? repair : null);
+      if (command === 'trouble.undo') {
+        if (outcome === 'done' || outcome === 'changed') setRepaired((all) => all.filter((one) => one !== repair));
+      }
+      // Deleting a document is not something to take back. What comes late may be.
+      else if ((outcome === 'done' || outcome === 'late') && !repair.document) setRepaired((all) => [...all.filter((one) => one.cause !== repair.cause || one.queue !== repair.queue), repair]);
+      if (outcome !== 'done' && outcome !== 'changed') return setProblem(outcome);
       if (command === 'trouble.undo') setLast(undefined);
-      // Somebody else did something in between: how many documents wait is no longer known.
-      else if (outcome === 'changed') setLast((current) => current && { ...current, finding: { ...current.finding, others: null } });
       await lookFrom('queue');
     } catch (error) {
       setSearch((current) => ({ ...current, failure: failureOf(error) }));
@@ -135,21 +139,23 @@ export function useTroubleshooting({ id, health }: PrinterCard): Troubleshooting
   };
 
   const isOver = !at && !cause && !failure;
+  // A repair whose cause is there again, or still is, has nothing to take back.
+  const latest = repaired.filter((one) => one.cause !== cause?.cause || one.queue !== cause.queue).at(-1);
   return {
     ...search,
     cause,
     // Not looked at this time, it may still be there.
-    settled: isOver && last && findings[last.step]?.outcome === 'fine' ? last.finding : undefined,
+    settled: isOver && last && findings[last.step]?.outcome === 'fine' ? { ...last.finding, others: findings.queue?.others ?? null } : undefined,
     isOver,
     isRepairing,
     problem,
-    canUndo: isOver && repaired !== null,
+    canUndo: !at && !!latest,
     look: () => void lookFrom('network'),
     repair: () => {
       if (cause?.cause && cause.queue) void change('trouble.repair', { id, cause: cause.cause, queue: cause.queue, document: cause.document });
     },
     undo: () => {
-      if (repaired) void change('trouble.undo', repaired);
+      if (latest) void change('trouble.undo', latest);
     },
   };
 }

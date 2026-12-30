@@ -1,5 +1,5 @@
 import { Copy, Wrench } from 'lucide-react';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import type { PrinterCard, TroubleFinding } from '../../bridge';
 import { Button } from '../../design-system/components/Button';
 import { List, Row } from '../../design-system/components/List';
@@ -11,7 +11,7 @@ import { usePreferences } from '../preferences/preferences';
 import { blockingCause } from '../printers/wording';
 import { StepList } from './StepList';
 import './trouble-screen.css';
-import { steps, useTroubleshooting } from './useTroubleshooting';
+import { type RepairProblem, steps, useTroubleshooting } from './useTroubleshooting';
 import { describeFinding, describeSettled, repairable, summarize } from './wording';
 
 interface Props {
@@ -26,6 +26,7 @@ export function TroubleScreen({ app, printer, onBack, onGuide }: Props) {
   const { t } = usePreferences();
   const trouble = useTroubleshooting(printer);
   const { findings, at, failure, cause, settled, isOver, isRepairing, problem } = trouble;
+  const isPartial = steps.some((step) => findings[step]?.outcome === 'skipped');
   const back = { text: t('common.back'), onPress: onBack };
 
   const undo = trouble.canUndo && (
@@ -37,8 +38,8 @@ export function TroubleScreen({ app, printer, onBack, onGuide }: Props) {
   if (settled)
     return (
       <Page title={t('trouble.fixed')} back={back}>
-        <Message tone="ok" {...describeSettled(settled, t)} />
-        {problem && <Message title={t(`trouble.repair.${problem === 'refused' ? 'refused' : 'failed'}`)} text={t(`trouble.repair.${problem === 'refused' ? 'refused' : 'failed'}.do`)} />}
+        <Message tone="ok" {...describeSettled(settled, isPartial, t)} />
+        {problem && <ProblemMessage problem={problem} />}
         <div className="trouble-actions">
           <Button kind="main" onClick={onBack}>
             {t('trouble.finish')}
@@ -56,7 +57,7 @@ export function TroubleScreen({ app, printer, onBack, onGuide }: Props) {
           <Button onClick={onBack}>{t('trouble.stop')}</Button>
         </div>
       )}
-      {cause && <Cause key={`${cause.cause}${cause.document?.number}`} finding={cause} printer={printer} onGuide={onGuide} trouble={trouble} />}
+      {cause && <Cause key={`${cause.cause}${cause.document?.number}`} finding={cause} printer={printer} onGuide={onGuide} trouble={trouble} undo={undo} />}
       {failure && (
         <>
           <Message text={t(failure.code, failure.parameters)} />
@@ -69,23 +70,32 @@ export function TroubleScreen({ app, printer, onBack, onGuide }: Props) {
       )}
       {isOver && (
         <>
-          <Message tone="info" title={t(steps.some((step) => findings[step]?.outcome === 'skipped') ? 'trouble.nothing.partial' : 'trouble.nothing')} text={t('trouble.nothing.do')} />
-          {undo && <div className="trouble-actions">{undo}</div>}
-          <CopySummary text={summarize(app, printer, findings, t)} />
+          {problem && <ProblemMessage problem={problem} />}
+          <Message tone="info" title={t(isPartial ? 'trouble.nothing.partial' : 'trouble.nothing')} text={t('trouble.nothing.do')} />
+          <CopySummary text={summarize(app, printer, findings, t)}>
+            {isPartial && <Button onClick={trouble.look}>{t('trouble.again')}</Button>}
+            {undo}
+          </CopySummary>
         </>
       )}
     </Page>
   );
 }
 
+function ProblemMessage({ problem }: { problem: RepairProblem }) {
+  const { t } = usePreferences();
+  return <Message tone={problem === 'late' ? 'warning' : 'blocked'} title={t(`trouble.repair.${problem}`)} text={t(`trouble.repair.${problem}.do`)} />;
+}
+
 interface CauseProps {
   finding: TroubleFinding;
   printer: PrinterCard;
   trouble: ReturnType<typeof useTroubleshooting>;
+  undo: ReactNode;
   onGuide: Props['onGuide'];
 }
 
-function Cause({ finding, printer, trouble, onGuide }: CauseProps) {
+function Cause({ finding, printer, trouble, undo, onGuide }: CauseProps) {
   const { t } = usePreferences();
   const [isQueueShown, setQueueShown] = useState(false);
   const { problem, isRepairing } = trouble;
@@ -94,11 +104,10 @@ function Cause({ finding, printer, trouble, onGuide }: CauseProps) {
   const blocking = finding.cause === 'printerMessage' ? blockingCause(printer.health) : undefined;
   const guide = blocking && guideOf(blocking);
   const others = finding.others ?? [];
-  const failed = problem === 'refused' ? 'refused' : 'failed';
 
   return (
     <>
-      {problem ? <Message key="problem" tone="blocked" title={t(`trouble.repair.${failed}`)} text={t(`trouble.repair.${failed}.do`)} /> : <Message {...describeFinding(finding, printer, t)} />}
+      {problem ? <ProblemMessage problem={problem} /> : <Message {...describeFinding(finding, printer, t)} />}
       <div className="trouble-actions">
         {canRepair && (
           <Button kind="main" disabled={isRepairing} onClick={trouble.repair}>
@@ -121,10 +130,11 @@ function Cause({ finding, printer, trouble, onGuide }: CauseProps) {
             {t(isQueueShown ? 'trouble.queue.hide' : 'trouble.queue.show')}
           </Button>
         )}
+        {undo}
       </div>
       {isQueueShown && (
         <List label={t('trouble.queue')}>
-          {finding.document && <Row title={finding.document.name || t('trouble.unnamed')} note={t('trouble.queue.blocked')} />}
+          {finding.document && <Row title={finding.document.name || t('trouble.unnamed')} note={t(`trouble.queue.${finding.cause === 'documentHeld' ? 'held' : finding.cause === 'documentPaused' ? 'paused' : 'blocked'}`)} />}
           {others.map((name, place) => (
             <Row key={place} title={name || t('trouble.unnamed')} note={t('trouble.queue.waiting')} />
           ))}
@@ -134,7 +144,8 @@ function Cause({ finding, printer, trouble, onGuide }: CauseProps) {
   );
 }
 
-function CopySummary({ text }: { text: string }) {
+/** @param children the other things that can be done from here. */
+function CopySummary({ text, children }: { text: string; children: ReactNode }) {
   const { t } = usePreferences();
   const { state, put } = useClipboard();
   return (
@@ -144,6 +155,7 @@ function CopySummary({ text }: { text: string }) {
           <Copy size={18} aria-hidden />
           {t(state === 'done' ? 'common.copied' : 'trouble.copy')}
         </Button>
+        {children}
       </div>
       <pre className="trouble-summary">{text}</pre>
       <p className={state === 'failed' ? 'page-note' : 'for-screen-readers'} role="status">

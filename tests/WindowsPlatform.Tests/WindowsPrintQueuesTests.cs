@@ -21,6 +21,11 @@ public class WindowsPrintQueuesTests
     [InlineData(0x200, QueuedDocumentState.Failed)]
     [InlineData(0x400, QueuedDocumentState.Failed)]
     [InlineData(0x6, QueuedDocumentState.Deleting)]
+    [InlineData(0x100, QueuedDocumentState.Deleting)]
+    [InlineData(0x20, QueuedDocumentState.Held)]
+    [InlineData(0x50, QueuedDocumentState.Held)]
+    [InlineData(0x80, QueuedDocumentState.Printed)]
+    [InlineData(0x2001, QueuedDocumentState.Printed)]
     public void Reads_the_state_of_a_document(uint status, QueuedDocumentState expected) => Assert.Equal(expected, JobStatus.Of(status));
 
     [Fact]

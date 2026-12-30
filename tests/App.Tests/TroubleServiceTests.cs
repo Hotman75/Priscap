@@ -78,12 +78,14 @@ public sealed class TroubleServiceTests : SimulatorTest
         _system.Add(Queue(Doc(4, "Water bill.pdf", QueuedDocumentState.Failed), Doc(5, "Letter"), Doc(6, "Ticket")));
 
         var finding = await CheckAsync(id, TroubleStep.Queue);
-        Assert.Equal(new(TroubleOutcome.Cause, null, TroubleCause.DocumentBlocked, "Office", new(4, "Water bill.pdf")), finding with { Others = null });
+        Assert.Equal(new(TroubleOutcome.Cause, null, TroubleCause.DocumentBlocked, "Office", new(4, "Water bill.pdf", 0)), finding with { Others = null });
         Assert.Equal(2, finding.Others?.Count);
         var repair = Repair(id, finding);
         Assert.Equal(TroubleRepairOutcome.Done, (await _trouble.RepairAsync(repair, Cancel)).Outcome);
         Assert.Equal([5, 6], _system.Queues.Single().Documents.Select(d => d.Number));
-        Assert.Equal(TroubleOutcome.Fine, (await CheckAsync(id, TroubleStep.Queue)).Outcome);
+        _system.Change(q => q with { Documents = [Doc(5, "Letter", QueuedDocumentState.Printing), Doc(6, "Ticket")] });
+        finding = await CheckAsync(id, TroubleStep.Queue);
+        Assert.Equal((TroubleOutcome.Fine, "Ticket"), (finding.Outcome, finding.Others?.Single()));
         Assert.Equal(TroubleRepairOutcome.Changed, (await _trouble.UndoAsync(repair, Cancel)).Outcome);
     }
 
@@ -95,6 +97,8 @@ public sealed class TroubleServiceTests : SimulatorTest
         var repair = Repair(id, await CheckAsync(id, TroubleStep.Queue));
 
         _system.Change(q => q with { Documents = [Doc(4, "Thesis", QueuedDocumentState.Failed)] });
+        Assert.Equal(TroubleRepairOutcome.Changed, (await _trouble.RepairAsync(repair, Cancel)).Outcome);
+        _system.Change(q => q with { Documents = [Doc(4, "Water bill.pdf", QueuedDocumentState.Failed) with { Sent = 9 }] });
         Assert.Equal(TroubleRepairOutcome.Changed, (await _trouble.RepairAsync(repair, Cancel)).Outcome);
         _system.Change(q => q with { Documents = [Doc(4, "Water bill.pdf", QueuedDocumentState.Printing)] });
         Assert.Equal(TroubleRepairOutcome.Changed, (await _trouble.RepairAsync(repair, Cancel)).Outcome);
@@ -165,7 +169,8 @@ public sealed class TroubleServiceTests : SimulatorTest
         var id = await AddAsync();
         _system.Add(Queue(Doc(4, "Letter", QueuedDocumentState.Failed)) with { IsMarkedOffline = true });
         var finding = await CheckAsync(id, TroubleStep.Queue);
-        Assert.Equal((TroubleCause.MarkedOffline, 1), (finding.Cause, finding.Others?.Count));
+        // Nobody knows whether that one will print once the mark is gone.
+        Assert.Equal((TroubleCause.MarkedOffline, 0), (finding.Cause, finding.Others?.Count));
     }
 
     [Fact]
@@ -176,7 +181,7 @@ public sealed class TroubleServiceTests : SimulatorTest
         _system.Add(queue);
         foreach (var step in new[] { TroubleStep.Queue, TroubleStep.Windows })
             Assert.Equal(TroubleCause.OldAddress, (await CheckAsync(id, step)).Cause);
-        var repair = new TroubleRepair(id, TroubleCause.DocumentBlocked, "Office", new(4, "Letter"));
+        var repair = new TroubleRepair(id, TroubleCause.DocumentBlocked, "Office", new(4, "Letter", 0));
         Assert.Equal(TroubleRepairOutcome.Changed, (await _trouble.RepairAsync(repair, Cancel)).Outcome);
 
         // Another printer of the same model lives there, or something that does not tell what it is.
@@ -211,6 +216,73 @@ public sealed class TroubleServiceTests : SimulatorTest
     }
 
     [Fact]
+    public async Task A_queue_known_by_its_model_only_is_left_alone_when_a_twin_is_near()
+    {
+        var id = await AddAsync();
+        var model = await ModelAsync(id);
+        _system.Add(Queue() with { Name = "Server", Driver = model, Hosts = [], IsElsewhere = true, IsPaused = true });
+        Assert.Equal(TroubleNote.NotInSystem, (await CheckAsync(id, TroubleStep.Queue)).Note);
+
+        _system.Add(Queue() with { Name = "Twin", Driver = model, Hosts = [Gone] });
+        _system.Add(Queue() with { Name = "One", Driver = model, Hosts = [], IsPaused = true });
+        _there = new Neighbor(new AddressSource(new("127.0.0.1", Hp.Port)));
+        Assert.Equal(TroubleNote.NotInSystem, (await CheckAsync(id, TroubleStep.Queue)).Note);
+        foreach (var name in new[] { "Server", "One" })
+            Assert.Equal(TroubleRepairOutcome.Changed, (await _trouble.RepairAsync(new(id, TroubleCause.QueuePaused, name), Cancel)).Outcome);
+        Assert.Empty(_system.Done);
+    }
+
+    [Fact]
+    public async Task A_document_that_fails_just_after_the_queue_started_is_told()
+    {
+        var id = await AddAsync();
+        _system.Add(Queue(Doc(4, "Letter")));
+        _system.OnRead = count =>
+        {
+            if (count == 2) _system.Change(q => q with { Documents = [Doc(4, "Letter", QueuedDocumentState.Failed)] });
+        };
+        Assert.Equal(TroubleCause.DocumentBlocked, (await CheckAsync(id, TroubleStep.Queue)).Cause);
+    }
+
+    [Theory]
+    [InlineData(QueuedDocumentState.Paused, TroubleCause.DocumentPaused)]
+    [InlineData(QueuedDocumentState.Held, TroubleCause.DocumentHeld)]
+    public async Task A_document_that_is_held_is_told_and_never_touched(QueuedDocumentState held, TroubleCause cause)
+    {
+        var id = await AddAsync();
+        _system.Add(Queue(Doc(3, "Old", QueuedDocumentState.Printed), Doc(4, "Letter", held), Doc(5, "Ticket")));
+        var finding = await CheckAsync(id, TroubleStep.Queue);
+        Assert.Equal((cause, "Letter", 1), (finding.Cause, finding.Document?.Name, finding.Others?.Count));
+        Assert.Equal(TroubleRepairOutcome.Changed, (await _trouble.RepairAsync(Repair(id, finding), Cancel)).Outcome);
+        Assert.Empty(_system.Done);
+    }
+
+    [Theory]
+    [InlineData(TroubleCause.DocumentBlocked)]
+    [InlineData(TroubleCause.MarkedOffline)]
+    public async Task A_document_that_is_held_does_not_hide_what_stops_the_others(TroubleCause worse)
+    {
+        var id = await AddAsync();
+        _system.Add(Queue(Doc(4, "Letter", QueuedDocumentState.Paused)) with { Name = "First" });
+        _system.Add(worse == TroubleCause.MarkedOffline ? Queue() with { IsMarkedOffline = true } : Queue(Doc(7, "Ticket", QueuedDocumentState.Failed)));
+        var finding = await CheckAsync(id, TroubleStep.Queue);
+        Assert.Equal((worse, "Office"), (finding.Cause, finding.Queue));
+    }
+
+    [Fact]
+    public async Task A_document_that_waits_while_nothing_prints_is_not_said_to_be_fine()
+    {
+        var id = await AddAsync();
+        _system.Add(Queue(Doc(4, "Letter")));
+        Assert.Equal(new(TroubleOutcome.Skipped, TroubleNote.StillWaiting), await CheckAsync(id, TroubleStep.Queue));
+        _system.OnRead = count =>
+        {
+            if (count == 6) _system.Change(q => q with { Documents = [Doc(4, "Letter", QueuedDocumentState.Printing)] });
+        };
+        Assert.Equal(TroubleOutcome.Fine, (await CheckAsync(id, TroubleStep.Queue)).Outcome);
+    }
+
+    [Fact]
     public async Task Another_queue_that_cannot_be_read_hides_nothing()
     {
         var id = await AddAsync();
@@ -241,6 +313,8 @@ public sealed class TroubleServiceTests : SimulatorTest
         _system.OnChange = new PrintQueueException(PrintQueueProblem.Refused);
         Assert.Equal(TroubleRepairOutcome.Refused, (await _trouble.RepairAsync(repair, Cancel)).Outcome);
         Assert.Equal(TroubleRepairOutcome.Changed, (await _trouble.UndoAsync(repair, Cancel)).Outcome);
+        _system.OnChange = new PrintQueueException(PrintQueueProblem.Late);
+        Assert.Equal(TroubleRepairOutcome.Late, (await _trouble.RepairAsync(repair, Cancel)).Outcome);
         _system.OnChange = new PrintQueueException(PrintQueueProblem.Other);
         Assert.Equal(TroubleRepairOutcome.Failed, (await _trouble.RepairAsync(repair, Cancel)).Outcome);
 
@@ -248,7 +322,7 @@ public sealed class TroubleServiceTests : SimulatorTest
         Assert.Equal(TroubleCause.ServiceStopped, (await CheckAsync(id, TroubleStep.Queue)).Cause);
         _system.OnRead = _ => throw new PrintQueueException(PrintQueueProblem.Other);
         Assert.Equal(new(TroubleOutcome.Skipped, TroubleNote.Unread), await CheckAsync(id, TroubleStep.Windows));
-        Assert.Equal(3, _reported.Count);
+        Assert.Equal(4, _reported.Count);
     }
 
     [Fact]

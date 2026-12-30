@@ -17,7 +17,7 @@ internal static class SystemWork
         }
         catch (TimeoutException ex)
         {
-            throw new PrintQueueException(PrintQueueProblem.Other, ex);
+            throw new PrintQueueException(PrintQueueProblem.Late, ex);
         }
     }
 }

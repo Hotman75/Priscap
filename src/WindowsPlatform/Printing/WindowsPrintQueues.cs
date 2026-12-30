@@ -28,7 +28,7 @@ public sealed unsafe class WindowsPrintQueues : IPrintQueues
                 found.Add((Text(printers[i].PrinterName), Text(printers[i].DriverName), Text(printers[i].PortName), printers[i].ServerName is not null, printers[i].Status, printers[i].Attributes));
         }
         return [.. found.Select(q => new SystemPrinter(q.Name, q.Driver, q.IsElsewhere ? [] : InstalledPrinterHosts.OfPorts(q.Port),
-            (q.Status & SpoolerApi.StatusPaused) != 0, (q.Attributes & SpoolerApi.WorkOffline) != 0, []))];
+            (q.Status & SpoolerApi.StatusPaused) != 0, (q.Attributes & SpoolerApi.WorkOffline) != 0, []) { IsElsewhere = q.IsElsewhere })];
     }
 
     public void SetPaused(string queue, bool isPaused) => With(queue, SpoolerApi.Administer, printer =>
@@ -63,7 +63,7 @@ public sealed unsafe class WindowsPrintQueues : IPrintQueues
                 SpoolerApi.EnumJobs(printer, 0, MostJobs, SpoolerApi.JobSummary, b, size, out needed, out n), out var count))
             {
                 var jobs = (JobInfo*)buffer;
-                for (var i = 0; i < count; i++) documents.Add(new((int)jobs[i].JobId, Text(jobs[i].Document), JobStatus.Of(jobs[i].Status)));
+                for (var i = 0; i < count; i++) documents.Add(new((int)jobs[i].JobId, Text(jobs[i].Document), JobStatus.Of(jobs[i].Status), Moment(jobs[i].Submitted)));
             }
             return true;
         });
@@ -98,6 +98,10 @@ public sealed unsafe class WindowsPrintQueues : IPrintQueues
         }
         throw new PrintQueueException(PrintQueueProblem.Other);
     }
+
+    /// <summary>Its parts one after the other (year, month, day of the week, day, hour, minute, second, millisecond), whether they make a true date or not.</summary>
+    private static long Moment(ushort* parts) =>
+        ((((((parts[0] * 12L) + parts[1]) * 31 + parts[3]) * 24 + parts[4]) * 60 + parts[5]) * 60 + parts[6]) * 1000 + parts[7];
 
     private static string Text(char* text) => text is null ? "" : new string(text);
 

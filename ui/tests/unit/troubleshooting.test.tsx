@@ -99,20 +99,64 @@ test('a repair is made only when asked for, then checked, and can be taken back'
   expect(trouble()).toMatchObject({ canUndo: false, cause: { cause: 'queuePaused' } });
 });
 
+test('several repairs are taken back one after the other, the latest first', async () => {
+  const world: World = { queue: found('queuePaused', { queue: 'Office' }) };
+  const back = [found('markedOffline', { queue: 'Office' }), found('queuePaused', { queue: 'Office' })];
+  const next: (TroubleFinding | undefined)[] = [found('markedOffline', { queue: 'Office' }), found('documentBlocked', { queue: 'Office', document: { number: 4, name: 'a.pdf', sent: 1 } }), undefined];
+  const { trouble, changes, wait } = await setUp(world, (command) => {
+    // What is taken back stands in the way again.
+    world.queue = (command === 'trouble.repair' ? next : back).shift() ?? fine;
+    return 'done';
+  });
+  for (let i = 0; i < 3; i++) {
+    act(() => trouble().repair());
+    await wait(0);
+  }
+  expect(trouble()).toMatchObject({ isOver: true, canUndo: true });
+  changes.length = 0;
+  act(() => trouble().undo());
+  await wait(0);
+  expect(trouble().canUndo).toBe(true);
+  act(() => trouble().undo());
+  await wait(0);
+  expect(trouble().canUndo).toBe(false);
+  expect(changes).toMatchObject([['trouble.undo', { cause: 'markedOffline' }], ['trouble.undo', { cause: 'queuePaused' }]]);
+});
+
+test('a repair that comes late is told, and can still be taken back', async () => {
+  const world: World = { queue: found('queuePaused', { queue: 'Office' }) };
+  const { trouble, wait } = await setUp(world, () => 'late');
+  act(() => trouble().repair());
+  await wait(0);
+  expect(trouble()).toMatchObject({ problem: 'late', cause: { cause: 'queuePaused' }, canUndo: false });
+  delete world.queue;
+  act(() => trouble().look());
+  await wait(0);
+  expect(trouble()).toMatchObject({ isOver: true, canUndo: true });
+});
+
+test('a repair can be taken back even when something else stands in the way', async () => {
+  const world: World = { queue: found('queuePaused', { queue: 'Office' }) };
+  const { trouble, wait } = await setUp(world, () => ((world.queue = found('deletionStuck', { queue: 'Office' })), 'done'));
+  act(() => trouble().repair());
+  await wait(0);
+  expect(trouble()).toMatchObject({ cause: { cause: 'deletionStuck' }, canUndo: true });
+});
+
 test('the removal of a document is not said to be undoable', async () => {
-  const world: World = { queue: found('documentBlocked', { queue: 'Office', document: { number: 4, name: 'a.pdf' } }) };
+  const world: World = { queue: found('documentBlocked', { queue: 'Office', document: { number: 4, name: 'a.pdf', sent: 1 } }) };
   const { trouble, wait } = await setUp(world, () => (delete world.queue, 'done'));
   act(() => trouble().repair());
   await wait(0);
   expect(trouble()).toMatchObject({ isOver: true, canUndo: false });
 });
 
-test('what somebody else repaired is told without a number of documents', async () => {
-  const world: World = { queue: found('documentBlocked', { queue: 'Office', document: { number: 4, name: 'a.pdf' }, others: ['b.pdf'] }) };
-  const { trouble, wait } = await setUp(world, () => (delete world.queue, 'changed'));
+test('the documents that wait are counted after the repair, not before', async () => {
+  const world: World = { queue: found('documentBlocked', { queue: 'Office', document: { number: 4, name: 'a.pdf', sent: 1 }, others: ['b.pdf'] }) };
+  const { trouble, wait } = await setUp(world, () => ((world.queue = { ...fine, others: ['c.pdf', 'd.pdf'] }), 'changed'));
   act(() => trouble().repair());
   await wait(0);
-  expect(trouble()).toMatchObject({ isOver: true, settled: { cause: 'documentBlocked', others: null } });
+  expect(trouble()).toMatchObject({ isOver: true, settled: { cause: 'documentBlocked', others: ['c.pdf', 'd.pdf'] } });
 });
 
 test('what is not looked at after a repair is not said to be repaired', async () => {
@@ -136,7 +180,7 @@ test('a check that fails is told, and is not taken for good news', async () => {
 });
 
 test('the summary holds the model and the steps, and no name', () => {
-  const text = summarize({ name: 'App', version: '1.0' }, card(), { network: fine, queue: found('documentBlocked', { queue: 'Office', document: { number: 4, name: 'Secret.pdf' } }) }, (key) => key);
+  const text = summarize({ name: 'App', version: '1.0' }, card(), { network: fine, queue: found('documentBlocked', { queue: 'Office', document: { number: 4, name: 'Secret.pdf', sent: 1 } }) }, (key) => key);
   expect(text).toContain('App 1.0\nModel 5\n- trouble.step.network');
   expect(text).toContain('trouble.found.documentBlocked');
   expect(text).not.toMatch(/Office|Secret/);
