@@ -327,11 +327,12 @@ export function fakeScanning(scenario: string | null, send: Send, documents: Fak
       return { font: font ?? 'Arial', fits: next.length <= 16 };
     },
     'pages.save': ({ desk, name, format }) => {
-      if (format === 'searchablePdf' && text.used === null) throw new BridgeError('error.textNotRead');
-      const isPdf = format === 'pdf' || format === 'searchablePdf' || format === 'archivePdf';
-      const files = isPdf || format === 'tiff' ? 1 : desks[desk].pages.length;
+      const extension = { pdf: 'pdf', searchablePdf: 'pdf', archivePdf: 'pdf', word: 'docx', openDocument: 'odt', plainText: 'txt', jpeg: 'jpg', png: 'png', tiff: 'tif' }[format];
+      const isText = ['docx', 'odt', 'txt'].includes(extension);
+      if ((format === 'searchablePdf' || isText) && text.used === null) throw new BridgeError('error.textNotRead');
+      const files = format === 'jpeg' || format === 'png' ? desks[desk].pages.length : 1;
       desks[desk].markSaved();
-      return { name: `${name}.${isPdf ? 'pdf' : format === 'jpeg' ? 'jpg' : format === 'tiff' ? 'tif' : format}`, folder, files, bytes: 2_400_000, fits: true, losesPassword: false };
+      return { name: `${name}.${extension}`, folder, files, bytes: 2_400_000, fits: true, losesPassword: false };
     },
     'pages.showSaved': () => ({}),
     'saveFolder.read': () => ({ name: folder }),

@@ -3,4 +3,7 @@
     <ProjectReference Include="../Documents/Documents.csproj" />
     <ProjectReference Include="../Imaging/Imaging.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="PrinterApp.Export.Tests" />
+  </ItemGroup>
 </Project>

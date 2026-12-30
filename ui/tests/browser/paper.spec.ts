@@ -183,6 +183,30 @@ test('pages saved as a file to be archived', async ({ page }) => {
   await expect(page.locator('.message-ok')).toBeVisible();
 });
 
+for (const [format, name] of [['word', 'Word'], ['openDocument', 'LibreOffice'], ['plainText', 'text']] as const) {
+  test(`the text of pages saved for ${name}`, async ({ page }) => {
+    await open(page, 'scan');
+    await start(page).click();
+    await expect(button(page, 'Save as PDF')).toBeVisible({ timeout: 10_000 });
+    await page.getByLabel('Format', { exact: true }).selectOption(format);
+    await expect(page.getByText('Only the text read on the pages is saved')).toBeVisible();
+    await expect(page.getByLabel('Quality', { exact: true })).toHaveCount(0);
+    await check(page, `scan-${format}`);
+    await button(page, `Save as ${name}`).click();
+    await expect(page.locator('.message-ok')).toBeVisible();
+  });
+}
+
+test('the text of pages is not saved when Windows cannot read it', async ({ page }) => {
+  await open(page, 'scan', 'noText');
+  await start(page).click();
+  await expect(button(page, 'Save as PDF')).toBeVisible({ timeout: 10_000 });
+  await page.getByLabel('Format', { exact: true }).selectOption('word');
+  await expect(page.locator('.setting-row-note[role=status]')).toContainText('Windows cannot read any text');
+  await button(page, 'Save as Word').click();
+  await expect(page.locator('.message-blocked')).toBeVisible();
+});
+
 test('a language added to Windows is seen on the way back', async ({ page }) => {
   await open(page, 'scan', 'textAdded');
   await start(page).click();

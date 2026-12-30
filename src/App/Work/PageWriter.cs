@@ -5,26 +5,40 @@ using PrinterApp.Export;
 
 namespace PrinterApp.App.Work;
 
-/// <summary>Turns pages into the content of files: one for a PDF or a TIFF, one per page for other pictures.</summary>
-/// <param name="words">What was read on each page. Null for a file that is not searchable.</param>
+/// <summary>Turns pages into the content of files: one for a PDF, a text or a TIFF, one per page for other pictures.</summary>
+/// <param name="words">What was read on each page. Null for a file that holds no text.</param>
 internal sealed class PageWriter(IOpenDocument pages, SaveOrder order, IReadOnlyList<IReadOnlyList<PageWord>>? words = null)
 {
     private readonly bool _isPdf = order.Format is SaveFormat.Pdf or SaveFormat.SearchablePdf or SaveFormat.ArchivePdf;
 
+    private readonly TextFormat? _text = TextOf(order.Format);
+
     public string Extension => order.Format switch
     {
         _ when _isPdf => ".pdf",
+        SaveFormat.Word => ".docx",
+        SaveFormat.OpenDocument => ".odt",
+        SaveFormat.PlainText => ".txt",
         SaveFormat.Jpeg => ".jpg",
         SaveFormat.Tiff => ".tif",
         _ => ".png",
     };
 
-    public int Files => _isPdf || order.Format == SaveFormat.Tiff ? 1 : pages.PageCount;
+    public int Files => _isPdf || _text is not null || order.Format == SaveFormat.Tiff ? 1 : pages.PageCount;
 
     /// <summary>False once a file could not be made as light as asked.</summary>
     public bool Fits { get; private set; } = true;
 
     public bool LosesPassword { get; private set; }
+
+    /// <returns>Null for the formats that are not for text.</returns>
+    public static TextFormat? TextOf(SaveFormat format) => format switch
+    {
+        SaveFormat.Word => TextFormat.Word,
+        SaveFormat.OpenDocument => TextFormat.OpenDocument,
+        SaveFormat.PlainText => TextFormat.Plain,
+        _ => null,
+    };
 
     public void Write(int file, Stream output, CancellationToken cancellationToken)
     {
@@ -35,9 +49,10 @@ internal sealed class PageWriter(IOpenDocument pages, SaveOrder order, IReadOnly
             (Fits, LosesPassword) = (result.Fits, result.LosesPassword);
             return;
         }
-        if (order.Format == SaveFormat.Tiff)
+        if (_text is not null || order.Format == SaveFormat.Tiff)
         {
-            PictureExporter.WriteTiff(pages, output, cancellationToken);
+            if (_text is { } format) TextExporter.Write(pages, words ?? throw new InvalidOperationException("The pages were not read."), format, output, cancellationToken);
+            else PictureExporter.WriteTiff(pages, output, cancellationToken);
             LosesPassword = Enumerable.Range(0, pages.PageCount).Any(pages.IsProtected);
             return;
         }

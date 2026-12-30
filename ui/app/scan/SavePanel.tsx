@@ -6,6 +6,7 @@ import { Message } from '../../design-system/components/Message';
 import { Select } from '../../design-system/components/Select';
 import { SettingRow } from '../../design-system/components/SettingRow';
 import type { Translate } from '../../locales/translate';
+import { isTextOnly } from '../pages/textFormat';
 import type { Saving } from '../pages/useSaving';
 import { readingNote } from './readingNote';
 
@@ -50,17 +51,17 @@ export function SavePanel({ saving, document, size, t }: Props) {
           label={t('save.format')}
           fieldId={`${id}format`}
           note={
-            reading ? (
-              <p className="setting-row-note" role="status">{reading}</p>
-            ) : (
-              isPerPage && document.pages.length > 1 && <p className="setting-row-note">{t('save.perPage')}</p>
-            )
+            <>
+              {reading && <p className="setting-row-note" role="status">{reading}</p>}
+              {isTextOnly(choices.format) && <p className="setting-row-note">{t('save.textOnly')}</p>}
+              {isPerPage && document.pages.length > 1 && <p className="setting-row-note">{t('save.perPage')}</p>}
+            </>
           }
         >
           <Select
             id={`${id}format`}
             value={choices.format}
-            options={(['pdf', 'searchablePdf', 'archivePdf', 'jpeg', 'png', 'tiff'] as const).map((value) => ({ value, text: t(`save.format.${value}`) }))}
+            options={(['pdf', 'searchablePdf', 'archivePdf', 'word', 'openDocument', 'plainText', 'jpeg', 'png', 'tiff'] as const).map((value) => ({ value, text: t(`save.format.${value}`) }))}
             onChange={(format) => change({ format })}
           />
         </SettingRow>

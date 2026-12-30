@@ -2,7 +2,7 @@ using System.Text;
 
 namespace PrinterApp.Documents.Pdf.Writing;
 
-internal static class WritingDirection
+public static class WritingDirection
 {
     /// <summary>The blocks of Unicode kept for Hebrew, Arabic and the other writings that go that way.</summary>
     private static readonly (int First, int Last)[] _blocks =

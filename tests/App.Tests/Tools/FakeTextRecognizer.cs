@@ -13,6 +13,8 @@ public sealed class FakeTextRecognizer : ITextRecognizer
 
     public bool Fails { get; set; }
 
+    public bool FindsNothing { get; set; }
+
     public int PagesRead { get; private set; }
 
     public int LongestSide => 2600;
@@ -23,6 +25,6 @@ public sealed class FakeTextRecognizer : ITextRecognizer
     {
         if (Fails) throw new TextReadingException("No.");
         PagesRead++;
-        return [new(Word, new(0.1, 0.2), new(0.3, 0.2), new(0.1, 0.17))];
+        return FindsNothing ? [] : [new(Word, new(0.1, 0.2), new(0.3, 0.2), new(0.1, 0.17))];
     }
 }

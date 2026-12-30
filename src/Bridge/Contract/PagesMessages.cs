@@ -40,8 +40,9 @@ public sealed record PageCrop(PageDesk Desk, IReadOnlyList<int> Pages, CropFrame
 /// <param name="Before">The page they go before. Null for the end.</param>
 public sealed record PageMove(PageDesk Desk, IReadOnlyList<int> Pages, int? Before);
 
-/// <summary>A searchable PDF looks like a plain one. Its text can also be searched, selected and copied.</summary>
-public enum SaveFormat { Pdf, SearchablePdf, ArchivePdf, Jpeg, Png, Tiff }
+/// <summary>A searchable PDF looks like a plain one. Its text can also be searched, selected and copied.
+/// The formats for text only hold what was read on the pages.</summary>
+public enum SaveFormat { Pdf, SearchablePdf, ArchivePdf, Word, OpenDocument, PlainText, Jpeg, Png, Tiff }
 
 public enum SaveQuality { Original, Standard, Small }
 

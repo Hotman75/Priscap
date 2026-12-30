@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { Bridge, PageDesk, SavedDocument, SaveFormat, SaveMeasure, SaveQuality, TextLanguages } from '../../bridge';
 import { type Action, useAction } from '../printers/useAction';
 import type { PagesDesk } from './usePagesDesk';
+import { isTextOnly } from './textFormat';
 import { useTextLanguages } from './useTextLanguages';
 
 /** Typing or picking quickly measures only once. */
@@ -21,7 +22,7 @@ export interface Saving {
   chooseFolder(): void;
   /** Null while the pages are measured. */
   measure: SaveMeasure | null;
-  /** For a searchable PDF only. */
+  /** For the files that hold text only. */
   text: TextLanguages | null;
   saving: Action;
   /** About the folder: picking it, or showing what is in it. */
@@ -45,7 +46,7 @@ export function useSaving(bridge: Bridge, desk: PageDesk, { document, settled }:
   const name = document?.name;
   const pages = document?.pages;
   const { format, quality, maximumBytes } = choices;
-  const text = useTextLanguages(bridge, format === 'searchablePdf');
+  const text = useTextLanguages(bridge, format === 'searchablePdf' || isTextOnly(format));
   const readIn = text?.used;
 
   useEffect(() => {

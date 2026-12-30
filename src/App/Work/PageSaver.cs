@@ -20,8 +20,9 @@ internal sealed class PageSaver(SaveFolderChoice folder, ISystemFolders system, 
         var document = desk.Document;
         var kept = PagesOf(desk, order);
         using var pages = document.Open(kept);
-        // Without a language, the weight is still worth knowing: the text adds little to it.
-        var writer = new PageWriter(pages, order, LanguagesFor(order)?.Used is { } language ? reader.Read(document, kept, pages, language, cancellationToken) : null);
+        // Without a language, the weight of a PDF is still worth knowing: the text adds little to it.
+        var isRead = PageWriter.TextOf(order.Format) is not null || LanguagesFor(order)?.Used is not null;
+        var writer = new PageWriter(pages, order, isRead ? ReadFor(order, document, kept, pages, cancellationToken) : null);
         long bytes = 0;
         for (var file = 0; file < writer.Files; file++)
         {
@@ -42,6 +43,7 @@ internal sealed class PageSaver(SaveFolderChoice folder, ISystemFolders system, 
 
         using var pages = WorkFailures.Translate(() => document.Open(kept));
         var words = WorkFailures.Translate(() => ReadFor(order, document, kept, pages, cancellationToken));
+        if (PageWriter.TextOf(order.Format) is not null && words?.Any(w => w.Count > 0) != true) throw new BridgeException(BridgeErrorCodes.NoTextFound);
         var writer = new PageWriter(pages, order, words);
         var name = FileNames.Clean(order.Name, writer.Extension) ?? FileNames.Clean(document.Name, writer.Extension) ?? "Scan";
         List<string> parts = [];
@@ -68,7 +70,7 @@ internal sealed class PageSaver(SaveFolderChoice folder, ISystemFolders system, 
         system.Show(file);
     }
 
-    private TextLanguages? LanguagesFor(SaveOrder order) => order.Format == SaveFormat.SearchablePdf ? reader.Languages : null;
+    private TextLanguages? LanguagesFor(SaveOrder order) => order.Format == SaveFormat.SearchablePdf || PageWriter.TextOf(order.Format) is not null ? reader.Languages : null;
 
     private IReadOnlyList<IReadOnlyList<PageWord>>? ReadFor(
         SaveOrder order, WorkingDocument document, ImmutableArray<EditedPage> kept, IOpenDocument pages, CancellationToken cancellationToken)

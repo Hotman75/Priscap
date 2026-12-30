@@ -3,6 +3,6 @@ import type { Translate } from '../../locales/translate';
 
 /** Short enough for a button: the list of formats says the rest. */
 export function formatName(format: SaveFormat, t: Translate): string {
-  if (format === 'archivePdf') return t('save.start.archivePdf');
+  if (format === 'archivePdf' || format === 'plainText') return t(`save.start.${format}`);
   return t(`save.format.${format === 'searchablePdf' ? 'pdf' : format}`);
 }

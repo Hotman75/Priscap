@@ -57,7 +57,8 @@ export class RealApp {
   }
 
   async #findPort(): Promise<number> {
-    for (let attempt = 0; attempt < 100; attempt++) {
+    // On a machine that has just started, the first web view can take more than half a minute.
+    for (let attempt = 0; attempt < 360; attempt++) {
       if (this.#process.exitCode !== null) throw new Error(`The program closed by itself, with the code ${this.#process.exitCode}.`);
       const [port] = (await readFile(portFile(this.folder), 'utf8').catch(() => '')).split('\n');
       if (port) return Number(port);

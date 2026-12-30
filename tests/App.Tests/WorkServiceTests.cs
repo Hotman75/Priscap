@@ -146,6 +146,49 @@ public sealed class WorkServiceTests : ScanTest
         Assert.Equal(0, Recognizer.PagesRead);
     }
 
+    [Theory]
+    [InlineData(SaveFormat.Word, "Letter.docx")]
+    [InlineData(SaveFormat.OpenDocument, "Letter.odt")]
+    [InlineData(SaveFormat.PlainText, "Letter.txt")]
+    public async Task Saves_the_text_of_all_the_pages_in_one_file(SaveFormat format, string name)
+    {
+        await ScanThreeAsync();
+        var order = Order("Letter") with { Format = format };
+
+        var measure = Work.Measure(order, Cancel);
+        var saved = Work.Save(order, Cancel);
+
+        Assert.Equal((name, 1, measure.Bytes, 3), (saved.Name, saved.Files, saved.Bytes, Recognizer.PagesRead));
+        var file = Path.Combine(System.Documents, name);
+        if (format == SaveFormat.PlainText) Assert.Equal("Bonjour\r\n\r\nBonjour\r\n\r\nBonjour\r\n", File.ReadAllText(file));
+        else Assert.Equal([.. "PK"u8], File.ReadAllBytes(file).Take(2));
+    }
+
+    [Fact]
+    public async Task Does_not_save_the_text_of_pages_without_any()
+    {
+        await ScanThreeAsync();
+        Recognizer.FindsNothing = true;
+
+        var refusal = Assert.Throws<BridgeException>(() => Work.Save(Order("Letter") with { Format = SaveFormat.Word }, Cancel));
+
+        Assert.Equal(BridgeErrorCodes.NoTextFound, refusal.Code);
+        Assert.Empty(Directory.GetFiles(System.Documents));
+        Assert.False(DocumentOn().IsSaved);
+    }
+
+    [Fact]
+    public async Task Neither_weighs_nor_saves_a_text_when_no_language_can_be_read()
+    {
+        await ScanThreeAsync();
+        Recognizer.Installed = null;
+        var order = Order("Letter") with { Format = SaveFormat.Word };
+
+        Assert.Equal(BridgeErrorCodes.TextNotRead, Assert.Throws<BridgeException>(() => Work.Measure(order, Cancel)).Code);
+        Assert.Equal(BridgeErrorCodes.TextNotRead, Assert.Throws<BridgeException>(() => Work.Save(order, Cancel)).Code);
+        Assert.Empty(Directory.GetFiles(System.Documents));
+    }
+
     [Fact]
     public async Task Weighs_but_does_not_save_a_searchable_pdf_when_no_language_can_be_read()
     {
