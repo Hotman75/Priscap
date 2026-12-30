@@ -11,6 +11,9 @@ internal sealed class PrintTask(DocumentLoan document, IppClient client, Planned
 {
     private readonly PrintSender _sender = new(client, timing);
 
+    /// <summary>The document, and those it joins.</summary>
+    public IReadOnlyList<string> DocumentIds => document.Ids;
+
     public string DocumentName => document.Name;
 
     public PrintRecipe Recipe => print.Recipe;

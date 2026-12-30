@@ -539,6 +539,7 @@
   "error.folderUnavailable": "This folder cannot be used right now. Plug the drive back in, or choose another folder.",
   "error.diskFull": "The disk is full. Make some room, or choose another folder.",
   "error.textNotRead": "The text could not be read. Choose the PDF format to save the pages without searchable text.",
+  "error.pageChanged": "The page changed meanwhile. Choose the word again.",
   "error.wordNotCorrected": "This word can’t be corrected here.",
   "error.tiffTooLarge": "These pages are too heavy for one TIFF file. Save them as PDF, or in several times.",
   "error.browserNotOpened": "The browser did not open. Copy the summary, then paste it in a report on GitHub.",

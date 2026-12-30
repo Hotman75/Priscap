@@ -53,6 +53,8 @@ public static class BridgeErrorCodes
     public const string ScanNotPossible = "error.scanNotPossible";
     /// <summary>The pages are no longer there.</summary>
     public const string PagesGone = "error.pagesGone";
+    /// <summary>The page is no longer as it was when its words were read.</summary>
+    public const string PageChanged = "error.pageChanged";
     /// <summary>The folder to save in is gone, or cannot be written to.</summary>
     public const string FolderUnavailable = "error.folderUnavailable";
     public const string DiskFull = "error.diskFull";
@@ -71,7 +73,7 @@ public static class BridgeErrorCodes
         DocumentGone, DocumentUnsupported, DocumentDamaged, DocumentTooLarge, DocumentEmpty, DocumentUnreadable, DocumentNotOnDisk, WrongPassword,
         PagesNotUnderstood, NoSuchPage, TooManyPages, NoPrintFormat, AlreadyPrinting,
         PrinterBusy, PrinterNotAccepting, PrintNotAllowed, PrintSettingsRefused, PrintRefused,
-        AlreadyScanning, NoScanner, ScanNotPossible, PagesGone, FolderUnavailable, DiskFull, TextNotRead, WordNotCorrected, TiffTooLarge,
+        AlreadyScanning, NoScanner, ScanNotPossible, PagesGone, PageChanged, FolderUnavailable, DiskFull, TextNotRead, WordNotCorrected, TiffTooLarge,
         BrowserNotOpened,
     ];
 }

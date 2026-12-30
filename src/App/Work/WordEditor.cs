@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using PrinterApp.Bridge.Contract;
 using PrinterApp.Bridge.Messaging;
 using PrinterApp.Documents;
+using PrinterApp.Editing;
 using PrinterApp.Editing.Pages;
 using PrinterApp.Export;
 using PrinterApp.Imaging;
@@ -19,7 +20,8 @@ internal sealed class WordEditor(PageReader reader)
     /// <exception cref="BridgeException">The page is gone, or cannot be read.</exception>
     public PageWords Read(Desk desk, int page, CancellationToken cancellationToken) => WorkFailures.Translate(() =>
     {
-        var (words, size) = Open(desk, page, (open, words) => (words, open.GetPageSize(0)), cancellationToken);
+        var document = desk.Document;
+        var (words, size) = Open(document, Find(document, page), (open, words) => (words, open.GetPageSize(0)), cancellationToken);
         var (width, height) = ((int)Math.Round(size.Width / PointsPerInch * UsualResolution), (int)Math.Round(size.Height / PointsPerInch * UsualResolution));
         return new PageWords(
             [.. words.Select((word, index) => (word, index)).Where(w => TextCorrector.CanCorrect(w.word, width, height)).Select(w => Describe(w.word, w.index))],
@@ -30,10 +32,11 @@ internal sealed class WordEditor(PageReader reader)
     public WordChanged Correct(Desk desk, WordChange change, CancellationToken cancellationToken) => WorkFailures.Translate(() =>
     {
         if (!WritableText.IsWritable(change.Text)) throw new BridgeException(BridgeErrorCodes.WordNotCorrected);
-        var seen = Find(desk, change.Page);
-        return Open(desk, change.Page, (open, words) =>
+        var document = desk.Document;
+        var seen = Find(document, change.Page);
+        return Open(document, seen, (open, words) =>
         {
-            if (change.Index < 0 || change.Index >= words.Count || words[change.Index].Text != change.Was) throw new BridgeException(BridgeErrorCodes.PagesGone);
+            if (change.Index < 0 || change.Index >= words.Count || words[change.Index].Text != change.Was) throw new BridgeException(BridgeErrorCodes.PageChanged);
             var (image, resolution) = PageDrawing.Draw(open, 0, Highest, cancellationToken, Lowest);
             var correction = TextCorrector.Correct(image, words, change.Index, change.Text, change.Font, cancellationToken)
                 ?? throw new BridgeException(BridgeErrorCodes.WordNotCorrected);
@@ -43,25 +46,26 @@ internal sealed class WordEditor(PageReader reader)
             var place = correction.Place;
             var where = new PatchPlace(
                 (double)place.X / image.Width, (double)place.Y / image.Height, (double)place.Width / image.Width, (double)place.Height / image.Height);
-            desk.Edit(document =>
+            desk.Edit(current =>
             {
-                if (document.Correct(seen, picture, where, cancellationToken) is null) throw new BridgeException(BridgeErrorCodes.PagesGone);
+                // Another document may have come meanwhile, whose pages have the same numbers.
+                if (!ReferenceEquals(current, document) || current.Correct(seen, picture, where, cancellationToken) is null)
+                    throw new BridgeException(BridgeErrorCodes.PageChanged);
             });
             return new WordChanged(correction.Family, correction.Fits);
         }, cancellationToken);
     });
 
-    private T Open<T>(Desk desk, int page, Func<IOpenDocument, IReadOnlyList<PageWord>, T> work, CancellationToken cancellationToken)
+    private T Open<T>(WorkingDocument document, EditedPage page, Func<IOpenDocument, IReadOnlyList<PageWord>, T> work, CancellationToken cancellationToken)
     {
-        var document = desk.Document;
         var language = reader.Languages.Used ?? throw new BridgeException(BridgeErrorCodes.TextNotRead);
-        ImmutableArray<EditedPage> pages = [Find(desk, page)];
+        ImmutableArray<EditedPage> pages = [page];
         using var open = document.Open(pages);
         return work(open, reader.Read(document, pages, open, language, cancellationToken)[0]);
     }
 
-    private static EditedPage Find(Desk desk, int page) =>
-        desk.Document.Pages.FirstOrDefault(p => p.Id == page) ?? throw new BridgeException(BridgeErrorCodes.PagesGone);
+    private static EditedPage Find(WorkingDocument document, int page) =>
+        document.Pages.FirstOrDefault(p => p.Id == page) ?? throw new BridgeException(BridgeErrorCodes.PagesGone);
 
     /// <summary>The frame around the word, even when its line leans a little.</summary>
     private static EditableWord Describe(PageWord word, int index)

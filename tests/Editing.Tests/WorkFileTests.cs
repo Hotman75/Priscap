@@ -124,6 +124,24 @@ public sealed class WorkFileTests : EditingTest
     }
 
     [Fact]
+    public void A_page_outlives_the_loss_of_its_correction()
+    {
+        string correction = "";
+        var id = Stop(document =>
+        {
+            var before = FilesLeft();
+            document.Correct(document.Pages[0], new MemoryStream(Samples.Page()), new(0, 0, 0.5, 0.5), Token);
+            correction = Path.GetFileName(FilesLeft().Except(before).Single(f => new FileInfo(f).Length == Samples.Page().Length));
+        });
+        File.Delete(FilesLeft().Single(f => Path.GetFileName(f) == correction));
+        using var found = Store().Resume(id)!;
+        Assert.Equal([1, 2, 3], Ids(found));
+        Assert.Empty(found.Pages[0].Patches);
+        using var open = found.Open();
+        Assert.StartsWith("RGB", Corners(open, 0), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void An_unfinished_document_can_be_thrown_away()
     {
         var id = Stop(_ => { });

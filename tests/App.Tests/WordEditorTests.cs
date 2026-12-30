@@ -15,6 +15,7 @@ public sealed class WordEditorTests : IDisposable
     private readonly TemporaryFolder _folder = new();
     private readonly SemaphoreSlim _drawing = new(1);
     private readonly ContentStore _content = new();
+    private readonly MemoryStream _scan = new();
     private readonly KnownWords _known;
     private readonly PageReader _reader;
     private readonly Desk _desk;
@@ -28,16 +29,13 @@ public sealed class WordEditorTests : IDisposable
         _reader = new(_known, () => "en");
         _editor = new(_reader);
         _desk = new(PageDesk.Scan, new WorkStore(_folder.Root, TimeProvider.System, _ => { }), new(_content, _drawing));
-        for (var i = 0; i < 2; i++)
-        {
-            var file = new MemoryStream();
-            PngEncoder.Encode(paper.Scan(), 200, file);
-            file.Position = 0;
-            _desk.Add("Scan", file, mustBeWhole: true, Cancel);
-        }
+        PngEncoder.Encode(paper.Scan(), 200, _scan);
+        for (var i = 0; i < 2; i++) Scan();
     }
 
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
+
+    private void Scan() => _desk.Add("Scan", new MemoryStream(_scan.ToArray()), mustBeWhole: true, Cancel);
 
     private WorkPage Page => _desk.State.Document!.Pages[0];
 
@@ -74,9 +72,9 @@ public sealed class WordEditorTests : IDisposable
     }
 
     [Theory]
-    [InlineData(4, "Paul", "Bernard", null, BridgeErrorCodes.PagesGone)]
-    [InlineData(99, "Martin", "Bernard", null, BridgeErrorCodes.PagesGone)]
-    [InlineData(-1, "Martin", "Bernard", null, BridgeErrorCodes.PagesGone)]
+    [InlineData(4, "Paul", "Bernard", null, BridgeErrorCodes.PageChanged)]
+    [InlineData(99, "Martin", "Bernard", null, BridgeErrorCodes.PageChanged)]
+    [InlineData(-1, "Martin", "Bernard", null, BridgeErrorCodes.PageChanged)]
     [InlineData(4, "Martin", "Bernard", "No such font", BridgeErrorCodes.WordNotCorrected)]
     [InlineData(4, "Martin", "a\nb", null, BridgeErrorCodes.WordNotCorrected)]
     public void Refuses_what_it_cannot_correct_and_leaves_the_page(int index, string was, string text, string? font, string code)
@@ -87,6 +85,22 @@ public sealed class WordEditorTests : IDisposable
 
         Assert.Equal(code, refusal.Code);
         Assert.Equal(before, Page);
+    }
+
+    [Fact]
+    public void Never_writes_on_a_document_that_came_meanwhile()
+    {
+        var first = Page.Id;
+        _known.Meanwhile = () =>
+        {
+            _known.Meanwhile = null;
+            _desk.Clear();
+            Scan();
+        };
+
+        Assert.Throws<BridgeException>(() => _editor.Correct(_desk, new(PageDesk.Scan, first, 4, "Martin", "Bernard", null), Cancel));
+
+        Assert.Equal((first, 0), (Page.Id, Page.Corrections));
     }
 
     [Fact]

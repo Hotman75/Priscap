@@ -24,7 +24,7 @@ public sealed class PrintService : IDisposable
     private readonly SemaphoreSlim _drawing = new(2);
     private readonly PrintRunner _runner;
     private readonly PrintTiming? _timing;
-    private string? _documentId;
+    private IReadOnlyList<string> _documentIds = [];
 
     internal PrintService(PrintersService printers, DocumentShelf shelf, ContentStore content, Action<Exception> report, PrintTiming? timing = null)
     {
@@ -36,7 +36,8 @@ public sealed class PrintService : IDisposable
         _runner.Ended += printers.NoteInkAfterPrint;
         _runner.Changed += activity =>
         {
-            if (activity.Run?.Stage == PrintStage.Completed && _documentId is { } id) Printed?.Invoke(id);
+            if (activity.Run?.Stage != PrintStage.Completed) return;
+            foreach (var id in _documentIds) Printed?.Invoke(id);
         };
         _timing = timing;
     }
@@ -47,7 +48,7 @@ public sealed class PrintService : IDisposable
         remove => _runner.Changed -= value;
     }
 
-    /// <summary>Raised with a document that was printed to its end, from any thread, once or more.</summary>
+    /// <summary>Raised with a document that was printed, alone or joined to others, to its end, from any thread, once or more.</summary>
     internal event Action<string>? Printed;
 
     /// <summary>No print can start until the answer is disposed.</summary>
@@ -111,7 +112,7 @@ public sealed class PrintService : IDisposable
             }
             cancellationToken.ThrowIfCancellationRequested();
             _printers.NoteInkOfPrint(printer);
-            _documentId = request.DocumentId;
+            _documentIds = task.DocumentIds;
             _runner.Start(task, request.PrinterId, printer.Name);
             return new(true, null, []);
         }

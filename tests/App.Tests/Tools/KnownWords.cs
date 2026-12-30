@@ -11,6 +11,9 @@ internal sealed class KnownWords(IReadOnlyList<PageWord> words) : ITextRecognize
 
     public string? Installed { get; set; } = "en-US";
 
+    /// <summary>What happens in the app during a reading.</summary>
+    public Action? Meanwhile { get; set; }
+
     public int PagesRead { get; private set; }
 
     public int LongestSide => 2600;
@@ -20,6 +23,7 @@ internal sealed class KnownWords(IReadOnlyList<PageWord> words) : ITextRecognize
     public IReadOnlyList<PageWord> Read(PixelImage picture, string language, CancellationToken cancellation)
     {
         PagesRead++;
+        Meanwhile?.Invoke();
         return Words;
     }
 }

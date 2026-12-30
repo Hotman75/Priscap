@@ -133,7 +133,8 @@ public sealed class WorkStore(string root, TimeProvider time, Action<Exception> 
     private static ImmutableArray<EditedPage> Present(WorkFolder folder, WorkManifest manifest)
     {
         var isThere = manifest.Files.Select(f => File.Exists(folder.PathOf(f.Name))).ToArray();
-        return [.. manifest.ReadPages().Where(p => isThere[p.Source])];
+        // A page without one of its corrections is still the user's page.
+        return [.. manifest.ReadPages().Where(p => isThere[p.Source]).Select(p => p with { Patches = p.Patches.RemoveAll(patch => !isThere[patch.Source]) })];
     }
 
     private static IOpenDocument Unlock(string path, WorkManifest.File file, IReadOnlyList<string> passwords)

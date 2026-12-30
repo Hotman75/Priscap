@@ -42,7 +42,7 @@ internal sealed class DocumentShelf : IDisposable
         {
             if (!_entries.TryGetValue(id, out var entry)) throw new BridgeException(BridgeErrorCodes.DocumentGone);
             entry.Holders++;
-            return new(entry.Name, entry.Document, () => Release(entry));
+            return new(id, entry.Name, entry.Document, () => Release(entry));
         }
     }
 

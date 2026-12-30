@@ -65,6 +65,20 @@ public sealed class PrintDeskTests : ScanTest
     }
 
     [Fact]
+    public void Knows_that_its_pages_were_printed_with_those_of_another_document()
+    {
+        Work.Take(_id);
+        Write("Bernard");
+        var corrected = Work.ToPrint(PageDesk.Print, Cancel).Id;
+        var joined = Documents.Join([Documents.Shelf.Add("Other.pdf", new Sheets()), corrected], Cancel).Id;
+
+        using (var loan = Documents.Shelf.Borrow(joined))
+            foreach (var id in loan.Ids) Work.NotePrinted(id);
+
+        Assert.NotNull(Work.TryHold());
+    }
+
+    [Fact]
     public void Lets_go_of_the_document_when_it_is_closed()
     {
         Work.Take(_id);
