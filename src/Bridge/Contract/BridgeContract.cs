@@ -82,6 +82,8 @@ public static class BridgeContract
     public static readonly Command<DeskReference, Nothing> RedoPages = new("pages.redo");
     /// <summary>Empties the desk. Pages that were not saved are lost.</summary>
     public static readonly Command<DeskReference, Nothing> ClosePages = new("pages.close");
+    /// <summary>Puts the pages of an open document on the desk of the prints, to correct them. Its file is not touched.</summary>
+    public static readonly Command<DocumentReference, DeskState> TakeDocument = new("pages.takeDocument");
     /// <summary>Opens the pages, as they are now, as a document to print.</summary>
     public static readonly Command<DeskReference, OpenedDocument> PagesToPrint = new("pages.toPrint");
     /// <summary>The size that the file would have.</summary>
@@ -144,7 +146,7 @@ public static class BridgeContract
         ChooseDocument, OpenDropped, UnlockDocument, JoinDocuments, CloseDocument,
         ReadPrintOffer, PreviewPrint, ReadInkGain, StartPrint, CancelPrint, ReadPrint, DismissPrint,
         ReadScanOffer, ReadFeeder, StartScan, StopScan, ReadScan, DismissScan,
-        ReadPages, TurnPages, CropPages, DeletePages, MovePages, UndoPages, RedoPages, ClosePages, PagesToPrint, MeasurePages, ReadTextLanguages, ReadWords, CorrectWord, SavePages, ShowSaved,
+        ReadPages, TurnPages, CropPages, DeletePages, MovePages, UndoPages, RedoPages, ClosePages, TakeDocument, PagesToPrint, MeasurePages, ReadTextLanguages, ReadWords, CorrectWord, SavePages, ShowSaved,
         ReadSaveFolder, ChooseSaveFolder, ReadUnfinished, ResumeUnfinished, DiscardUnfinished,
         ReadUpdates, CheckUpdates, PostponeUpdate, InstallUpdate, CancelUpdate, DismissUpdateResult,
         CheckTrouble, RepairTrouble, UndoRepair, ReportTrouble,

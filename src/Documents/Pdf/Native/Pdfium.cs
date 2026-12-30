@@ -31,6 +31,18 @@ internal static unsafe partial class Pdfium
     [LibraryImport(Library, EntryPoint = "FPDF_GetPageCount")]
     public static partial int GetPageCount(PdfiumDocumentHandle document);
 
+    /// <returns>-1 on failure.</returns>
+    [LibraryImport(Library, EntryPoint = "FPDF_GetSignatureCount")]
+    public static partial int GetSignatureCount(PdfiumDocumentHandle document);
+
+    /// <returns>Belongs to the document: not to be freed.</returns>
+    [LibraryImport(Library, EntryPoint = "FPDF_GetSignatureObject")]
+    public static partial nint GetSignature(PdfiumDocumentHandle document, int index);
+
+    /// <returns>The size of the signature itself: 0 for a place left to sign.</returns>
+    [LibraryImport(Library, EntryPoint = "FPDFSignatureObj_GetContents")]
+    public static partial uint GetSignatureContents(nint signature, nint buffer, uint length);
+
     [LibraryImport(Library, EntryPoint = "FPDF_GetPageSizeByIndexF")]
     public static partial int GetPageSize(PdfiumDocumentHandle document, int index, out PdfiumSize size);
 

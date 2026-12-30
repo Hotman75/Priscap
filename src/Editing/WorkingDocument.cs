@@ -17,13 +17,15 @@ public sealed class WorkingDocument : IDisposable
     private readonly WorkSession _session;
     private readonly TimeProvider _time;
     private readonly EditHistory _history;
+    private readonly bool _isKept;
     private int _lastId;
     private ImmutableArray<EditedPage>? _saved;
     private bool _isClosed;
 
-    internal WorkingDocument(string name, WorkSession session, ImmutableArray<EditedPage> pages, TimeProvider time)
+    /// <param name="isKept">Whether the list of the pages is written, so that they can be found again after a crash.</param>
+    internal WorkingDocument(string name, WorkSession session, ImmutableArray<EditedPage> pages, TimeProvider time, bool isKept = true)
     {
-        (Name, _session, _history, _time) = (name, session, new(pages), time);
+        (Name, _session, _history, _time, _isKept) = (name, session, new(pages), time, isKept);
         _lastId = pages.Select(p => p.Id).DefaultIfEmpty().Max();
     }
 
@@ -292,6 +294,7 @@ public sealed class WorkingDocument : IDisposable
 
     private void Save(ImmutableArray<WorkSource> sources, ImmutableArray<EditedPage> pages)
     {
+        if (!_isKept) return;
         // Back to what the user has in a file.
         if (_saved is { } saved && saved.SequenceEqual(pages)) _session.Folder.Forget();
         else _session.Folder.Save(new(Name, _time.GetUtcNow(), [.. sources.Select(WorkManifest.Describe)], [.. pages.Select(WorkManifest.Describe)]));

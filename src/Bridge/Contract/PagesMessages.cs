@@ -1,7 +1,7 @@
 namespace PrinterApp.Bridge.Contract;
 
-/// <summary>Where scanned pages wait: those to keep, or those of a photocopy.</summary>
-public enum PageDesk { Scan, Copy }
+/// <summary>Where pages are worked on: scans to keep, those of a photocopy, or a document corrected before it is printed.</summary>
+public enum PageDesk { Scan, Copy, Print }
 
 public sealed record DeskReference(PageDesk Desk);
 

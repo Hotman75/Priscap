@@ -61,6 +61,7 @@ public sealed class ScanService : IDisposable
     /// <summary>Only the preparation can be cancelled: once started, the scan has its own command for that.</summary>
     internal async Task StartAsync(ScanOrder order, CancellationToken cancellationToken)
     {
+        if (order.Desk == PageDesk.Print) throw new BridgeException(BridgeErrorCodes.InvalidRequest);
         var desk = _work.Of(order.Desk);
         using var reservation = _runner.Reserve(order.Desk);
         var capabilities = await CapabilitiesAsync(order.PrinterId, cancellationToken);

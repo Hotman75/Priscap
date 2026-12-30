@@ -256,6 +256,7 @@ export interface OpenedDocument {
   readonly name: string;
   readonly pageCount: number;
   readonly isIncomplete: boolean;
+  readonly isSigned: boolean;
 }
 
 export type OrientationChoice = 'automatic' | 'portrait' | 'landscape';
@@ -272,7 +273,7 @@ export interface PageCrop {
   readonly frame: CropFrame | null;
 }
 
-export type PageDesk = 'scan' | 'copy';
+export type PageDesk = 'scan' | 'copy' | 'print';
 
 export type PageEdit = 'add' | 'move' | 'turn' | 'delete' | 'crop' | 'straighten' | 'tidy' | 'correct';
 
@@ -814,6 +815,7 @@ export interface Commands {
   'pages.undo': { request: DeskReference; response: Record<string, never> };
   'pages.redo': { request: DeskReference; response: Record<string, never> };
   'pages.close': { request: DeskReference; response: Record<string, never> };
+  'pages.takeDocument': { request: DocumentReference; response: DeskState };
   'pages.toPrint': { request: DeskReference; response: OpenedDocument };
   'pages.measure': { request: SaveOrder; response: SaveMeasure };
   'pages.textLanguages': { request: Record<string, never>; response: TextLanguages };

@@ -18,10 +18,12 @@ internal sealed class PdfDocument : IOpenDocument
     /// <summary>The handles cannot tell: they stay open as long as a drawing holds them.</summary>
     private volatile bool _disposed;
 
-    private PdfDocument(PdfSource source, PdfiumDocumentHandle document, int pageCount, bool isProtected) =>
-        (_source, _document, PageCount, _isProtected) = (source, document, pageCount, isProtected);
+    private PdfDocument(PdfSource source, PdfiumDocumentHandle document, int pageCount, bool isProtected, bool isSigned) =>
+        (_source, _document, PageCount, _isProtected, IsSigned) = (source, document, pageCount, isProtected, isSigned);
 
     public int PageCount { get; }
+
+    public bool IsSigned { get; }
 
     public static PdfDocument Open(Stream content, string? password, CancellationToken cancellation)
     {
@@ -31,8 +33,9 @@ internal sealed class PdfDocument : IOpenDocument
         {
             cancellation.ThrowIfCancellationRequested();
             int count;
-            using (PdfiumLibrary.Enter()) count = Pdfium.GetPageCount(document);
-            return count > 0 ? new(source, document, count, !string.IsNullOrEmpty(password)) : throw new DocumentException(DocumentError.Empty);
+            bool isSigned;
+            using (PdfiumLibrary.Enter()) (count, isSigned) = (Pdfium.GetPageCount(document), HasSignature(document));
+            return count > 0 ? new(source, document, count, !string.IsNullOrEmpty(password), isSigned) : throw new DocumentException(DocumentError.Empty);
         }
         catch
         {
@@ -78,6 +81,17 @@ internal sealed class PdfDocument : IOpenDocument
             Pdfium.CloseText(text);
             return count > 0;
         }
+    }
+
+    /// <summary>A form may have a place to sign that nobody has signed yet.</summary>
+    private static bool HasSignature(PdfiumDocumentHandle document)
+    {
+        for (var i = 0; i < Pdfium.GetSignatureCount(document); i++)
+        {
+            var signature = Pdfium.GetSignature(document, i);
+            if (signature != 0 && Pdfium.GetSignatureContents(signature, 0, 0) > 0) return true;
+        }
+        return false;
     }
 
     /// <summary>The file itself, with all that a new one would lose: bookmarks, forms, signatures.</summary>

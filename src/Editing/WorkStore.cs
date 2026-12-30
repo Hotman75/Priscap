@@ -26,6 +26,20 @@ public sealed class WorkStore(string root, TimeProvider time, Action<Exception> 
         lock (_gate) return new(name, new(WorkFolder.Create(PathOf(Guid.NewGuid().ToString("N")), report), []), [], time);
     }
 
+    /// <summary>Starts from the pages of a document that is already open, without copying its file. It is not kept: it is never among the unfinished ones.</summary>
+    /// <param name="lent">Belongs to the new document from now on, unless this throws.</param>
+    /// <exception cref="IOException"/>
+    /// <exception cref="UnauthorizedAccessException"/>
+    public WorkingDocument Create(string name, IOpenDocument lent)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        ArgumentNullException.ThrowIfNull(lent);
+        var sizes = Enumerable.Range(0, lent.PageCount).Select(lent.GetPageSize).ToArray();
+        var source = new WorkSource("", Enumerable.Range(0, lent.PageCount).Any(lent.IsProtected), sizes, lent);
+        ImmutableArray<EditedPage> pages = [.. sizes.Select((_, i) => new EditedPage(i + 1, 0, i, PageGeometry.AsIs))];
+        lock (_gate) return new(name, new(WorkFolder.Create(PathOf(Guid.NewGuid().ToString("N")), report), [source]), pages, time, isKept: false);
+    }
+
     /// <summary>What the last runs left behind, the latest first. What is too old, or of no use, is deleted on the way.</summary>
     public IReadOnlyList<UnfinishedDocument> FindUnfinished()
     {

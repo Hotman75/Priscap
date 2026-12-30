@@ -29,6 +29,22 @@ public sealed class OpeningTests
         }
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Tells_whether_a_pdf_is_signed(bool isSigned)
+    {
+        var pdf = new PdfBuilder();
+        var signature = pdf.Add("<< /Type /Sig /Filter /Adobe.PPKLite /SubFilter /adbe.pkcs7.detached /ByteRange [0 1 2 3] /Contents <00> >>");
+        var field = pdf.Add($"<< /Type /Annot /Subtype /Widget /FT /Sig /T (s) /Rect [0 0 0 0] {(isSigned ? $"/V {signature} 0 R" : "")} >>");
+        pdf.Catalog = $"/AcroForm << /SigFlags 3 /Fields [{field} 0 R] >>";
+        pdf.AddPage($"/MediaBox [0 0 200 120] /Annots [{field} 0 R]", "");
+
+        using var document = Fixture.Open(pdf.Build());
+
+        Assert.Equal(isSigned, document.IsSigned);
+    }
+
     [Fact]
     public void A_pdf_may_start_with_foreign_bytes()
     {

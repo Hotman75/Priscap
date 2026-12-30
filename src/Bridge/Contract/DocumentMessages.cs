@@ -6,7 +6,8 @@ public sealed record DocumentReference(string Id);
 public sealed record DocumentGroup(IReadOnlyList<string> Ids);
 
 /// <param name="IsIncomplete">The end of the picture is missing from the file: that part is white.</param>
-public sealed record OpenedDocument(string Id, string Name, int PageCount, bool IsIncomplete);
+/// <param name="IsSigned">It carries a digital signature, which is not on a corrected copy.</param>
+public sealed record OpenedDocument(string Id, string Name, int PageCount, bool IsIncomplete, bool IsSigned);
 
 public enum DocumentChoiceStatus { Opened, Canceled, Locked }
 

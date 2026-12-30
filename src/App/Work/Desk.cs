@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using PrinterApp.App.Printers;
 using PrinterApp.Bridge.Contract;
 using PrinterApp.Bridge.Messaging;
+using PrinterApp.Documents;
 using PrinterApp.Editing;
 using PrinterApp.Editing.Inspection;
 using PrinterApp.Editing.Pages;
@@ -56,6 +57,30 @@ internal sealed class Desk(PageDesk kind, WorkStore store, PagePictures pictures
         finally
         {
             Announce();
+        }
+    }
+
+    /// <summary>Replaces what is on the desk with the pages of an open document.</summary>
+    /// <param name="lent">Belongs to the desk from now on, even when it is refused.</param>
+    /// <exception cref="BridgeException">The pages cannot be worked on. The desk is as it was.</exception>
+    public void Take(string name, IOpenDocument lent)
+    {
+        lock (_gate)
+        {
+            WorkingDocument document;
+            try
+            {
+                if (_isClosed) throw new BridgeException(BridgeErrorCodes.Canceled);
+                document = WorkFailures.Translate(() => store.Create(name, lent));
+            }
+            catch
+            {
+                lent.Dispose();
+                throw;
+            }
+            Empty();
+            Put(document);
+            Tell();
         }
     }
 

@@ -11,6 +11,9 @@ public interface IOpenDocument : IDisposable
 {
     int PageCount { get; }
 
+    /// <summary>Whether it carries a digital signature. Its validity is not checked.</summary>
+    bool IsSigned => false;
+
     PageSize GetPageSize(int pageIndex);
 
     /// <summary>Pixels per inch of a page which is a picture: drawing it finer shows nothing more. Null for any other page.</summary>

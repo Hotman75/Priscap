@@ -24,6 +24,8 @@ internal sealed class JoinedDocument : IOpenDocument
 
     public int PageCount { get; }
 
+    public bool IsSigned => _parts.Any(p => p.Document.IsSigned);
+
     /// <summary>Which of the documents a page comes from.</summary>
     public int PartOf(int pageIndex)
     {

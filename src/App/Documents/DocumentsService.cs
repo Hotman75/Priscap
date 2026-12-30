@@ -57,9 +57,9 @@ public sealed class DocumentsService : IDisposable
             var isIncomplete = parts.Any(p => p.Document is { PageCount: > 0 } d && d.IsIncomplete(0));
             var name = $"{parts[0].Name} + {parts.Count - 1}";
             var joined = new JoinedDocument([.. parts]);
-            var pages = joined.PageCount;
+            var (pages, isSigned) = (joined.PageCount, joined.IsSigned);
             parts.Clear();
-            return new(Shelve(name, joined, cancellationToken), name, pages, isIncomplete);
+            return new(Shelve(name, joined, cancellationToken), name, pages, isIncomplete, isSigned);
         }
         catch (DocumentException ex)
         {
@@ -98,9 +98,9 @@ public sealed class DocumentsService : IDisposable
         try
         {
             var document = await Task.Run(() => DocumentOpener.Open(path, password, cancellationToken), cancellationToken);
-            var pages = document.PageCount;
+            var (pages, isSigned) = (document.PageCount, document.IsSigned);
             var isIncomplete = pages > 0 && document.IsIncomplete(0);
-            return new(DocumentChoiceStatus.Opened, new(Shelve(name, document, cancellationToken), name, pages, isIncomplete), null, name);
+            return new(DocumentChoiceStatus.Opened, new(Shelve(name, document, cancellationToken), name, pages, isIncomplete, isSigned), null, name);
         }
         catch (DocumentException ex) when (ex.Error == DocumentError.PasswordRequired)
         {
