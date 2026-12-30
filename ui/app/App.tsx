@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { AppInfo } from '../bridge';
+import { ConfirmDialog } from '../design-system/components/ConfirmDialog';
 import './app.css';
 import { CopyScreen } from './copy/CopyScreen';
 import type { GuideKind } from './guides/guides';
@@ -127,6 +128,15 @@ export function App({ info }: { info: AppInfo }) {
           <PlaceholderScreen {...sections.find(({ id }) => id === section)!} />
         )}
       </main>
+      <ConfirmDialog
+        isOpen={desk.unprinted.isAsking}
+        title={t('correct.discard.title')}
+        text={t('correct.discard.text')}
+        confirm={t('correct.discard.confirm')}
+        cancel={t('correct.discard.cancel')}
+        onConfirm={desk.unprinted.agree}
+        onCancel={desk.unprinted.keep}
+      />
       <PreferencesDialog
         info={info}
         updates={updates}

@@ -8,6 +8,7 @@ import { type OpenDocument, useDocument } from './useDocument';
 import { type InkGain, useInkGain } from './useInkGain';
 import { type Preview, usePreview } from './usePreview';
 import { isOver, usePrintRun } from './usePrintRun';
+import { type Unprinted, useUnprinted } from './useUnprinted';
 
 export interface PrintDesk {
   file: OpenDocument;
@@ -22,6 +23,7 @@ export interface PrintDesk {
   warning: PrintAnswer | null;
   starting: Action;
   correction: Correction;
+  unprinted: Unprinted;
   run: PrintRun | null;
   /** Whether the open document is the one of the print: another may have been opened since. */
   isPrinted: boolean;
@@ -37,7 +39,7 @@ export interface PrintDesk {
 export function usePrintDesk(bridge: Bridge, printerId: string | null, inkSaving: InkSavingChoice): PrintDesk {
   const file = useDocument(bridge);
   const documentId = file.document?.id ?? null;
-  const settings = useChoices(bridge, documentId && printerId, documentId, file.batch, inkSaving);
+  const settings = useChoices(bridge, documentId && printerId, file.origin, file.batch, inkSaving);
   const run = usePrintRun(bridge);
   const starting = useAction();
   const [warned, setWarned] = useState<{ request: PrintRequest; answer: PrintAnswer } | null>(null);
@@ -80,7 +82,8 @@ export function usePrintDesk(bridge: Bridge, printerId: string | null, inkSaving
     await starting.run(async () => {
       try {
         const answer = await bridge.call('print.start', { print: request, ignoresWarnings }, abort.signal);
-        if (!answer.isStarted && !abort.signal.aborted) setWarned({ request, answer });
+        if (answer.isStarted) unprinted.noteSent();
+        else if (!abort.signal.aborted) setWarned({ request, answer });
       } catch (error) {
         if (!abort.signal.aborted) throw error;
       }
@@ -88,9 +91,17 @@ export function usePrintDesk(bridge: Bridge, printerId: string | null, inkSaving
   };
 
   const correction = useCorrection(bridge, file, printerId, preview, () => void start(false));
+  const unprinted = useUnprinted(correction, run);
+  const isGathering = file.parts.length > 1 && run === null;
 
   return {
-    file,
+    file: {
+      ...file,
+      choose: () => unprinted.before(file.choose),
+      take: (ask) => unprinted.before(() => file.take(ask)),
+      remove: (id) => unprinted.before(() => file.remove(id), id),
+      close: () => (file.locked ? file.close() : unprinted.before(file.close)),
+    },
     settings,
     preview,
     sheet,
@@ -99,9 +110,10 @@ export function usePrintDesk(bridge: Bridge, printerId: string | null, inkSaving
     warning: warned?.request === request ? (warned?.answer ?? null) : null,
     starting,
     correction,
+    unprinted,
     run,
     isPrinted: documentId !== null && documentId === printedId,
-    drop: (files) => file.drop(files, file.parts.length > 1 && run === null),
+    drop: (files) => (isGathering ? file.drop(files, true) : unprinted.before(() => file.drop(files, false))),
     start: (ignoresWarnings) => void start(ignoresWarnings),
     cancel: () => void bridge.call('print.cancel', {}).catch(() => {}),
     dismiss: () => void bridge.call('print.dismiss', {}).catch(() => {}),

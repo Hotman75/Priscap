@@ -177,3 +177,71 @@ for (const [locale, copy, cancel] of [['en-US', 'Correct a copy', 'Cancel'], ['f
     });
   });
 }
+
+test('a word without any text goes away, and the keyboard goes to its neighbor', async ({ page }) => {
+  await open(page, 'scan');
+  const count = await words(page).count();
+  await button(page, 'Paul').click();
+  await field(page).fill('');
+  await field(page).press('Enter');
+  await expect(button(page, 'Paul')).toHaveCount(0);
+  await expect(words(page)).toHaveCount(count - 1);
+  await expect(page.locator('.word:focus')).toHaveCount(1);
+  await button(page, 'Undo: correction').click();
+  await expect(button(page, 'Paul')).toBeVisible();
+});
+
+test('the pages chosen for a document stay chosen once it is corrected', async ({ page }) => {
+  await openFile(page);
+  await page.getByLabel('Pages', { exact: true }).fill('2-3');
+  await page.locator('.correct-way').click();
+  await correctPaul(page);
+  await button(page, 'Back to settings').click();
+  await expect(page.locator('.print-start')).toBeEnabled();
+  await expect(page.getByLabel('Pages', { exact: true })).toHaveValue('2-3');
+});
+
+test('corrected pages that could not be made say so, with a way out', async ({ page }) => {
+  await openFile(page);
+  await page.locator('.correct-way').click();
+  await expect(words(page).first()).toBeVisible();
+  await button(page, 'Paul').click();
+  await field(page).fill('!!!');
+  await field(page).press('Enter');
+  await expect(page.getByText('1 word corrected')).toBeVisible();
+  await button(page, 'Back to settings').click();
+  await expect(page.locator('.message-blocked')).toBeVisible();
+  await expect(words(page).first()).toBeVisible();
+  await check(page, 'correct-unmade');
+  await button(page, 'Go back without the corrections').click();
+  await expect(page.locator('.print-start')).toBeEnabled();
+});
+
+test('corrections never go away without a word, until they are printed', async ({ page }) => {
+  await openFile(page);
+  await page.locator('.correct-way').click();
+  await correctPaul(page);
+  await button(page, 'Back to settings').click();
+  await expect(page.locator('.print-start')).toBeEnabled();
+  const close = button(page, 'Close this file');
+  await close.click();
+  await expect(page.getByRole('alertdialog')).toBeVisible();
+  await check(page, 'correct-discard');
+  await button(page, 'Keep them').click();
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  await expect(page.locator('.print-start')).toBeEnabled();
+  await close.click();
+  await button(page, 'Lose them').click();
+  await expect(page.locator('.print-drop')).toBeVisible();
+});
+
+test('a corrected document that was printed closes without a question', async ({ page }) => {
+  await openFile(page);
+  await page.locator('.correct-way').click();
+  await correctPaul(page);
+  await page.locator('.correct > header > .button-main').click();
+  await expect(page.locator('.run .message-ok, .run-done, .message-ok').first()).toBeVisible({ timeout: 20_000 });
+  await button(page, 'Print something else').click();
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  await expect(page.locator('.print-drop')).toBeVisible();
+});

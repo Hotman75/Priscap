@@ -299,6 +299,7 @@ export function fakeScanning(scenario: string | null, send: Send, documents: Fak
       return desks.print.state;
     },
     'pages.toPrint': ({ desk }) => {
+      if (desks[desk].pages.some((page) => page.words.includes('!!!'))) throw new BridgeError('error.pagesGone');
       const pageCount = desks[desk].pages.length;
       const { name } = desks[desk].state.document!;
       const id = `${desk}-made-${++made}`;
@@ -320,7 +321,7 @@ export function fakeScanning(scenario: string | null, send: Send, documents: Fak
       return { words: wordsOf(page), fonts };
     },
     'pages.correct': ({ desk, page: id, index, was, text: next, font }) => {
-      if (desks[desk].pages.find((p) => p.id === id)?.words[index] !== was) throw new BridgeError('error.pagesGone');
+      if (desks[desk].pages.find((p) => p.id === id)?.words[index] !== was) throw new BridgeError('error.pageChanged');
       if (next === '???') throw new BridgeError('error.wordNotCorrected');
       desks[desk].change('correct', chosen([id], (page) => ({ ...page, words: page.words.with(index, next), corrections: page.corrections + 1 })));
       return { font: font ?? 'Arial', fits: next.length <= 16 };

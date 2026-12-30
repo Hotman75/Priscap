@@ -19,6 +19,8 @@ export interface OpenDocument {
   parts: readonly OpenedDocument[];
   /** Changes when other documents take their place, not when one is added or removed. */
   batch: number;
+  /** The document as it was first shown: the same once its words are corrected. */
+  origin: string | null;
   /** Waits for its password. */
   locked: LockedDocument | null;
   /** Names of the files that could not be opened among several. */
@@ -67,11 +69,12 @@ interface Shown {
   document: OpenedDocument | null;
   parts: readonly OpenedDocument[];
   batch: number;
+  origin: string | null;
   skipped: readonly string[];
   isFull: boolean;
 }
 
-const nothing: Shown = { document: null, parts: [], batch: 0, skipped: [], isFull: false };
+const nothing: Shown = { document: null, parts: [], batch: 0, origin: null, skipped: [], isFull: false };
 
 /** The documents to print, in one go when there are several. */
 export function useDocument(bridge: Bridge): OpenDocument {
@@ -208,7 +211,7 @@ export function useDocument(bridge: Bridge): OpenDocument {
             free([isJoined ? document : null]);
             continue;
           }
-          show({ document, parts, batch: isAdding && before.length > 0 ? batch : batch + 1, skipped, isFull: arrival.isFull });
+          show({ document, parts, batch: isAdding && before.length > 0 ? batch : batch + 1, origin: document?.id ?? null, skipped, isFull: arrival.isFull });
           if (arrival.failure) throw arrival.failure;
           return;
         }
@@ -310,7 +313,7 @@ export function useDocument(bridge: Bridge): OpenDocument {
         const parts = latest.current.parts.filter((part) => part.id !== id);
         const document = await join(parts);
         if (closing !== closings.current) return free(parts.length > 1 ? [document] : []);
-        show({ ...latest.current, document, parts, skipped: [], isFull: false });
+        show({ ...latest.current, document, parts, origin: document?.id ?? null, skipped: [], isFull: false });
       });
     },
     close: () => {

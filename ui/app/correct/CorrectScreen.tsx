@@ -1,6 +1,6 @@
 import { ChevronLeft, Eye, type LucideIcon, Redo2, TextCursorInput, Undo2, ZoomIn, ZoomOut } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import type { EditableWord, WorkDocument } from '../../bridge';
+import type { BridgeError, EditableWord, WorkDocument } from '../../bridge';
 import { Button } from '../../design-system/components/Button';
 import { Message } from '../../design-system/components/Message';
 import '../../design-system/components/icon-button.css';
@@ -14,6 +14,7 @@ import '../print/preview-pane.css';
 import '../pages/pages-pane.css';
 import { usePrinters } from '../printers/printers';
 import './correct-screen.css';
+import { nearest } from './place';
 import { useWords } from './useWords';
 import { useWriting } from './useWriting';
 import { WordButtons } from './WordButtons';
@@ -29,11 +30,14 @@ interface Props {
   back: string;
   action: { text: string; icon: LucideIcon; isDisabled: boolean; run(): void };
   onBack(): void;
+  /** The corrected pages could not be made. */
+  failure?: BridgeError | null;
+  onLeaveAsItWas?(): void;
   t: Translate;
 }
 
 /** The pages of a document, whose words are written again right where they stand. */
-export function CorrectScreen({ desk, document, title, back, action, onBack, t }: Props) {
+export function CorrectScreen({ desk, document, title, back, action, onBack, failure: unmade, onLeaveAsItWas, t }: Props) {
   const { bridge } = usePrinters();
   const { pages, undo, redo } = document;
   const place = Math.max(pages.findIndex(({ id }) => id === desk.chosenId), 0);
@@ -41,10 +45,12 @@ export function CorrectScreen({ desk, document, title, back, action, onBack, t }
   const page = pages[place]!;
   const [zoom, setZoom] = useState(0);
   const [showsBefore, setShowsBefore] = useState(false);
-  const { words, failure, retry } = useWords(bridge, desk.kind, page);
+  const { words, isCurrent, failure, retry } = useWords(bridge, desk.kind, page);
   const writing = useWriting(desk, page);
   const stage = useRef<HTMLDivElement>(null);
-  const lastIndex = useRef<number | null>(null);
+  /** Chosen before its place on the page as it looks now was known. */
+  const [wanted, setWanted] = useState<EditableWord | null>(null);
+  const lastWord = useRef<EditableWord | null>(null);
   const openIndex = writing.word?.index ?? null;
   const number = String(place + 1);
   const before = showsBefore ? page.uncorrected : null;
@@ -53,12 +59,30 @@ export function CorrectScreen({ desk, document, title, back, action, onBack, t }
 
   // The keyboard goes on from the word that was just left.
   useEffect(() => {
-    if (openIndex === null && lastIndex.current !== null) stage.current?.querySelector<HTMLElement>(`[data-word="${lastIndex.current}"]`)?.focus();
-    lastIndex.current = openIndex;
-  }, [openIndex]);
+    if (writing.word) lastWord.current = writing.word;
+    else if (lastWord.current && words) {
+      const next = nearest(words.words, lastWord.current);
+      // It may be gone from the page, or somebody may have moved on.
+      if (window.document.activeElement === window.document.body) stage.current?.querySelector<HTMLElement>(`[data-word="${next?.index}"]`)?.focus();
+      if (isCurrent) lastWord.current = null;
+    }
+  }, [writing.word, words, isCurrent]);
 
-  const edit = (command: 'pages.undo' | 'pages.redo') => {
+  // A correction may have moved the words and changed their numbers.
+  useEffect(() => {
+    if (!wanted || !isCurrent || !words) return;
+    setWanted(null);
+    const word = nearest(words.words.filter(({ text }) => text === wanted.text), wanted);
+    if (word) writing.open(word);
+  }, [wanted, isCurrent, words, writing.open]);
+
+  const cancel = () => {
+    setWanted(null);
     writing.cancel();
+    desk.editing.forget();
+  };
+  const edit = (command: 'pages.undo' | 'pages.redo') => {
+    cancel();
     writing.forget();
     desk.edit(command, {});
   };
@@ -71,12 +95,14 @@ export function CorrectScreen({ desk, document, title, back, action, onBack, t }
   const open = (word: EditableWord) => {
     if (writing.isBusy) return;
     if (!writing.word) {
+      desk.editing.forget();
       writing.forget();
-      writing.open(word);
-    } else void afterwards(() => writing.open(word));
+      setWanted(word);
+    } else void afterwards(() => setWanted(word));
   };
   const choose = (id: number) =>
     void afterwards(() => {
+      setWanted(null);
       writing.forget();
       setShowsBefore(false);
       desk.choose(id);
@@ -89,7 +115,7 @@ export function CorrectScreen({ desk, document, title, back, action, onBack, t }
   );
   const help = writing.isBusy
     ? t('correct.running')
-    : !words
+    : !words || (wanted && !isCurrent)
       ? failure
         ? ''
         : t('correct.reading')
@@ -137,6 +163,11 @@ export function CorrectScreen({ desk, document, title, back, action, onBack, t }
         </header>
         <div className="pages-stage" ref={stage}>
           {desk.editing.failure && <Message tone="blocked" isBanner text={t(desk.editing.failure.code, desk.editing.failure.parameters)} />}
+          {unmade && (
+            <Message tone="blocked" isBanner text={t(unmade.code, unmade.parameters)}>
+              <Button onClick={onLeaveAsItWas}>{t('correct.leaveAsItWas')}</Button>
+            </Message>
+          )}
           {failure && (
             <Message isBanner text={t(failure.code, failure.parameters)}>
               <Button onClick={retry}>{t('print.retry')}</Button>
@@ -170,7 +201,7 @@ export function CorrectScreen({ desk, document, title, back, action, onBack, t }
                 onText={writing.setText}
                 onFont={writing.setFont}
                 onApply={() => void writing.apply()}
-                onCancel={writing.cancel}
+                onCancel={cancel}
                 t={t}
               />
             )}

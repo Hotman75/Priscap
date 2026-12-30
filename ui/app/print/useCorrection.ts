@@ -20,6 +20,10 @@ export interface Correction {
   giveUp(): void;
   /** Back to the settings, with the corrected pages in place of the document. */
   leave(isPrinted: boolean): void;
+  /** Back to the settings with the document as it was, once its corrected pages could not be made. */
+  leaveAsItWas(): void;
+  /** @param id Only when they are those of this document. @returns null without corrections in what is open. */
+  lookOfCorrections(id?: string): string | null;
 }
 
 /** What the pages look like: the same after a correction and its undoing. */
@@ -36,7 +40,11 @@ export function useCorrection(bridge: Bridge, file: OpenDocument, printerId: str
   /** What the open document looks like: nothing has to be made again while the pages look the same. */
   const shown = useRef<{ id: string; look: string } | null>(null);
   const isPrinting = printing !== null && printing.id === documentId;
+  const { forget } = taking;
   const isReady = preview.isCurrent && !file.opening.isRunning;
+
+  // What went wrong with a document says nothing of the next one.
+  useEffect(() => forget(), [documentId, forget]);
 
   useEffect(() => {
     if (!printing || !isPrinting) return;
@@ -51,6 +59,7 @@ export function useCorrection(bridge: Bridge, file: OpenDocument, printerId: str
   const take = () => {
     if (!documentId || taking.isRunning) return;
     setAskedId(null);
+    file.opening.forget();
     void taking.run(async () => {
       const { document } = await bridge.call('pages.takeDocument', { id: documentId });
       if (document && shown.current?.id !== documentId) shown.current = { id: documentId, look: lookOf(document) };
@@ -63,12 +72,13 @@ export function useCorrection(bridge: Bridge, file: OpenDocument, printerId: str
     const document = await pages.settled().catch(() => null);
     // A change failed: the pages stay on the screen, with the reason.
     if (!document) return;
-    setOpenId(null);
     const look = lookOf(document);
     if (look === shown.current?.look) {
+      setOpenId(null);
       if (isPrinted) setPrinting({ id: documentId, printerId });
       return;
     }
+    // The words stay on the screen until their pages are made, or to say why they are not.
     file.replace(documentId, async () => {
       const made = await bridge.call('pages.toPrint', { desk: 'print' });
       shown.current = { id: made.id, look };
@@ -87,5 +97,15 @@ export function useCorrection(bridge: Bridge, file: OpenDocument, printerId: str
     openCopy: take,
     giveUp: () => setAskedId(null),
     leave: (isPrinted) => void leave(isPrinted),
+    leaveAsItWas: () => {
+      file.opening.forget();
+      setOpenId(null);
+    },
+    lookOfCorrections: (id) => {
+      const holder = shown.current?.id;
+      const isThere = holder !== undefined && (file.document?.id === holder || file.parts.some((part) => part.id === holder));
+      if (!isThere || (id !== undefined && id !== holder) || !pages.document?.pages.some(({ corrections }) => corrections > 0)) return null;
+      return `${pages.document.id} ${lookOf(pages.document)}`;
+    },
   };
 }

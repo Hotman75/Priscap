@@ -43,7 +43,7 @@ export function WordField({ word, text, font, fonts, isBusy, onText, onFont, onA
       onKeyDown={(event) => {
         if (event.key !== 'Escape' || event.nativeEvent.isComposing) return;
         event.stopPropagation();
-        onCancel();
+        if (!isBusy) onCancel();
       }}
     >
       <input
@@ -69,7 +69,7 @@ export function WordField({ word, text, font, fonts, isBusy, onText, onFont, onA
         <button type="submit" className="icon-button" aria-label={t('correct.apply')} title={t('correct.apply')} aria-disabled={isBusy || undefined}>
           <Check size={18} aria-hidden />
         </button>
-        <button type="button" className="icon-button" aria-label={t('correct.cancel')} title={t('correct.cancel')} onClick={onCancel}>
+        <button type="button" className="icon-button" aria-label={t('correct.cancel')} title={t('correct.cancel')} aria-disabled={isBusy || undefined} onClick={isBusy ? undefined : onCancel}>
           <X size={18} aria-hidden />
         </button>
       </span>

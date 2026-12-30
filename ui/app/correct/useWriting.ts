@@ -13,7 +13,7 @@ export interface Writing {
   setFont(font: string): void;
   open(word: EditableWord): void;
   cancel(): void;
-  /** Lays the new text on the page. @returns whether nothing is left to look at. */
+  /** Lays the new text on the page. Without any, the word goes away. @returns whether nothing is left to look at. */
   apply(): Promise<boolean>;
   forget(): void;
 }
@@ -35,7 +35,7 @@ export function useWriting(desk: PagesDesk, page: WorkPage | undefined): Writing
   const apply = async () => {
     if (!word || !page) return true;
     const next = text.trim();
-    if (next === '' || (next === word.text && font === '')) {
+    if (next === word.text && font === '') {
       setWord(null);
       return true;
     }
