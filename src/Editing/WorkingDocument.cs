@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Numerics;
 using PrinterApp.Documents;
 using PrinterApp.Editing.Pages;
 using PrinterApp.Editing.Work;
@@ -63,6 +64,13 @@ public sealed class WorkingDocument : IDisposable
     {
         ArgumentNullException.ThrowIfNull(content);
         if (at is { } wanted) ArgumentOutOfRangeException.ThrowIfNegative(wanted, nameof(at));
+        return Bring(content, password, mustBeWhole, source => Add(source, at), cancellation)!;
+    }
+
+    /// <summary>Copies a file among those of the document. It is deleted if there was no use for it.</summary>
+    /// <param name="use">Null if it did not use the file.</param>
+    private T? Bring<T>(Stream content, string? password, bool mustBeWhole, Func<WorkSource, T?> use, CancellationToken cancellation) where T : class
+    {
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_isClosed, this);
@@ -75,7 +83,10 @@ public sealed class WorkingDocument : IDisposable
             try
             {
                 source = Open(path, password, mustBeWhole, cancellation);
-                return Add(source, at);
+                if (use(source) is { } result) return result;
+                source.Dispose();
+                _session.Folder.Delete(path);
+                return null;
             }
             catch
             {
@@ -225,6 +236,41 @@ public sealed class WorkingDocument : IDisposable
         catch (DocumentException e) when (e.Error == DocumentError.PasswordRequired && password is not null)
         {
             return (DocumentOpener.Open(path, password, cancellation), true);
+        }
+    }
+
+    /// <summary>Lays a picture over a part of a page, as a single step to undo.</summary>
+    /// <param name="page">As it was when the picture was made: nothing is done if it has changed since, or is gone.</param>
+    /// <param name="picture">The file of a single picture.</param>
+    /// <param name="place">Where it goes, on the page as it is shown.</param>
+    /// <returns>The page as it is now, or null if nothing was done.</returns>
+    public EditedPage? Correct(EditedPage page, Stream picture, PatchPlace place, CancellationToken cancellation = default)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+        ArgumentNullException.ThrowIfNull(picture);
+        return Bring(picture, null, true, source => Lay(source, page, place), cancellation);
+    }
+
+    private EditedPage? Lay(WorkSource picture, EditedPage page, PatchPlace place)
+    {
+        lock (_gate)
+        {
+            ObjectDisposedException.ThrowIf(_isClosed, this);
+            var sources = _session.Sources;
+            var index = _history.Pages.IndexOf(page);
+            if (index < 0) return null;
+            var (shown, fromSource, _) = PagePlacement.Of(sources[page.Source].Sizes[page.SourcePage], page.Geometry);
+            if (picture.Sizes.Count != 1 || !Matrix3x2.Invert(fromSource, out var toSource)) throw new DocumentException(DocumentError.Damaged);
+            var size = picture.Sizes[0];
+            var toShown = new Matrix3x2(
+                (float)(place.Width * shown.Width / size.Width), 0, 0, (float)(place.Height * shown.Height / size.Height),
+                (float)(place.Left * shown.Width), (float)(place.Top * shown.Height));
+            var corrected = page with { Patches = page.Patches.Add(new(sources.Length, toShown * toSource)) };
+            var pages = _history.Pages.SetItem(index, corrected);
+            Save(sources.Add(picture), pages);
+            _session.Add(picture);
+            _history.Do(EditKind.Correct, pages);
+            return corrected;
         }
     }
 

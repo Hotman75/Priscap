@@ -265,7 +265,7 @@ export interface PageCrop {
 
 export type PageDesk = 'scan' | 'copy';
 
-export type PageEdit = 'add' | 'move' | 'turn' | 'delete' | 'crop' | 'straighten' | 'tidy';
+export type PageEdit = 'add' | 'move' | 'turn' | 'delete' | 'crop' | 'straighten' | 'tidy' | 'correct';
 
 export interface PageMove {
   readonly desk: PageDesk;

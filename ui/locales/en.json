@@ -772,6 +772,8 @@
   "pages.redo.straighten": "Redo: straightening",
   "pages.undo.tidy": "Undo: straightening and cropping",
   "pages.redo.tidy": "Redo: straightening and cropping",
+  "pages.undo.correct": "Undo: correction",
+  "pages.redo.correct": "Redo: correction",
   "pages.blank": "Page {number} looks blank.",
   "pages.stuck": "The sheet seems to have stopped while page {number} was being read. Look at that page, and scan it again if its end is missing.",
   "pages.stuck.keep": "Keep it as it is",

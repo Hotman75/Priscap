@@ -9,7 +9,7 @@ public sealed record DeskReference(PageDesk Desk);
 public sealed record CropFrame(double Left, double Top, double Width, double Height);
 
 /// <summary>What the next undo, or redo, is about.</summary>
-public enum PageEdit { Add, Move, Turn, Delete, Crop, Straighten, Tidy }
+public enum PageEdit { Add, Move, Turn, Delete, Crop, Straighten, Tidy, Correct }
 
 /// <param name="Thumbnail">The address of a small picture.</param>
 /// <param name="Whole">Straightened and turned, but not cropped: to draw a crop frame on.</param>

@@ -1,3 +1,4 @@
+using System.Numerics;
 using PrinterApp.Documents;
 using PrinterApp.Editing.Pages;
 
@@ -14,7 +15,11 @@ internal sealed record WorkManifest(string Name, DateTimeOffset Changed, IReadOn
 
     internal sealed record Size(double Width, double Height);
 
-    internal sealed record Page(int Id, int File, int Index, int Turns, double Slant, Crop? Crop);
+    /// <param name="Patches">Absent from what was written before there were any.</param>
+    internal sealed record Page(int Id, int File, int Index, int Turns, double Slant, Crop? Crop, IReadOnlyList<Patch>? Patches = null);
+
+    /// <param name="ToPage">The six numbers of the matrix, row after row.</param>
+    internal sealed record Patch(int File, IReadOnlyList<float> ToPage);
 
     internal sealed record Crop(double Left, double Top, double Width, double Height);
 
@@ -23,7 +28,8 @@ internal sealed record WorkManifest(string Name, DateTimeOffset Changed, IReadOn
 
     public static Page Describe(EditedPage page) => new(
         page.Id, page.Source, page.SourcePage, page.Geometry.Turns, page.Geometry.Slant,
-        page.Geometry.Crop is { } c ? new(c.Left, c.Top, c.Width, c.Height) : null);
+        page.Geometry.Crop is { } c ? new(c.Left, c.Top, c.Width, c.Height) : null,
+        page.Patches.IsEmpty ? null : [.. page.Patches.Select(p => new Patch(p.Source, [p.ToPage.M11, p.ToPage.M12, p.ToPage.M21, p.ToPage.M22, p.ToPage.M31, p.ToPage.M32]))]);
 
     /// <summary>The file is ours, but a disk may damage it: nothing in it is taken for granted.</summary>
     public bool IsSound()
@@ -53,6 +59,17 @@ internal sealed record WorkManifest(string Name, DateTimeOffset Changed, IReadOn
             Turns = page.Turns,
             Slant = page.Slant,
             Crop = page.Crop is { } c ? new(c.Left, c.Top, c.Width, c.Height) : null,
-        });
+        })
+        {
+            Patches = page.Patches is { } patches ? [.. patches.Select(Read)] : [],
+        };
+    }
+
+    private PagePatch Read(Patch patch)
+    {
+        if (patch.File < 0 || patch.File >= Files.Count || Files[patch.File].Sizes.Count != 1) throw new ArgumentException("There is no such picture.");
+        var m = patch.ToPage;
+        if (m.Count != 6 || !m.All(float.IsFinite)) throw new ArgumentException("This is not a matrix.");
+        return new(patch.File, new(m[0], m[1], m[2], m[3], m[4], m[5]));
     }
 }

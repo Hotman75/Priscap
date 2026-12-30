@@ -772,6 +772,8 @@
   "pages.redo.straighten": "Rétablir le redressement",
   "pages.undo.tidy": "Annuler le redressement et le recadrage",
   "pages.redo.tidy": "Rétablir le redressement et le recadrage",
+  "pages.undo.correct": "Annuler la correction",
+  "pages.redo.correct": "Rétablir la correction",
   "pages.blank": "La page {number} semble blanche.",
   "pages.stuck": "La feuille semble s’être arrêtée pendant la lecture de la page {number}. Regardez cette page, et numérisez-la de nouveau si la fin manque.",
   "pages.stuck.keep": "La garder telle quelle",

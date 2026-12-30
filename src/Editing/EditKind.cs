@@ -12,4 +12,7 @@ public enum EditKind
 
     /// <summary>Straightened and cropped as a look at the pages proposed.</summary>
     Tidy,
+
+    /// <summary>Some of the text of a page was written again.</summary>
+    Correct,
 }
