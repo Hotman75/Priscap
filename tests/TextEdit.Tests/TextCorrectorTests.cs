@@ -149,6 +149,35 @@ public sealed class TextCorrectorTests
     }
 
     [Fact]
+    public void A_word_is_no_darker_than_uneven_ink()
+    {
+        using var sheet = new Paper();
+        sheet.Write(Before, 120, 200, "Times New Roman", 90, new SKFontStyle(700, 5, SKFontStyleSlant.Upright), new SKColor(75, 75, 75));
+        var page = sheet.Scan();
+        // Ink on plain paper is darker in small spots.
+        var random = new Random(3);
+        var spots = new int[page.Height / 4 + 1, page.Width / 4 + 1];
+        for (var y = 0; y < spots.GetLength(0); y++) for (var x = 0; x < spots.GetLength(1); x++) spots[y, x] = random.Next(-40, 41);
+        for (var y = 0; y < page.Height; y++)
+        {
+            var line = page.Line(y);
+            for (var x = 0; x < page.Width; x++)
+            {
+                var inked = (255 - line[3 * x]) / 180.0;
+                for (var i = 0; i < 3; i++) line[3 * x + i] = (byte)Math.Clamp(line[3 * x + i] + spots[y / 4, x / 4] * inked, 0, 255);
+            }
+        }
+
+        var correction = Correct(page, sheet.Words, Martin, "Martin");
+
+        var after = correction.Apply(page);
+        Compare.Show("uneven", page, after);
+        var (was, now) = (Compare.Ink(page, correction.Place), Compare.Ink(after, correction.Place));
+        TestContext.Current.TestOutputHelper?.WriteLine($"{was} then {now}");
+        Assert.InRange(now - was, -8, 8);
+    }
+
+    [Fact]
     public void A_font_can_be_chosen()
     {
         var (page, words) = Line(Before, "Arial", 46);

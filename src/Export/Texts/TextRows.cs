@@ -12,6 +12,9 @@ internal static class TextRows
     /// <summary>In sizes of letter, from one row of a table to the next.</summary>
     private const double LongestStep = 4;
 
+    /// <summary>The part by which the size of a short row may be misread.</summary>
+    private const double MisreadSize = 0.3;
+
     /// <param name="lines">In the order they are read.</param>
     public static List<TextLine> Of(List<TextLine> lines)
     {
@@ -31,7 +34,7 @@ internal static class TextRows
             HashSet<TextLine> members = new(table.SelectMany(r => r), ReferenceEqualityComparer.Instance);
             var at = kept.FindIndex(members.Contains);
             kept.RemoveAll(members.Contains);
-            kept.InsertRange(at, table.Select(Join));
+            kept.InsertRange(at, SameSize([.. table.Select(Join)]));
         }
         return kept;
     }
@@ -92,7 +95,20 @@ internal static class TextRows
     {
         if (row.Count == 1) return row[0];
         List<TextLine> cells = [.. row.OrderBy(c => c.Lead)];
-        return new([.. cells.SelectMany(c => c.Parts)], cells[0].Lead, cells[^1].Trail, cells.Average(c => c.Foot), cells.Max(c => c.Size), cells[0].FirstWord, cells[0].IsRightToLeft);
+        return new([.. cells.SelectMany(c => c.Parts)], cells[0].Lead, cells[^1].Trail, cells.Average(c => c.Foot), Middle(cells.Select(c => c.Size)), cells[0].FirstWord, cells[0].IsRightToLeft);
+    }
+
+    /// <summary>The rows of a table are written alike: a comma or a number alone makes the height of one of them say otherwise. A title between them keeps its own size.</summary>
+    private static List<TextLine> SameSize(List<TextLine> rows)
+    {
+        var usual = Middle(rows.Select(r => r.Size));
+        return rows.ConvertAll(r => r.Parts.Count > 1 && Math.Abs(r.Size - usual) <= usual * MisreadSize ? r with { Size = usual } : r);
+    }
+
+    private static double Middle(IEnumerable<double> sizes)
+    {
+        List<double> sorted = [.. sizes.Order()];
+        return sorted[sorted.Count / 2];
     }
 
     /// <param name="IsWide">Whether its column is wide enough for running text.</param>

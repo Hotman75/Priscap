@@ -12,6 +12,9 @@ internal sealed record SeenLine(LineStrip Strip, Mask Ink, (float R, float G, fl
     // Between the noise of the paper and the heart of a letter.
     private const float Faintest = 0.12f, Fullest = 0.86f;
 
+    /// <summary>A word is never made lighter than this part of its darkest pixels.</summary>
+    private const float LightestShare = 0.6f;
+
     public SeenWord Target => Words[0];
 
     public static SeenLine? Read(PixelImage page, IReadOnlyList<WordBox> words, WordBox target)
@@ -29,16 +32,16 @@ internal sealed record SeenLine(LineStrip Strip, Mask Ink, (float R, float G, fl
 
         var distances = Distances(strip);
         if (FindColor(strip, distances, (int)target.Left, (int)target.Right + 1, rows) is not { } found) return null;
-        var ink = distances;
+        var ink = new Mask(strip.Width, strip.Height);
         for (var y = 0; y < ink.Height; y++)
-            foreach (ref var level in ink.Row(y)) level = Math.Clamp((level / found.Distance - Faintest) / (Fullest - Faintest), 0, 1);
+            for (var x = 0; x < ink.Width; x++) ink[x, y] = Math.Clamp((distances[x, y] / found.Distance - Faintest) / (Fullest - Faintest), 0, 1);
 
         rows = Widen(ink, rows, (int)line[0].Left, (int)line[^1].Right, (int)(0.4 * high));
 
         // The word first: without it, there is nothing to compare.
         if (See(at) is not { } seen) return null;
         var others = Enumerable.Range(0, line.Count).Where(i => i != at && line[i].Text.Length > 2).OrderBy(i => Math.Abs(i - at)).Take(12).Select(See).OfType<SeenWord>();
-        return new(strip, ink, found.Color, [seen, .. others], rows);
+        return new(strip, ink, AsDark(found.Color, strip, distances, ink, seen.Box), [seen, .. others], rows);
 
         SeenWord? See(int i)
         {
@@ -89,6 +92,30 @@ internal sealed record SeenLine(LineStrip Strip, Mask Ink, (float R, float G, fl
             }
         }
         return mask;
+    }
+
+    /// <summary>
+    /// The darkest pixels of a wide stroke are the noise of the scanner: the whole word is lighter. Brings the color back to
+    /// what makes a word of the same ink as dark as this one.
+    /// </summary>
+    private static (float R, float G, float B) AsDark((float R, float G, float B) color, LineStrip strip, Mask distances, Mask ink, InkBox word)
+    {
+        var paper = strip.PaperAt((word.Left + word.Right) / 2);
+        var (r, g, b) = (color.R - paper.R, color.G - paper.G, color.B - paper.B);
+        var full = MathF.Sqrt((r * r + g * g + b * b) / 3);
+        var (seen, inked) = (0f, 0f);
+        for (var y = word.Top; y < word.Bottom; y++)
+        {
+            for (var x = word.Left; x < word.Right; x++)
+            {
+                if (ink.Or0(x, y) <= 0) continue;
+                seen += distances[x, y];
+                inked += ink[x, y];
+            }
+        }
+        if (inked <= 0 || full <= 0) return color;
+        var share = Math.Clamp(seen / (inked * full), LightestShare, 1);
+        return (paper.R + r * share, paper.G + g * share, paper.B + b * share);
     }
 
     /// <summary>The color of the darkest pixels of the word: the others are partly paper.</summary>

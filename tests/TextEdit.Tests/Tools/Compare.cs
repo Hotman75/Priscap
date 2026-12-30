@@ -32,6 +32,17 @@ internal static class Compare
         return apart / Math.Max(1, ink);
     }
 
+    /// <summary>How light the ink is, half of it being lighter: the pixels that are nearer to it than to the paper.</summary>
+    public static int Ink(PixelImage page, PixelRectangle place)
+    {
+        List<int> inked = [];
+        for (var y = place.Y; y < place.Y + place.Height; y++)
+            for (var x = place.X; x < place.X + place.Width; x++)
+                if (page.Line(y)[3 * x + 1] is < 130 and var level) inked.Add(level);
+        inked.Sort();
+        return inked[inked.Count / 2];
+    }
+
     /// <summary>To look at the result, when asked for: one above the other.</summary>
     public static void Show(string name, params PixelImage[] pages)
     {

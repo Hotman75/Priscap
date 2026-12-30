@@ -42,6 +42,32 @@ public sealed class TextFileTests : ExportTest
     }
 
     [Fact]
+    public void The_rows_of_a_table_have_one_size_even_when_some_are_misread()
+    {
+        var file = Write(TextFormat.Word, new Typed()
+            .Line("Item", 70, 100).Line("Seeds", 70, 118).Line("Glass", 70, 136)
+            .Line("Quantity", 250, 100, 14).Line("12", 250, 118).Line("2", 250, 136)
+            .Line("Price", 450, 100, 14).Line("48,00", 450, 118).Line("65,50", 450, 136, 14).Words);
+
+        Assert.Single(Sizes(file).Distinct());
+    }
+
+    [Fact]
+    public void A_title_between_two_tables_stays_larger_and_so_does_a_name_beside_a_number()
+    {
+        var file = Write(TextFormat.Word, new Typed()
+            .Line("Seeds", 70, 100).Line("Glass", 70, 118).Line("Spare parts", 70, 140, 14).Line("Blade", 70, 162).Line("Chain", 70, 180)
+            .Line("48", 450, 100).Line("65", 450, 118).Line("12", 450, 162).Line("30", 450, 180).Words);
+        var sizes = Sizes(file);
+        Assert.Equal((5, 2, sizes.Max()), (sizes.Count, sizes.Distinct().Count(), sizes[2]));
+
+        file = Write(TextFormat.Word, new Typed().Line("Acme", 70, 100, 22).Line("Invoice 12", 400, 100).Words);
+        Assert.True(Assert.Single(Sizes(file)) > sizes.Max());
+    }
+
+    private static List<int> Sizes(byte[] file) => [.. Part(file, "word/document.xml").Descendants(W + "sz").Select(s => (int)s.Attribute(W + "val")!)];
+
+    [Fact]
     public void LibreOffice_gets_the_text_of_each_page_and_knows_the_file_from_its_first_bytes()
     {
         var file = Write(TextFormat.OpenDocument, new Typed().Line("First", 70, 100).Words, [], new Typed().Line("Third", 70, 100).Words);
