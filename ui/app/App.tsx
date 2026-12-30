@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { AppInfo } from '../bridge';
 import './app.css';
 import { CopyScreen } from './copy/CopyScreen';
+import type { GuideKind } from './guides/guides';
+import { GuideScreen } from './guides/GuideScreen';
 import { homeSection, type Section, sections } from './navigation/sections';
 import { useKeptFocus } from './navigation/useKeptFocus';
 import { usePreferences } from './preferences/preferences';
@@ -23,28 +25,44 @@ import { useUpdates } from './updates/useUpdates';
 export function App({ info }: { info: AppInfo }) {
   const [section, setSection] = useState(homeSection);
   const [printerPage, setPrinterPage] = useState<PrinterPage>('home');
+  /** Shown over the section, which is found again as it was. No printer: it cannot say whether the moves were enough. */
+  const [guide, setGuide] = useState<{ kind: GuideKind; printerId: string | null } | null>(null);
+  /** The printer that went on printing at the end of a guide: its page says so. */
+  const [goingAgain, setGoingAgain] = useState<string | null>(null);
   const [preferencesOpen, setPreferencesOpen] = useState(false);
   const [updateOpen, setUpdateOpen] = useState(false);
-  const { bridge, selected } = usePrinters();
-  const { settings } = usePreferences();
+  const { bridge, all, selected } = usePrinters();
+  const { t, settings } = usePreferences();
   const desk = usePrintDesk(bridge, selected?.id ?? null, settings.inkSaving);
   const paper = usePaperDesks(bridge, selected?.id ?? null, desk.run, section);
   const updates = useUpdates(bridge);
   const main = useRef<HTMLElement>(null);
 
+  // On the page of a printer, the guide was about that one.
+  if (guide && section === 'printer' && guide.printerId !== selected?.id) setGuide(null);
+
   useKeptFocus(main);
   useEffect(() => {
     main.current?.scrollTo(0, 0);
-  }, [section, printerPage, selected?.id]);
+  }, [section, printerPage, selected?.id, guide]);
 
   // Always from its first page, even from one of its own pages.
   const navigate = (next: Section) => {
     setSection(next);
     setPrinterPage('home');
+    setGuide(null);
+    setGoingAgain(null);
   };
   const openPrinterPage = (page: PrinterPage) => {
     setSection('printer');
     setPrinterPage(page);
+    setGuide(null);
+    setGoingAgain(null);
+  };
+
+  const openGuide = (kind: GuideKind, printerId: string | null) => {
+    setGuide({ kind, printerId });
+    setGoingAgain(null);
   };
 
   const openFile = () => {
@@ -64,6 +82,12 @@ export function App({ info }: { info: AppInfo }) {
     desk.drop(files);
   });
 
+  const guided = guide && all.find(({ id }) => id === guide.printerId);
+  const endGuide = () => {
+    if (guided?.health.state === 'busy') setGoingAgain(guided.id);
+    setGuide(null);
+  };
+
   return (
     <div className="app" data-dropping={isDropping || undefined}>
       <TopBar
@@ -76,18 +100,28 @@ export function App({ info }: { info: AppInfo }) {
       />
       <UpdateBanner updates={updates} name={info.name} version={info.version} onOpen={() => setUpdateOpen(true)} />
       <main ref={main} tabIndex={-1}>
-        {section === 'printer' ? (
-          <PrinterSection page={printerPage} onOpen={openPrinterPage} onNavigate={navigate} />
+        {guide ? (
+          <GuideScreen
+            kind={guide.kind}
+            printer={guided ?? undefined}
+            backText={t(section === 'printer' ? 'common.back' : `nav.${section}`)}
+            onBack={() => setGuide(null)}
+            onSettled={endGuide}
+            onHelp={() => openPrinterPage('troubleshooting')}
+          />
+        ) : section === 'printer' ? (
+          <PrinterSection page={printerPage} goingAgain={goingAgain} onOpen={openPrinterPage} onNavigate={navigate} onGuide={openGuide} />
         ) : section === 'print' ? (
-          <PrintScreen desk={desk} onAddPrinter={() => openPrinterPage('add')} onHelp={() => openPrinterPage('troubleshooting')} />
+          <PrintScreen desk={desk} onAddPrinter={() => openPrinterPage('add')} onHelp={() => openPrinterPage('troubleshooting')} onGuide={openGuide} />
         ) : section === 'scan' ? (
-          <ScanScreen {...paper.scan} onPrint={printScan} onAddPrinter={() => openPrinterPage('add')} onOpenFile={openFile} />
+          <ScanScreen {...paper.scan} onPrint={printScan} onAddPrinter={() => openPrinterPage('add')} onOpenFile={openFile} onGuide={openGuide} />
         ) : section === 'copy' ? (
           <CopyScreen
             desk={paper.copy}
             onAddPrinter={() => openPrinterPage('add')}
             onOpenFile={openFile}
             onHelp={() => openPrinterPage('troubleshooting')}
+            onGuide={openGuide}
           />
         ) : (
           <PlaceholderScreen {...sections.find(({ id }) => id === section)!} />

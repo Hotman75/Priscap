@@ -1,0 +1,81 @@
+/* Three moves side by side, in their order. */
+.guide-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: move;
+}
+
+.guide-step {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  overflow: hidden;
+  border-radius: var(--radius-large);
+  background: var(--panel);
+  counter-increment: move;
+}
+
+.guide-drawing {
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  background: var(--plinth);
+}
+
+.guide-drawing > svg {
+  width: 100%;
+  max-width: 240px;
+  height: auto;
+}
+
+.guide-text {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: start;
+  gap: 4px 10px;
+  padding: 14px 16px 18px;
+  overflow-wrap: anywhere;
+}
+
+.guide-text::before {
+  content: counter(move);
+  color: var(--text-muted);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.guide-text > b {
+  font-size: var(--size-strong);
+  line-height: 1.45;
+}
+
+.guide-text > p {
+  grid-column: 2;
+  color: var(--text-muted);
+}
+
+.guide-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  scroll-margin-bottom: var(--space-4);
+}
+
+/* In a low window, the buttons stay in sight. */
+@media (max-height: 700px) {
+  .guide-drawing {
+    padding: 8px;
+  }
+
+  .guide-drawing > svg {
+    max-height: 112px;
+  }
+
+  .guide-text {
+    padding: 10px 14px 12px;
+  }
+}

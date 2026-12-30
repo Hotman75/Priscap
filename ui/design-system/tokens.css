@@ -72,6 +72,10 @@
   --drawing-paper: #fff;
   --drawing-text: #bcc6cc;
   --drawing-shadow: rgb(0 0 0/.13);
+  --drawing-moving: #9aa7af;
+  --drawing-outline: #6b7880;
+  --drawing-arrow: #00aeef;
+  --drawing-warning: #ffc46b;
 
   /* Text */
   --font: 'Figtree','Segoe UI',sans-serif;

@@ -6,6 +6,10 @@
   padding: var(--space-5) var(--space-5) var(--space-6);
 }
 
+.page-wide {
+  max-width: calc(860px + 2 * var(--space-5));
+}
+
 .page > * {
   min-width: 0;
 }

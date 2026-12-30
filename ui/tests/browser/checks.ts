@@ -3,7 +3,7 @@ import { expect, type Page } from '@playwright/test';
 
 export async function expectNothingCut(page: Page) {
   const cut = await page.evaluate(() => {
-    const wide = [document.documentElement, ...document.querySelectorAll('main, .message, .top-bar, .top-bar-tab, .preferences, .segment-option, .home-printer, .task, .row, .page, .button, .printer-menu, .print-panel, .print-panel-body, .setting-row, .more-settings, .print-stage, .run')];
+    const wide = [document.documentElement, ...document.querySelectorAll('main, .message, .top-bar, .top-bar-tab, .preferences, .segment-option, .home-printer, .task, .row, .page, .button, .printer-menu, .print-panel, .print-panel-body, .setting-row, .more-settings, .print-stage, .run, .guide-step, .guide-text, .guide-actions')];
     return wide.filter((element) => element.scrollWidth > element.clientWidth + 1).map((element) => element.className || element.tagName);
   });
   expect(cut).toEqual([]);

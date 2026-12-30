@@ -5,6 +5,7 @@ import { ConfirmDialog } from '../../design-system/components/ConfirmDialog';
 import { Message } from '../../design-system/components/Message';
 import { Progress } from '../../design-system/components/Progress';
 import '../../design-system/components/icon-button.css';
+import type { GuideKind } from '../guides/guides';
 import { PagesPane } from '../pages/PagesPane';
 import { StageHint } from '../pages/StageHint';
 import type { PagesDesk } from '../pages/usePagesDesk';
@@ -35,10 +36,11 @@ interface Props {
   onPrint(): void;
   onAddPrinter(): void;
   onOpenFile(): void;
+  onGuide(kind: GuideKind, printerId: string | null): void;
 }
 
 /** Paper to a file: the settings, the pages as they come, then the file. */
-export function ScanScreen({ scan, pages, saving, unfinished, onPrint, onAddPrinter, onOpenFile }: Props) {
+export function ScanScreen({ scan, pages, saving, unfinished, onPrint, onAddPrinter, onOpenFile, onGuide }: Props) {
   const { t } = usePreferences();
   const formats = useFormats();
   const { selected } = usePrinters();
@@ -67,6 +69,7 @@ export function ScanScreen({ scan, pages, saving, unfinished, onPrint, onAddPrin
     scan.dismiss();
     void pages.close();
   };
+  const showFeeder = () => onGuide('feeder', null);
   const askToLeave = () => (document?.isSaved || pageCount === 0 ? leave() : setLeaving(true));
 
   const hint = source === 'glass' ? 'glass' : scan.feeder === 'loaded' ? 'ready' : 'feeder';
@@ -79,14 +82,14 @@ export function ScanScreen({ scan, pages, saving, unfinished, onPrint, onAddPrin
   ) : isPaused ? (
     <>
       {starting.failure && <Message tone="blocked" text={t(starting.failure.code, starting.failure.parameters)} />}
-      <ScanTrouble run={run} pageCount={pageCount} hasGlass={hasGlass} t={t}>
+      <ScanTrouble run={run} pageCount={pageCount} hasGlass={hasGlass} onGuide={showFeeder} t={t}>
         <Button onClick={scan.dismiss}>{counted('scan.keep', pageCount, t)}</Button>
       </ScanTrouble>
     </>
   ) : isSettingUp ? (
     <>
       {starting.failure && <Message tone="blocked" text={t(starting.failure.code, starting.failure.parameters)} />}
-      {run && <ScanTrouble run={run} pageCount={0} hasGlass={hasGlass} t={t} />}
+      {run && <ScanTrouble run={run} pageCount={0} hasGlass={hasGlass} onGuide={showFeeder} t={t} />}
       {scan.isScannerTaken && <Message tone="info" text={t('scan.taken')} />}
       {offer && choices ? (
         <ScanSettings offer={offer} choices={choices} source={source} onChange={settings.change} t={t} />

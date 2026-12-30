@@ -43,7 +43,7 @@ export const needsHelp = (health: PrinterHealth): boolean =>
   blockingCause(health) !== undefined || ['unreachable', 'stopped', 'refusing'].includes(situationOf(health));
 
 /** The cause that the big sentence already tells, or the line under it. */
-const mainCause = (health: PrinterHealth): HealthCause | undefined =>
+export const mainCause = (health: PrinterHealth): HealthCause | undefined =>
   blockingCause(health) ??
   (situationOf(health) === 'ready' ? health.causes.find(({ severity }) => severity === 'attention') : undefined);
 

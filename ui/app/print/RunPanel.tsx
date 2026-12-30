@@ -3,7 +3,9 @@ import { Button } from '../../design-system/components/Button';
 import { Message } from '../../design-system/components/Message';
 import { Progress } from '../../design-system/components/Progress';
 import type { Translate } from '../../locales/translate';
+import { type GuideKind, guideOf } from '../guides/guides';
 import { usePaperBack } from '../printers/usePaperBack';
+import { blockingCause } from '../printers/wording';
 import { describeRun, isSpoiled } from './runWording';
 import { isOver } from './usePrintRun';
 import { settingNames } from './wording';
@@ -30,13 +32,16 @@ interface Props {
   /** What to do next, when it is not to print something else. */
   another?: string;
   onHelp(): void;
+  onGuide(kind: GuideKind, printerId: string | null): void;
   t: Translate;
 }
 
 /** The print under way, then how it ended. */
-export function RunPanel({ run, printer, onCancel, onAgain, onAnother, another, onHelp, t }: Props) {
+export function RunPanel({ run, printer, onCancel, onAgain, onAnother, another, onHelp, onGuide, t }: Props) {
   const isStopped = run.stage === 'stopped';
   const paper = usePaperBack(printer, isStopped);
+  const trouble = isStopped && printer ? blockingCause(printer.health) : undefined;
+  const guide = trouble && guideOf(trouble);
   // The printer says it first, the print follows.
   const isGoingAgain = isStopped && paper.isGoingAgain;
   const { title, text } = isGoingAgain ? { title: t('printer.resumed'), text: '' } : describeRun(run, printer, t);
@@ -75,6 +80,7 @@ export function RunPanel({ run, printer, onCancel, onAgain, onAnother, another, 
                 {t(paper.checking.isRunning ? 'printer.checking' : 'printer.paperBack')}
               </Button>
             )}
+            {guide && printer && <Button onClick={() => onGuide(guide, printer.id)}>{t('guide.open')}</Button>}
             <Button disabled={run.stage === 'canceling'} onClick={onCancel}>
               {t('print.run.cancel')}
             </Button>

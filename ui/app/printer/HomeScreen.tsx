@@ -1,15 +1,16 @@
 import { Copy, Droplet, History, Printer, ScanLine, Settings2, Smartphone, Wrench } from 'lucide-react';
 import { useState } from 'react';
-import type { PrinterCard } from '../../bridge';
+import type { HealthCause, PrinterCard } from '../../bridge';
 import { Button } from '../../design-system/components/Button';
 import { List, Row } from '../../design-system/components/List';
 import { Message } from '../../design-system/components/Message';
+import { type GuideKind, guideOf } from '../guides/guides';
 import type { Section } from '../navigation/sections';
 import { usePreferences } from '../preferences/preferences';
 import { usePrinters } from '../printers/printers';
 import { useAction } from '../printers/useAction';
 import { usePaperBack } from '../printers/usePaperBack';
-import { blockingCause, describePrinter, needsHelp, otherNotes, unknownMessage } from '../printers/wording';
+import { blockingCause, describePrinter, mainCause, needsHelp, otherNotes, unknownMessage } from '../printers/wording';
 import '../../design-system/components/page.css';
 import './home-screen.css';
 import type { PrinterPage } from './pages';
@@ -21,20 +22,29 @@ const tones = { blocking: 'blocked', attention: 'warning', information: 'info' }
 
 interface Props {
   printer: PrinterCard;
+  /** It has just gone on printing, at the end of a guide. */
+  isGoingAgain: boolean;
   onNavigate(section: Section): void;
   onOpen(page: PrinterPage): void;
+  onGuide(kind: GuideKind, printerId: string | null): void;
 }
 
-export function HomeScreen({ printer, onNavigate, onOpen }: Props) {
+export function HomeScreen({ printer, isGoingAgain, onNavigate, onOpen, onGuide }: Props) {
   const { t } = usePreferences();
   const { bridge, hasMoved, dismissMoved, isRead, markRead } = usePrinters();
   const checking = useAction();
   const resuming = useAction();
   const paper = usePaperBack(printer);
-  const [resumed, setResumed] = useState<string | null>(null);
+  const [resumed, setResumed] = useState(isGoingAgain ? printer.id : null);
   const { health, abilities } = printer;
   const hasSent = useSent(printer.id, health, resuming.isRunning).length > 0;
   const canContinue = blockingCause(health)?.canContinue === true;
+  const main = mainCause(health);
+  const mainGuide = main && guideOf(main);
+  const showHow = (cause: HealthCause | undefined, about: string) => {
+    const guide = cause && guideOf(cause);
+    return guide && <Button aria-description={about} onClick={() => onGuide(guide, printer.id)}>{t('guide.open')}</Button>;
+  };
   // It stopped again: the next good news will be another one.
   if (resumed === printer.id && !resuming.isRunning && needsHelp(health)) setResumed(null);
   // It goes on after all, perhaps from its own screen: what failed before no longer matters.
@@ -70,6 +80,7 @@ export function HomeScreen({ printer, onNavigate, onOpen }: Props) {
       {resuming.failure && <Message isBanner text={t(resuming.failure.code, resuming.failure.parameters)} />}
       {notes.map(({ cause, title, text }) => (
         <Message key={title} tone={tones[cause.severity]} isBanner title={title} text={text}>
+          {guideOf(cause) !== mainGuide && showHow(cause, title)}
           {cause.severity !== 'blocking' && <Button onClick={() => markRead(cause)}>{t('common.gotIt')}</Button>}
         </Message>
       ))}
@@ -104,6 +115,7 @@ export function HomeScreen({ printer, onNavigate, onOpen }: Props) {
               {t(checking.isRunning ? 'printer.checking' : 'printer.checkAgain')}
             </Button>
           )}
+          {showHow(main, title)}
           {unknownMessage(health) && <Button onClick={() => onOpen('message')}>{t('message.open')}</Button>}
           {health.state !== 'unreachable' && <SupplyLevels supplies={health.supplies} />}
         </section>

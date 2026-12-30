@@ -4,6 +4,7 @@ import { Button } from '../../design-system/components/Button';
 import { EmptyState } from '../../design-system/components/EmptyState';
 import { Message } from '../../design-system/components/Message';
 import { Progress } from '../../design-system/components/Progress';
+import type { GuideKind } from '../guides/guides';
 import { usePreferences } from '../preferences/preferences';
 import { usePrinters } from '../printers/printers';
 import '../../design-system/components/icon-button.css';
@@ -23,9 +24,10 @@ interface Props {
   desk: PrintDesk;
   onAddPrinter(): void;
   onHelp(): void;
+  onGuide(kind: GuideKind, printerId: string | null): void;
 }
 
-export function PrintScreen({ desk, onAddPrinter, onHelp }: Props) {
+export function PrintScreen({ desk, onAddPrinter, onHelp, onGuide }: Props) {
   const { t } = usePreferences();
   const { all, selected } = usePrinters();
   const [isMoreOpen, setMoreOpen] = useState(false);
@@ -103,6 +105,7 @@ export function PrintScreen({ desk, onAddPrinter, onHelp }: Props) {
               onAgain={shown ? desk.dismiss : undefined}
               onAnother={printAnother}
               onHelp={onHelp}
+              onGuide={onGuide}
               t={t}
             />
           ) : offer && choices ? (

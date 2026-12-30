@@ -47,6 +47,9 @@ const laser: PrinterCard = {
 
 const one = (value: PrinterHealth): PrinterCard[] => [{ ...officeJet, health: value }];
 
+const stoppedBy = (kind: HealthCause['kind']): PrinterHealth =>
+  health('stopped', [{ kind, severity: 'blocking', isCertain: true, subjects: [], canContinue: false, message: null }]);
+
 /** Chosen in the address of the page: `?printers=inkLow`. */
 const scenarios: Readonly<Record<string, () => PrinterCard[]>> = {
   none: () => [],
@@ -63,6 +66,11 @@ const scenarios: Readonly<Record<string, () => PrinterCard[]>> = {
   inkStuck: () => one(health('stopped', [{ kind: 'supplyToConfirm', severity: 'blocking', isCertain: true, subjects: [1], canContinue: true, message: null }], ink(10, 90))),
   paperEmpty: () => one(health('stopped', [{ kind: 'paperEmpty', severity: 'blocking', isCertain: true, subjects: [0], canContinue: false, message: null }])),
   paperAdded: () => one(health('stopped', [{ kind: 'paperEmpty', severity: 'blocking', isCertain: true, subjects: [0], canContinue: false, message: null }])),
+  feedFailure: () => one(stoppedBy('feedFailure')),
+  feedFailureAndEmpty: () => one({ ...stoppedBy('feedFailure'), causes: [...stoppedBy('feedFailure').causes, ...stoppedBy('paperEmpty').causes] }),
+  paperJam: () => one(stoppedBy('paperJam')),
+  jamCleared: () => one(stoppedBy('paperJam')),
+  feederBlocked: () => one(health('ready', [{ ...stoppedBy('scanFeederBlocked').causes[0]!, severity: 'attention' }])),
   longMessage: () =>
     one(health('stopped', [{ kind: 'other', severity: 'blocking', isCertain: false, subjects: [], canContinue: false, message: `http://device.example/${'0123456789'.repeat(17)}` }])),
   unknownMessage: () =>
@@ -162,6 +170,7 @@ export function fakePrinters(scenario: string | null, send: Send): PrinterHandle
     'printers.refresh': ({ id }) => {
       // The window looks by itself when it opens, twice in development. Each request of the user looks twice: the second one sees the paper.
       if (scenario === 'paperAdded' && ++paperLooks === 5) return update(id, { health: health('busy') });
+      if (scenario === 'jamCleared' && ++paperLooks === 5) return update(id, { health: health('ready') });
       return change(printers);
     },
     'printers.examine': () => ({}),

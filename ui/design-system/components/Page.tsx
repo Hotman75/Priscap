@@ -7,13 +7,15 @@ interface Props {
   title: string;
   intro?: string;
   back?: { text: string; onPress(): void };
+  /** For drawings side by side. */
+  isWide?: boolean;
   children: ReactNode;
 }
 
 /** A single column to read from top to bottom. */
-export function Page({ title, intro, back, children }: Props) {
+export function Page({ title, intro, back, isWide = false, children }: Props) {
   return (
-    <div className="page">
+    <div className={isWide ? 'page page-wide' : 'page'}>
       {back && (
         <Button kind="quiet" className="page-back" onClick={back.onPress}>
           <ChevronLeft size={18} aria-hidden />

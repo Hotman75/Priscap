@@ -5,6 +5,7 @@ import { ConfirmDialog } from '../../design-system/components/ConfirmDialog';
 import { Message } from '../../design-system/components/Message';
 import { Progress } from '../../design-system/components/Progress';
 import '../../design-system/components/icon-button.css';
+import type { GuideKind } from '../guides/guides';
 import { PagesPane } from '../pages/PagesPane';
 import { StageHint } from '../pages/StageHint';
 import { Workbench } from '../pages/Workbench';
@@ -27,10 +28,11 @@ interface Props {
   onAddPrinter(): void;
   onOpenFile(): void;
   onHelp(): void;
+  onGuide(kind: GuideKind, printerId: string | null): void;
 }
 
 /** Paper to paper. Nothing is kept. */
-export function CopyScreen({ desk, onAddPrinter, onOpenFile, onHelp }: Props) {
+export function CopyScreen({ desk, onAddPrinter, onOpenFile, onHelp, onGuide }: Props) {
   const { t } = usePreferences();
   const { all, selected } = usePrinters();
   const { settings, scan, pages, run, warning, printing } = desk;
@@ -59,14 +61,14 @@ export function CopyScreen({ desk, onAddPrinter, onOpenFile, onHelp }: Props) {
   };
 
   const panel = run ? (
-    <RunPanel run={run} printer={all.find(({ id }) => id === run.printerId)} onCancel={desk.cancel} onAgain={desk.again} onAnother={desk.finish} another={t('copy.another')} onHelp={onHelp} t={t} />
+    <RunPanel run={run} printer={all.find(({ id }) => id === run.printerId)} onCancel={desk.cancel} onAgain={desk.again} onAnother={desk.finish} another={t('copy.another')} onHelp={onHelp} onGuide={onGuide} t={t} />
   ) : isRunning ? (
     <ScanProgress run={scanRun} pageCount={pageCount} onStop={scan.stop} t={t} />
   ) : (
     <>
       {failure && <Message tone="blocked" text={t(failure.code, failure.parameters)} />}
       {scanRun && (
-        <ScanTrouble run={scanRun} pageCount={pageCount} hasGlass={hasGlass} t={t}>
+        <ScanTrouble run={scanRun} pageCount={pageCount} hasGlass={hasGlass} onGuide={() => onGuide('feeder', null)} t={t}>
           {isPaused && <Button onClick={scan.dismiss}>{counted('scan.keep', pageCount, t)}</Button>}
         </ScanTrouble>
       )}

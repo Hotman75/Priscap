@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { PrinterCard } from '../../bridge';
+import { lookAgain } from './lookAgain';
 import { usePrinters } from './printers';
 import { useAction, type Action } from './useAction';
 import { blockingCause } from './wording';
@@ -15,9 +16,6 @@ export interface PaperBack {
   tell(): Promise<void>;
   dismiss(): void;
 }
-
-/** Some printers take a moment to notice the paper, and the first answer can be a look that had begun before. */
-const secondLookDelay = 2500;
 
 const awaitsPaper = (printer: PrinterCard | undefined) => printer !== undefined && blockingCause(printer.health)?.kind === 'paperEmpty';
 
@@ -57,11 +55,7 @@ export function usePaperBack(printer: PrinterCard | undefined, isWatched = true)
       const { id } = printer;
       const look = () => bridge.call('printers.refresh', { id });
       setTold({ id, isSeen: false });
-      const isAnswered = await checking.run(async () => {
-        await look();
-        await new Promise((resolve) => setTimeout(resolve, secondLookDelay));
-        if (latest.current?.id === id && awaitsPaper(latest.current)) await look();
-      });
+      const isAnswered = await checking.run(() => lookAgain(look, () => latest.current?.id === id && awaitsPaper(latest.current)));
       if (!isAnswered) setTold(null);
     },
     dismiss: () => setTold(null),
