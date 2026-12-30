@@ -50,9 +50,13 @@ jobs:
       - name: Test the interface in a browser
         run: npm --prefix ui run test:browser
       - name: Test the real app
+        # These machines run everything as administrator, where the web view only listens to the policies of the machine.
         run: |
+          $policy = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
+          New-Item $policy -Force | Out-Null
           $env:APP_EXE = (dotnet msbuild src/WindowsShell/WindowsShell.csproj -getProperty:TargetPath) -replace '\.dll$', '.exe'
           $env:SIM_EXE = (dotnet msbuild tools/PrinterSim/PrinterSim.csproj -getProperty:TargetPath) -replace '\.dll$', '.exe'
+          Set-ItemProperty $policy (Split-Path $env:APP_EXE -Leaf) '--remote-debugging-port=0'
           npm --prefix ui run test:desktop
 
       - name: Make the archive without installation

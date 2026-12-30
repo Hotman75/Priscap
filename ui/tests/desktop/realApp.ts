@@ -1,20 +1,13 @@
 import { type ChildProcess, spawn } from 'node:child_process';
-import { mkdtemp, rm } from 'node:fs/promises';
-import { createServer } from 'node:net';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { type Browser, chromium, type Page } from '@playwright/test';
 
 const executable = process.env.APP_EXE;
 
-function freePort(): Promise<number> {
-  return new Promise((resolve) => {
-    const server = createServer().listen(0, '127.0.0.1', () => {
-      const { port } = server.address() as { port: number };
-      server.close(() => resolve(port));
-    });
-  });
-}
+/** Where the web view writes the port it chose. */
+const portFile = (folder: string) => join(folder, 'webview', 'EBWebView', 'DevToolsActivePort');
 
 /** Starts the real program on its own data folder, and drives its web view. */
 export class RealApp {
@@ -29,12 +22,14 @@ export class RealApp {
   static async start(folder?: string): Promise<RealApp> {
     if (!executable) throw new Error('Set APP_EXE to the path of the built program.');
     const app = new RealApp(folder ?? (await mkdtemp(join(tmpdir(), 'printer-app-'))));
-    const port = (app.#port = await freePort());
+    // Left by a previous start on the same folder.
+    await rm(portFile(app.folder), { force: true });
     app.#process = spawn(executable, ['--data', app.folder], {
-      env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port}` },
+      // Ignored when the tests run as administrator: the machine must then have the policy that ci.yml sets.
+      env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=0' },
     });
     try {
-      await app.#open(port);
+      await app.#open();
     } catch (error) {
       app.#process.kill();
       throw error;
@@ -46,8 +41,9 @@ export class RealApp {
     return this.#process.pid!;
   }
 
-  async #open(port: number): Promise<void> {
-    this.#browser = await connect(port);
+  async #open(): Promise<void> {
+    this.#port = await this.#findPort();
+    this.#browser = await connect(this.#port);
     const context = this.#browser.contexts()[0]!;
     this.page = context.pages()[0] ?? (await context.waitForEvent('page'));
     this.page.on('console', (message) => message.type() === 'error' && this.problems.push(message.text()));
@@ -58,6 +54,16 @@ export class RealApp {
     await this.page.waitForURL('https://app.example/**', { waitUntil: 'load' });
     // Loaded again, so that nothing said during the first load is missed.
     await this.page.reload();
+  }
+
+  async #findPort(): Promise<number> {
+    for (let attempt = 0; attempt < 100; attempt++) {
+      if (this.#process.exitCode !== null) throw new Error(`The program closed by itself, with the code ${this.#process.exitCode}.`);
+      const [port] = (await readFile(portFile(this.folder), 'utf8').catch(() => '')).split('\n');
+      if (port) return Number(port);
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+    throw new Error('The web view opened no port to be driven from.');
   }
 
   /** Crashes the page, as a fault of the web view would, then finds the page that replaces it. */
@@ -81,6 +87,16 @@ export class RealApp {
     await this.#browser.close();
     this.#process.kill();
     await closed;
+    await this.#webViewGone();
+  }
+
+  /** The web view ends a moment after the program: a new start on the same folder would join the old one. */
+  async #webViewGone(): Promise<void> {
+    for (let attempt = 0; attempt < 40; attempt++) {
+      const answers = await fetch(`http://127.0.0.1:${this.#port}/json/version`).then(() => true, () => false);
+      if (!answers) return;
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    }
   }
 
   async stopAndForget(): Promise<void> {
