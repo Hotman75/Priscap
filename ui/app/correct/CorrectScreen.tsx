@@ -1,0 +1,183 @@
+import { ChevronLeft, Eye, type LucideIcon, Redo2, TextCursorInput, Undo2, ZoomIn, ZoomOut } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import type { EditableWord, WorkDocument } from '../../bridge';
+import { Button } from '../../design-system/components/Button';
+import { Message } from '../../design-system/components/Message';
+import '../../design-system/components/icon-button.css';
+import type { Translate } from '../../locales/translate';
+import { PagePicture } from '../pages/PagePicture';
+import { PagesRail } from '../pages/PagesRail';
+import type { PagesDesk } from '../pages/usePagesDesk';
+import { useUndoKeys } from '../pages/useUndoKeys';
+import { counted } from '../print/wording';
+import '../print/preview-pane.css';
+import '../pages/pages-pane.css';
+import { usePrinters } from '../printers/printers';
+import './correct-screen.css';
+import { useWords } from './useWords';
+import { useWriting } from './useWriting';
+import { WordButtons } from './WordButtons';
+import { WordField } from './WordField';
+
+const zooms = [1, 1.5, 2, 3, 4] as const;
+
+interface Props {
+  desk: PagesDesk;
+  document: WorkDocument;
+  title: string;
+  /** Where the way back leads, in words. */
+  back: string;
+  action: { text: string; icon: LucideIcon; isDisabled: boolean; run(): void };
+  onBack(): void;
+  t: Translate;
+}
+
+/** The pages of a document, whose words are written again right where they stand. */
+export function CorrectScreen({ desk, document, title, back, action, onBack, t }: Props) {
+  const { bridge } = usePrinters();
+  const { pages, undo, redo } = document;
+  const place = Math.max(pages.findIndex(({ id }) => id === desk.chosenId), 0);
+  // The screen is only shown with pages.
+  const page = pages[place]!;
+  const [zoom, setZoom] = useState(0);
+  const [showsBefore, setShowsBefore] = useState(false);
+  const { words, failure, retry } = useWords(bridge, desk.kind, page);
+  const writing = useWriting(desk, page);
+  const stage = useRef<HTMLDivElement>(null);
+  const lastIndex = useRef<number | null>(null);
+  const openIndex = writing.word?.index ?? null;
+  const number = String(place + 1);
+  const before = showsBefore ? page.uncorrected : null;
+  const corrections = pages.reduce((sum, each) => sum + each.corrections, 0);
+  const Icon = action.icon;
+
+  // The keyboard goes on from the word that was just left.
+  useEffect(() => {
+    if (openIndex === null && lastIndex.current !== null) stage.current?.querySelector<HTMLElement>(`[data-word="${lastIndex.current}"]`)?.focus();
+    lastIndex.current = openIndex;
+  }, [openIndex]);
+
+  const edit = (command: 'pages.undo' | 'pages.redo') => {
+    writing.cancel();
+    writing.forget();
+    desk.edit(command, {});
+  };
+  useUndoKeys(!writing.isBusy, () => undo && edit('pages.undo'), () => redo && edit('pages.redo'));
+
+  // What was typed is not lost by going elsewhere.
+  const afterwards = async (next: () => void) => {
+    if (!writing.isBusy && (await writing.apply())) next();
+  };
+  const open = (word: EditableWord) => {
+    if (writing.isBusy) return;
+    if (!writing.word) {
+      writing.forget();
+      writing.open(word);
+    } else void afterwards(() => writing.open(word));
+  };
+  const choose = (id: number) =>
+    void afterwards(() => {
+      writing.forget();
+      setShowsBefore(false);
+      desk.choose(id);
+    });
+
+  const tool = (label: string, ToolIcon: LucideIcon, act: () => void, isDisabled: boolean) => (
+    <button type="button" className="icon-button" aria-label={label} title={label} aria-disabled={isDisabled || undefined} onClick={isDisabled ? undefined : act}>
+      <ToolIcon size={18} aria-hidden />
+    </button>
+  );
+  const help = writing.isBusy
+    ? t('correct.running')
+    : !words
+      ? failure
+        ? ''
+        : t('correct.reading')
+      : corrections > 0
+        ? counted('correct.count', corrections, t)
+        : words.words.length === 0
+          ? t('correct.none')
+          : t('correct.help');
+
+  return (
+    <section className="correct" aria-label={t('correct.title')}>
+      <header>
+        <div className="correct-name">
+          <Button kind="quiet" onClick={() => void afterwards(onBack)}>
+            <ChevronLeft size={18} aria-hidden />
+            {back}
+          </Button>
+          <h1 title={title}>{title}</h1>
+        </div>
+        <Button kind="main" disabled={action.isDisabled || writing.isBusy} onClick={() => void afterwards(action.run)}>
+          <Icon size={18} aria-hidden />
+          {action.text}
+        </Button>
+      </header>
+      <div className="preview pages">
+        <header>
+          <span className="correct-help" role="status">
+            <TextCursorInput size={18} aria-hidden />
+            {help}
+          </span>
+          {page.uncorrected && (
+            <Button kind="quiet" aria-pressed={showsBefore} disabled={writing.isBusy} onClick={() => void afterwards(() => setShowsBefore(!showsBefore))}>
+              <Eye size={18} aria-hidden />
+              {t('pages.original')}
+            </Button>
+          )}
+          <span className="pages-tools">
+            {tool(undo ? t(`pages.undo.${undo}`) : t('pages.undo'), Undo2, () => edit('pages.undo'), !undo || writing.isBusy)}
+            {tool(redo ? t(`pages.redo.${redo}`) : t('pages.redo'), Redo2, () => edit('pages.redo'), !redo || writing.isBusy)}
+          </span>
+          <span className="pages-tools">
+            {tool(t('print.zoomOut'), ZoomOut, () => setZoom(zoom - 1), zoom === 0)}
+            {tool(t('print.zoomIn'), ZoomIn, () => setZoom(zoom + 1), zoom === zooms.length - 1)}
+          </span>
+        </header>
+        <div className="pages-stage" ref={stage}>
+          {desk.editing.failure && <Message tone="blocked" isBanner text={t(desk.editing.failure.code, desk.editing.failure.parameters)} />}
+          {failure && (
+            <Message isBanner text={t(failure.code, failure.parameters)}>
+              <Button onClick={retry}>{t('print.retry')}</Button>
+            </Message>
+          )}
+          {writing.isTight && (
+            <Message isBanner text={t('correct.tight')}>
+              <Button onClick={() => edit('pages.undo')}>{t('correct.tight.undo')}</Button>
+              <Button kind="quiet" onClick={writing.forget}>
+                {t('correct.tight.keep')}
+              </Button>
+            </Message>
+          )}
+          <PagePicture
+            key={page.id}
+            url={before ?? page.large}
+            ratio={page.width / page.height}
+            text={t(before ? 'correct.before' : 'pages.page', { number })}
+            zoom={zooms[zoom]}
+            label={t('pages.page', { number })}
+          >
+            {words && !before && <WordButtons words={words.words} openIndex={openIndex} onOpen={open} t={t} />}
+            {words && !before && writing.word && (
+              <WordField
+                key={writing.word.index}
+                word={writing.word}
+                text={writing.text}
+                font={writing.font}
+                fonts={words.fonts}
+                isBusy={writing.isBusy}
+                onText={writing.setText}
+                onFont={writing.setFont}
+                onApply={() => void writing.apply()}
+                onCancel={writing.cancel}
+                t={t}
+              />
+            )}
+          </PagePicture>
+        </div>
+        <PagesRail pages={pages} chosenId={page.id} onChoose={choose} t={t} />
+      </div>
+    </section>
+  );
+}

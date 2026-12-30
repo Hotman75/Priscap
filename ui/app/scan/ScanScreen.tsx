@@ -5,6 +5,8 @@ import { ConfirmDialog } from '../../design-system/components/ConfirmDialog';
 import { Message } from '../../design-system/components/Message';
 import { Progress } from '../../design-system/components/Progress';
 import '../../design-system/components/icon-button.css';
+import { CorrectButton } from '../correct/CorrectButton';
+import { CorrectScreen } from '../correct/CorrectScreen';
 import type { GuideKind } from '../guides/guides';
 import { PagesPane } from '../pages/PagesPane';
 import { StageHint } from '../pages/StageHint';
@@ -47,6 +49,7 @@ export function ScanScreen({ scan, pages, saving, unfinished, onPrint, onAddPrin
   const { selected } = usePrinters();
   const [isAdding, setAdding] = useState(false);
   const [isLeaving, setLeaving] = useState(false);
+  const [isCorrecting, setCorrecting] = useState(false);
   const { run, settings, starting } = scan;
   const { offer, choices } = settings;
   const { document } = pages;
@@ -60,6 +63,32 @@ export function ScanScreen({ scan, pages, saving, unfinished, onPrint, onAddPrin
 
   if (!document && !isRunning && (!selected || lacksScanner(selected, settings))) {
     return <ScannerMissing hasPrinter={selected !== null} onAddPrinter={onAddPrinter} onOpenFile={onOpenFile} t={t} />;
+  }
+
+  const canSave = pageCount > 0 && !saving.saving.isRunning && saving.choices.name.trim() !== '';
+  const saveText = saving.saving.isRunning ? t('save.running') : t('save.start', { format: formatName(saving.choices.format, t) });
+
+  if (isCorrecting && document && pageCount > 0 && !isRunning && !saving.saved) {
+    return (
+      <CorrectScreen
+        key={document.id}
+        desk={pages}
+        document={document}
+        title={saving.choices.name.trim() || document.name}
+        back={t('correct.back.scan')}
+        action={{
+          text: saveText,
+          icon: Save,
+          isDisabled: !canSave,
+          run: () => {
+            setCorrecting(false);
+            saving.save();
+          },
+        }}
+        onBack={() => setCorrecting(false)}
+        t={t}
+      />
+    );
   }
 
   const source = offer && choices ? sourceUsed(choices, offer, scan.feeder) : 'glass';
@@ -113,6 +142,7 @@ export function ScanScreen({ scan, pages, saving, unfinished, onPrint, onAddPrin
     document && (
       <>
         <SavePanel saving={saving} document={document} size={formats.size} t={t} />
+        <CorrectButton disabled={pageCount === 0} onClick={() => setCorrecting(true)} t={t} />
         <Button kind="quiet" className="print-more" disabled={pageCount === 0} onClick={onPrint}>
           {t('scan.print')}
         </Button>
@@ -132,9 +162,9 @@ export function ScanScreen({ scan, pages, saving, unfinished, onPrint, onAddPrin
       {t(starting.isRunning ? 'scan.starting' : isAdding ? 'pages.add' : 'scan.start')}
     </Button>
   ) : saved ? undefined : (
-    <Button kind="main" className="print-start" disabled={pageCount === 0 || saving.saving.isRunning || saving.choices.name.trim() === ''} onClick={saving.save}>
+    <Button kind="main" className="print-start" disabled={!canSave} onClick={saving.save}>
       <Save size={20} aria-hidden />
-      {saving.saving.isRunning ? t('save.running') : t('save.start', { format: formatName(saving.choices.format, t) })}
+      {saveText}
     </Button>
   );
   const pagesText = counted('print.pageCount', pageCount, t);

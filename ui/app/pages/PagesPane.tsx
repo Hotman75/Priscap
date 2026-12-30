@@ -31,7 +31,7 @@ const isTouched = ({ isStraightened, crop }: WorkPage) => isStraightened || crop
 /** The scanned pages: one large, all of them in a column, and what can be done with them. */
 export function PagesPane({ desk, document, isReadOnly = false, onAdd, t }: Props) {
   const { pages, undo, redo } = document;
-  const [chosenId, setChosenId] = useState<number | null>(null);
+  const { chosenId, choose: setChosenId } = desk;
   const [zoom, setZoom] = useState(0);
   const [showsOriginal, setShowsOriginal] = useState(false);
   const [croppedId, setCroppedId] = useState<number | null>(null);
@@ -44,7 +44,7 @@ export function PagesPane({ desk, document, isReadOnly = false, onAdd, t }: Prop
     const lastId = pages.at(-1)?.id;
     if (lastId !== undefined && !seen.current.has(lastId)) setChosenId(lastId);
     for (const { id } of pages) seen.current.add(id);
-  }, [pages]);
+  }, [pages, setChosenId]);
 
   useUndoKeys(!isReadOnly && croppedId === null, () => undo && desk.edit('pages.undo', {}), () => redo && desk.edit('pages.redo', {}));
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Bridge, Commands, PageDesk, WorkDocument } from '../../bridge';
+import type { Bridge, Commands, PageDesk, WordChange, WordChanged, WorkDocument } from '../../bridge';
 import { type Action, useAction } from '../printers/useAction';
 
 type PageCommand = 'pages.turn' | 'pages.crop' | 'pages.delete' | 'pages.move' | 'pages.undo' | 'pages.redo';
@@ -7,14 +7,20 @@ type PageCommand = 'pages.turn' | 'pages.crop' | 'pages.delete' | 'pages.move' |
 export type EditPages = <N extends PageCommand>(command: N, request: Omit<Commands[N]['request'], 'desk'>) => void;
 
 export interface PagesDesk {
+  kind: PageDesk;
   document: WorkDocument | null;
   editing: Action;
   edit: EditPages;
+  /** Writes a word again. @returns how it went, or null after a failure, which `editing` tells. */
+  correct(change: Omit<WordChange, 'desk'>): Promise<WordChanged | null>;
   /** Waits for the changes already asked for. Fails when one of them did. @returns the pages as they are then. */
   settled(): Promise<WorkDocument | null>;
   /** The pages that the user looked at and found whole, whatever the app thinks of them. Those of this document only. */
   wholeIds: readonly number[];
   keepWhole(page: number): void;
+  /** The page being looked at, the same from one view to another. Null for the first one. */
+  chosenId: number | null;
+  choose(page: number | null): void;
   /** Gives up the pages. @returns whether it worked. */
   close(): Promise<boolean>;
 }
@@ -23,6 +29,7 @@ export interface PagesDesk {
 export function usePagesDesk(bridge: Bridge, desk: PageDesk): PagesDesk {
   const [document, setDocument] = useState<WorkDocument | null>(null);
   const [whole, setWhole] = useState<{ document: WorkDocument['id']; pages: readonly number[] } | null>(null);
+  const [chosen, setChosen] = useState<{ document: WorkDocument['id']; page: number | null } | null>(null);
   const editing = useAction();
   const { run } = editing;
   const last = useRef<Promise<unknown>>(Promise.resolve());
@@ -80,6 +87,16 @@ export function usePagesDesk(bridge: Bridge, desk: PageDesk): PagesDesk {
     (command, request) => void inTurn(() => bridge.call(command, { ...request, desk } as Commands[typeof command]['request'])),
     [bridge, desk, inTurn],
   );
+  const correct = useCallback(
+    async (change: Omit<WordChange, 'desk'>) => {
+      let changed: WordChanged | null = null;
+      await inTurn(async () => {
+        changed = await bridge.call('pages.correct', { ...change, desk });
+      });
+      return changed;
+    },
+    [bridge, desk, inTurn],
+  );
   const close = useCallback(() => inTurn(() => bridge.call('pages.close', { desk })), [bridge, desk, inTurn]);
 
   const settled = useCallback(async () => {
@@ -99,5 +116,9 @@ export function usePagesDesk(bridge: Bridge, desk: PageDesk): PagesDesk {
     if (document) setWhole({ document: document.id, pages: [...wholeIds, page] });
   };
 
-  return { document, editing, edit, settled, wholeIds, keepWhole, close };
+  const documentId = document?.id;
+  const choose = useCallback((page: number | null) => documentId !== undefined && setChosen({ document: documentId, page }), [documentId]);
+  const chosenId = chosen && chosen.document === documentId ? chosen.page : null;
+
+  return { kind: desk, document, editing, edit, correct, settled, wholeIds, keepWhole, chosenId, choose, close };
 }

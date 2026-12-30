@@ -1,0 +1,120 @@
+import { expect, type Page, test } from '@playwright/test';
+import { expectAccessible, expectNothingCut } from './checks';
+
+test.use({ locale: 'en-US', viewport: { width: 960, height: 640 } });
+
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+const field = (page: Page) => page.locator('.word-field input');
+const words = (page: Page) => page.locator('.word');
+
+/** Up to the words of the first page. */
+async function open(page: Page, screen: 'scan' | 'copy') {
+  // From the feeder, a copy is printed at once.
+  await page.goto(`/?printers=ready${screen === 'scan' ? '&scan=feeder' : ''}`);
+  await page.locator('.top-bar-tab').nth(screen === 'scan' ? 1 : 2).click();
+  await expect(page.locator('.print-start')).toBeEnabled();
+  await page.locator('.print-start').click();
+  await page.locator('.correct-way').click({ timeout: 15_000 });
+  await expect(words(page).first()).toBeVisible();
+}
+
+/** @param name Of the picture, for a person to look at. */
+async function check(page: Page, name: string) {
+  await expectNothingCut(page);
+  await expectAccessible(page);
+  const folder = process.env.APP_SCREENSHOTS;
+  if (folder) await page.screenshot({ path: `${folder}/${name}.png` });
+}
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  for (const locale of ['en-US', 'fr-FR'] as const) {
+    test.describe(`${colorScheme}, ${locale}`, () => {
+    test.use({ colorScheme, locale });
+    test('every state of a correction', async ({ page }) => {
+      const look = (name: string) => check(page, `correct-${name}-${colorScheme}-${locale}`);
+      await open(page, 'scan');
+      await look('words');
+      await button(page, 'Paul').click();
+      await expect(field(page)).toBeFocused();
+      await look('writing');
+      await field(page).fill('a much longer text than the room');
+      await field(page).press('Enter');
+      await expect(page.locator('.message-banner')).toBeVisible();
+      await look('tight');
+    });
+    });
+  }
+}
+
+test('a word is written again, undone, and compared with the scan', async ({ page }) => {
+  await open(page, 'scan');
+  await button(page, 'Paul').click();
+  await field(page).fill('Anna');
+  await field(page).press('Enter');
+  await expect(page.getByText('1 word corrected')).toBeVisible();
+  await expect(button(page, 'Anna')).toBeFocused();
+
+  const before = page.locator('.correct .preview .button[aria-pressed]');
+  await before.click();
+  await expect(before).toHaveAttribute('aria-pressed', 'true');
+  await expect(words(page)).toHaveCount(0);
+  await before.click();
+
+  await page.keyboard.press('Control+z');
+  await expect(button(page, 'Paul')).toBeVisible();
+  await expect(page.getByText('Click a word to correct it.')).toBeVisible();
+});
+
+test('the arrows go from word to word, Escape gives the word back', async ({ page }) => {
+  await open(page, 'scan');
+  await words(page).first().focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(words(page).nth(1)).toBeFocused();
+  await page.keyboard.press('Enter');
+  await field(page).fill('something else');
+  await page.keyboard.press('Escape');
+  await expect(field(page)).toHaveCount(0);
+  await expect(words(page).nth(1)).toBeFocused();
+  await expect(page.getByText('Click a word to correct it.')).toBeVisible();
+});
+
+test('what was typed is laid before going to another word, or back', async ({ page }) => {
+  await open(page, 'scan');
+  await button(page, 'Paul').click();
+  await field(page).fill('Anna');
+  await button(page, 'Monday').click();
+  await expect(field(page)).toHaveValue('Monday');
+  await field(page).fill('Friday');
+  await button(page, 'Back to the scan').click();
+  await expect(page.locator('.save-panel, .print-start').first()).toBeVisible();
+  await page.locator('.correct-way').click();
+  await expect(button(page, 'Anna')).toBeVisible();
+  await expect(button(page, 'Friday')).toBeVisible();
+  await expect(page.getByText('2 words corrected')).toBeVisible();
+});
+
+test('a word that could not be written stays open, with the reason', async ({ page }) => {
+  await open(page, 'scan');
+  await button(page, 'Paul').click();
+  await field(page).fill('???');
+  await field(page).press('Enter');
+  await expect(page.locator('.message-blocked')).toBeVisible();
+  await expect(field(page)).toHaveValue('???');
+  await button(page, 'Back to the scan').click();
+  await expect(field(page)).toBeVisible();
+});
+
+test('a corrected scan is saved, a corrected copy is printed', async ({ page }) => {
+  await open(page, 'scan');
+  await button(page, 'Paul').click();
+  await field(page).fill('Anna');
+  await page.locator('.correct > header > .button-main').click();
+  await expect(page.locator('.message-ok')).toBeVisible();
+
+  await open(page, 'copy');
+  await button(page, 'Paul').click();
+  await field(page).fill('Anna');
+  await page.locator('.correct > header > .button-main').click();
+  await expect(page.locator('.correct')).toHaveCount(0);
+  await expect(page.locator('.run')).toBeVisible();
+});

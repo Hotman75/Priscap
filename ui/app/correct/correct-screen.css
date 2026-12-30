@@ -1,0 +1,146 @@
+.correct {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+
+.correct > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.correct > header > .button {
+  flex: none;
+}
+
+.correct-name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.correct-name > .button {
+  flex: none;
+}
+
+.correct-name > h1 {
+  overflow: hidden;
+  margin: 0;
+  font-size: var(--size-body);
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.correct .preview > header {
+  min-height: 44px;
+}
+
+.correct .preview > header > .correct-help {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.correct .button[aria-pressed="true"] {
+  background: var(--hover);
+}
+
+/* The tools of a word may stand out of the page. */
+.correct .page-picture {
+  overflow: visible;
+}
+
+.word,
+.word-field {
+  position: absolute;
+  top: calc(var(--top) * 100%);
+  left: calc(var(--left) * 100%);
+  height: calc(var(--height) * 100%);
+}
+
+.word {
+  width: calc(var(--width) * 100%);
+  border-radius: 2px;
+  background: none;
+  cursor: text;
+}
+
+.word:hover {
+  background: color-mix(in srgb, var(--cyan) 24%, transparent);
+}
+
+/* On the paper, which stays white in the dark theme. */
+.word:focus-visible,
+.word-field > input {
+  outline: 2px solid var(--on-paper-accent);
+  outline-offset: 3px;
+}
+
+.word-field {
+  z-index: 1;
+  min-width: calc(var(--width) * 100%);
+}
+
+.word-field > input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 100%;
+  height: 100%;
+  field-sizing: content;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: var(--drawing-paper);
+  color: var(--on-cyan);
+  font: inherit;
+  font-size: max(12px, var(--letters));
+  line-height: 1;
+}
+
+.word-tools {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: -6px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  color: var(--text);
+}
+
+.word-field[data-side="end"] > .word-tools {
+  right: -6px;
+  left: auto;
+}
+
+.word-field[data-above] > .word-tools {
+  top: auto;
+  bottom: calc(100% + 10px);
+}
+
+.word-tools > .select {
+  width: auto;
+  max-width: 190px;
+  text-align-last: left;
+}
+
+@media (forced-colors: active) {
+  .word:hover {
+    outline: 1px solid Highlight;
+  }
+}

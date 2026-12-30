@@ -5,6 +5,8 @@ import { ConfirmDialog } from '../../design-system/components/ConfirmDialog';
 import { Message } from '../../design-system/components/Message';
 import { Progress } from '../../design-system/components/Progress';
 import '../../design-system/components/icon-button.css';
+import { CorrectButton } from '../correct/CorrectButton';
+import { CorrectScreen } from '../correct/CorrectScreen';
 import type { GuideKind } from '../guides/guides';
 import { PagesPane } from '../pages/PagesPane';
 import { StageHint } from '../pages/StageHint';
@@ -39,12 +41,36 @@ export function CopyScreen({ desk, onAddPrinter, onOpenFile, onHelp, onGuide }: 
   const { offer, choices } = settings;
   const { document } = pages;
   const [isLeaving, setLeaving] = useState(false);
+  const [isCorrecting, setCorrecting] = useState(false);
   const scanRun = scan.run;
   const isRunning = scanRun !== null && isScanning(scanRun);
   const pageCount = document?.pages.length ?? 0;
 
   if (!document && !isRunning && !run && (!selected || lacksScanner(selected, scan.settings))) {
     return <ScannerMissing hasPrinter={selected !== null} onAddPrinter={onAddPrinter} onOpenFile={onOpenFile} t={t} />;
+  }
+
+  if (isCorrecting && document && pageCount > 0 && !isRunning && !run) {
+    return (
+      <CorrectScreen
+        key={document.id}
+        desk={pages}
+        document={document}
+        title={t('copy.title')}
+        back={t('correct.back.copy')}
+        action={{
+          text: t('copy.print'),
+          icon: Printer,
+          isDisabled: !choices || printing.isRunning,
+          run: () => {
+            setCorrecting(false);
+            desk.print(false);
+          },
+        }}
+        onBack={() => setCorrecting(false)}
+        t={t}
+      />
+    );
   }
 
   const source = scan.settings.offer && scan.settings.choices ? sourceUsed(scan.settings.choices, scan.settings.offer, scan.feeder) : 'glass';
@@ -83,6 +109,7 @@ export function CopyScreen({ desk, onAddPrinter, onOpenFile, onHelp, onGuide }: 
       ) : (
         <Progress text={t('print.asking')} />
       )}
+      {pageCount > 0 && !isPaused && <CorrectButton disabled={printing.isRunning} onClick={() => setCorrecting(true)} t={t} />}
     </>
   );
 
