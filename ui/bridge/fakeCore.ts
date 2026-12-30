@@ -17,11 +17,13 @@ export type Send = <N extends keyof Events>(name: N, data: Events[N]) => void;
 export function fakeCore(initial: AppSettings = { theme: 'system', language: 'system', inkSaving: 'none', updateChecks: 'daily' }): Transport {
   let settings = initial;
   let receive: (message: unknown) => void = () => {};
-  const answer = (message: unknown) => queueMicrotask(() => receive(message));
+  const address = new URLSearchParams(location.search);
+  /** The real core takes its time: `slow` says how many milliseconds. */
+  const delay = Number(address.get('slow') ?? 0);
+  const answer = (message: unknown) => (delay > 0 ? setTimeout(() => receive(message), delay) : queueMicrotask(() => receive(message)));
 
   const send: Send = (name, data) => answer({ kind: 'event', name, data });
 
-  const address = new URLSearchParams(location.search);
   const dropped = new Map<string, string>();
   const documents: FakeDocuments = new Map();
 

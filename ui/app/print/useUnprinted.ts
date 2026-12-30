@@ -4,8 +4,8 @@ import type { Correction } from './useCorrection';
 import { isOver } from './usePrintRun';
 
 export interface Unprinted {
-  /** Something is about to throw corrections away: the user has to agree. */
-  isAsking: boolean;
+  /** Something is about to throw corrections away: the user has to agree. `printing` while they are on their way to the paper. */
+  asking: 'unprinted' | 'printing' | null;
   agree(): void;
   keep(): void;
 }
@@ -19,9 +19,9 @@ interface Guard extends Unprinted {
 
 /** Corrections only live in the app until they are printed: they never go away without a word. */
 export function useUnprinted(correction: Correction, run: PrintRun | null): Guard {
-  const [waiting, setWaiting] = useState<{ act(): void } | null>(null);
+  const [waiting, setWaiting] = useState<{ act(): void; look: string } | null>(null);
   /** @property after The print that was there before it. */
-  const [sent, setSent] = useState<{ look: string | null; after: string | null } | null>(null);
+  const [sent, setSent] = useState<{ look: string; after: string | null } | null>(null);
   const printed = useRef<string | null>(null);
 
   useEffect(() => {
@@ -31,17 +31,20 @@ export function useUnprinted(correction: Correction, run: PrintRun | null): Guar
   }, [sent, run]);
 
   return {
-    isAsking: waiting !== null,
+    asking: waiting && (waiting.look === sent?.look ? 'printing' : 'unprinted'),
     agree: () => {
       setWaiting(null);
       waiting?.act();
     },
     keep: () => setWaiting(null),
     before: (act, id) => {
-      const look = correction.lookOfCorrections(id);
+      const look = correction.atRisk(id);
       if (look === null || look === printed.current) act();
-      else setWaiting({ act });
+      else setWaiting({ act, look });
     },
-    noteSent: () => setSent({ look: correction.lookOfCorrections(), after: run?.id ?? null }),
+    noteSent: () => {
+      const look = correction.held();
+      setSent(look === null ? null : { look, after: run?.id ?? null });
+    },
   };
 }

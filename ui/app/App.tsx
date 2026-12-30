@@ -129,9 +129,9 @@ export function App({ info }: { info: AppInfo }) {
         )}
       </main>
       <ConfirmDialog
-        isOpen={desk.unprinted.isAsking}
+        isOpen={desk.unprinted.asking !== null}
         title={t('correct.discard.title')}
-        text={t('correct.discard.text')}
+        text={t(desk.unprinted.asking === 'printing' ? 'correct.discard.printing' : 'correct.discard.text')}
         confirm={t('correct.discard.confirm')}
         cancel={t('correct.discard.cancel')}
         onConfirm={desk.unprinted.agree}

@@ -10,6 +10,9 @@ export interface Action {
   forget(): void;
 }
 
+/** What the core said, or that something unforeseen happened. */
+export const failureOf = (error: unknown) => (error instanceof BridgeError ? error : new BridgeError('error.unexpected'));
+
 /** Runs a command of the core for a button: one at a time, with its failure to show. */
 export function useAction(): Action {
   const [isRunning, setRunning] = useState(false);
@@ -22,7 +25,7 @@ export function useAction(): Action {
       await work();
       return true;
     } catch (error) {
-      setFailure(error instanceof BridgeError ? error : new BridgeError('error.unexpected'));
+      setFailure(failureOf(error));
       return false;
     } finally {
       setRunning(false);

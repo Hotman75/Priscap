@@ -245,3 +245,52 @@ test('a corrected document that was printed closes without a question', async ({
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
   await expect(page.locator('.print-drop')).toBeVisible();
 });
+
+test('the keyboard goes back to the word when the core takes its time', async ({ page }) => {
+  await openFile(page, '&slow=200');
+  await page.locator('.correct-way').click();
+  await correctPaul(page);
+  await expect(button(page, 'Anna')).toBeFocused();
+});
+
+test('nothing changes while the corrected pages are being made', async ({ page }) => {
+  await openFile(page, '&slow=700');
+  await page.locator('.correct-way').click();
+  await correctPaul(page);
+  await button(page, 'Back to settings').click();
+  await expect(page.getByText('Preparing the corrected pages…')).toBeVisible();
+  await button(page, 'Anna').click();
+  await expect(page.locator('.correct > header > .button-main')).toBeDisabled();
+  await expect(button(page, 'Undo: correction')).toHaveAttribute('aria-disabled', 'true');
+  await expect(field(page)).toHaveCount(0);
+  await expect(page.locator('.print-start')).toBeEnabled();
+});
+
+test('corrections left on purpose are not asked about again', async ({ page }) => {
+  await openFile(page);
+  await page.locator('.correct-way').click();
+  await expect(words(page).first()).toBeVisible();
+  await button(page, 'Paul').click();
+  await field(page).fill('!!!');
+  await field(page).press('Enter');
+  await expect(page.getByText('1 word corrected')).toBeVisible();
+  await button(page, 'Back to settings').click();
+  await button(page, 'Go back without the corrections').click();
+  await expect(page.locator('.print-start')).toBeEnabled();
+  await expect(page.locator('.message-blocked')).toHaveCount(0);
+  await button(page, 'Close this file').click();
+  await expect(page.locator('.print-drop')).toBeVisible();
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+});
+
+test('closing a corrected document that is still being printed says so', async ({ page }) => {
+  await openFile(page);
+  await page.locator('.correct-way').click();
+  await correctPaul(page);
+  await page.locator('.correct > header > .button-main').click();
+  await expect(page.locator('.run')).toBeVisible();
+  await button(page, 'Close this file').click();
+  await expect(page.getByRole('alertdialog')).toContainText('still being printed');
+  await button(page, 'Keep them').click();
+  await expect(page.locator('.run')).toBeVisible();
+});

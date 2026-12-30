@@ -67,9 +67,12 @@ export function PrintScreen({ desk, onAddPrinter, onHelp, onGuide }: Props) {
         document={corrected}
         title={document.name}
         back={t('correct.back.print')}
-        failure={file.opening.failure}
+        isBusy={file.opening.isRunning}
+        busyText={t(correction.isMaking ? 'correct.making' : 'print.opening')}
+        onDraft={correction.noteDraft}
+        failure={correction.unmade}
         onLeaveAsItWas={correction.leaveAsItWas}
-        action={{ text: t('print.start'), icon: Printer, isDisabled: !choices || !selected || file.opening.isRunning, run: () => correction.leave(true) }}
+        action={{ text: t('print.start'), icon: Printer, isDisabled: !choices || !selected, run: () => correction.leave(true) }}
         onBack={() => correction.leave(false)}
         t={t}
       />

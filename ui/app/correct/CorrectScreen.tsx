@@ -1,5 +1,5 @@
 import { ChevronLeft, Eye, type LucideIcon, Redo2, TextCursorInput, Undo2, ZoomIn, ZoomOut } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { BridgeError, EditableWord, WorkDocument } from '../../bridge';
 import { Button } from '../../design-system/components/Button';
 import { Message } from '../../design-system/components/Message';
@@ -30,6 +30,11 @@ interface Props {
   back: string;
   action: { text: string; icon: LucideIcon; isDisabled: boolean; run(): void };
   onBack(): void;
+  /** Nothing changes meanwhile, for the reason said by {@link Props.busyText}. */
+  isBusy?: boolean;
+  busyText?: string;
+  /** Told whether something is typed that is not on the page yet. */
+  onDraft?(isDraft: boolean): void;
   /** The corrected pages could not be made. */
   failure?: BridgeError | null;
   onLeaveAsItWas?(): void;
@@ -37,7 +42,7 @@ interface Props {
 }
 
 /** The pages of a document, whose words are written again right where they stand. */
-export function CorrectScreen({ desk, document, title, back, action, onBack, failure: unmade, onLeaveAsItWas, t }: Props) {
+export function CorrectScreen({ desk, document, title, back, action, onBack, isBusy: isHeld = false, busyText, onDraft, failure: unmade, onLeaveAsItWas, t }: Props) {
   const { bridge } = usePrinters();
   const { pages, undo, redo } = document;
   const place = Math.max(pages.findIndex(({ id }) => id === desk.chosenId), 0);
@@ -56,25 +61,32 @@ export function CorrectScreen({ desk, document, title, back, action, onBack, fai
   const before = showsBefore ? page.uncorrected : null;
   const corrections = pages.reduce((sum, each) => sum + each.corrections, 0);
   const Icon = action.icon;
+  const isBusy = isHeld || writing.isBusy;
+  const isDraft = writing.word !== null && (writing.text.trim() !== writing.word.text || writing.font !== '');
+
+  useEffect(() => {
+    onDraft?.(isDraft);
+    return () => onDraft?.(false);
+  }, [isDraft]);
 
   // The keyboard goes on from the word that was just left.
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (writing.word) lastWord.current = writing.word;
     else if (lastWord.current && words) {
       const next = nearest(words.words, lastWord.current);
       // It may be gone from the page, or somebody may have moved on.
-      if (window.document.activeElement === window.document.body) stage.current?.querySelector<HTMLElement>(`[data-word="${next?.index}"]`)?.focus();
+      if (window.document.activeElement?.contains(stage.current)) stage.current?.querySelector<HTMLElement>(`[data-word="${next?.index}"]`)?.focus();
       if (isCurrent) lastWord.current = null;
     }
   }, [writing.word, words, isCurrent]);
 
   // A correction may have moved the words and changed their numbers.
   useEffect(() => {
-    if (!wanted || !isCurrent || !words) return;
+    if (!wanted || !isCurrent || !words || isHeld || desk.editing.isRunning) return;
     setWanted(null);
     const word = nearest(words.words.filter(({ text }) => text === wanted.text), wanted);
     if (word) writing.open(word);
-  }, [wanted, isCurrent, words, writing.open]);
+  }, [wanted, isCurrent, words, isHeld, desk.editing.isRunning, writing.open]);
 
   const cancel = () => {
     setWanted(null);
@@ -86,14 +98,14 @@ export function CorrectScreen({ desk, document, title, back, action, onBack, fai
     writing.forget();
     desk.edit(command, {});
   };
-  useUndoKeys(!writing.isBusy, () => undo && edit('pages.undo'), () => redo && edit('pages.redo'));
+  useUndoKeys(!isBusy, () => undo && edit('pages.undo'), () => redo && edit('pages.redo'));
 
   // What was typed is not lost by going elsewhere.
   const afterwards = async (next: () => void) => {
-    if (!writing.isBusy && (await writing.apply())) next();
+    if (!isBusy && (await writing.apply())) next();
   };
   const open = (word: EditableWord) => {
-    if (writing.isBusy) return;
+    if (isBusy) return;
     if (!writing.word) {
       desk.editing.forget();
       writing.forget();
@@ -115,6 +127,8 @@ export function CorrectScreen({ desk, document, title, back, action, onBack, fai
   );
   const help = writing.isBusy
     ? t('correct.running')
+    : isHeld
+    ? busyText
     : !words || (wanted && !isCurrent)
       ? failure
         ? ''
@@ -135,7 +149,7 @@ export function CorrectScreen({ desk, document, title, back, action, onBack, fai
           </Button>
           <h1 title={title}>{title}</h1>
         </div>
-        <Button kind="main" disabled={action.isDisabled || writing.isBusy} onClick={() => void afterwards(action.run)}>
+        <Button kind="main" disabled={action.isDisabled || isBusy} onClick={() => void afterwards(action.run)}>
           <Icon size={18} aria-hidden />
           {action.text}
         </Button>
@@ -147,14 +161,14 @@ export function CorrectScreen({ desk, document, title, back, action, onBack, fai
             {help}
           </span>
           {page.uncorrected && (
-            <Button kind="quiet" aria-pressed={showsBefore} disabled={writing.isBusy} onClick={() => void afterwards(() => setShowsBefore(!showsBefore))}>
+            <Button kind="quiet" aria-pressed={showsBefore} disabled={isBusy} onClick={() => void afterwards(() => setShowsBefore(!showsBefore))}>
               <Eye size={18} aria-hidden />
               {t('pages.original')}
             </Button>
           )}
           <span className="pages-tools">
-            {tool(undo ? t(`pages.undo.${undo}`) : t('pages.undo'), Undo2, () => edit('pages.undo'), !undo || writing.isBusy)}
-            {tool(redo ? t(`pages.redo.${redo}`) : t('pages.redo'), Redo2, () => edit('pages.redo'), !redo || writing.isBusy)}
+            {tool(undo ? t(`pages.undo.${undo}`) : t('pages.undo'), Undo2, () => edit('pages.undo'), !undo || isBusy)}
+            {tool(redo ? t(`pages.redo.${redo}`) : t('pages.redo'), Redo2, () => edit('pages.redo'), !redo || isBusy)}
           </span>
           <span className="pages-tools">
             {tool(t('print.zoomOut'), ZoomOut, () => setZoom(zoom - 1), zoom === 0)}
@@ -197,10 +211,10 @@ export function CorrectScreen({ desk, document, title, back, action, onBack, fai
                 text={writing.text}
                 font={writing.font}
                 fonts={words.fonts}
-                isBusy={writing.isBusy}
+                isBusy={isBusy}
                 onText={writing.setText}
                 onFont={writing.setFont}
-                onApply={() => void writing.apply()}
+                onApply={() => void afterwards(() => {})}
                 onCancel={cancel}
                 t={t}
               />
