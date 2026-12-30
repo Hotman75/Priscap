@@ -53,6 +53,11 @@ if ($Action -eq 'names') {
 if ($Action -eq 'picture') {
     $rect = [Test.Native+Rect]::new()
     [void][Test.Native]::GetClientRect($window, [ref]$rect)
+    # The mouse may still be where the last click closed a window, and light a button of this one.
+    $away = [System.Drawing.Point]::new($rect.Right / 2, $rect.Bottom / 2)
+    [void][Test.Native]::ClientToScreen($window, [ref]$away)
+    [void][Test.Native]::SetCursorPos($away.X, $away.Y)
+    Start-Sleep -Milliseconds 500
     $scale = [Test.Native]::GetDpiForWindow($window) / 96
     $picture = [System.Drawing.Bitmap]::new($rect.Right, $rect.Bottom)
     $graphics = [System.Drawing.Graphics]::FromImage($picture)
