@@ -17,6 +17,8 @@ internal sealed class PassageWriter(PageContext page)
         var line = passage.LineHeight / passage.Look.Size;
         var style = page.Styles.Class(level > 0 ? "title" : "text",
             ("margin-top", Element.Pixels(above)),
+            // Less on a phone, where it would leave no room.
+            ("margin-inline-start", reach is { Indent: > 0 and var indent } ? $"min({Element.Pixels(indent)},{Element.Number(Reach.LargestIndent * 100)}%)" : null),
             ("font-size", page.SizeOf(passage.Look)),
             ("font-family", page.FamilyOf(passage.Look)),
             ("color", page.ColorOf(passage.Color)),

@@ -104,15 +104,15 @@ public sealed class TableTests
         var reader = new ThreeReadings("24.00", "24.00", "24.00");
         var page = new WrittenPage(reader, Ruled().Write("24.00", 680, 190, read: ""));
 
-        Assert.Equal(1, reader.Calls);
+        // In two ways.
+        Assert.Equal(2, reader.Calls);
         Assert.Equal("24.00", page.All("td")[^1].Value);
         Assert.Empty(page.All("img"));
     }
 
     [Theory]
-    [InlineData("24.00", "21.00", "74.00")]
-    [InlineData("24.00", "", "24.00")]
-    [InlineData("24.00", "", "")]
+    [InlineData("21.00", "21.00", "74.00")]
+    [InlineData("71.00", "", "")]
     [InlineData("", "", "")]
     public void A_cell_read_in_different_ways_keeps_its_picture(string first, string second, string third)
     {
@@ -121,7 +121,7 @@ public sealed class TableTests
         var cell = page.All("td")[^1];
         Assert.StartsWith("data:image/jpeg;base64,", WrittenPage.Attribute(cell.Element("img")!, "src"), StringComparison.Ordinal);
         Assert.Equal("Text that could not be read", WrittenPage.Attribute(cell.Element("img")!, "alt"));
-        Assert.DoesNotContain("24.00", page.Html, StringComparison.Ordinal);
+        Assert.Empty(cell.Value.Trim());
     }
 
     [Fact]
@@ -185,7 +185,8 @@ public sealed class TableTests
         var reader = new ThreeReadings();
         var page = new WrittenPage(reader, drawn);
 
-        Assert.Equal(400, reader.Calls);
+        // For 400 cells, each in two ways.
+        Assert.Equal(800, reader.Calls);
         Assert.Equal(440, page.All("img").Count);
     }
 }

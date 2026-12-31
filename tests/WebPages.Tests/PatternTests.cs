@@ -21,6 +21,63 @@ public sealed class PatternTests
         Assert.InRange(reader.Calls, 0, 1);
     }
 
+    [Theory]
+    [InlineData(300, 100, 5, 120, "border-inline-start")]
+    [InlineData(300, 100, 380, 4, "border-top")]
+    public void A_thick_line_along_a_side_of_an_area_is_drawn_there(double x, double y, double wide, double high, string side)
+    {
+        var page = new WrittenPage(new DrawnPage().Write(Sentence, 60, 60).Fill(300, 100, 380, 120, new(215, 228, 222))
+            .Fill(x, y, wide, high, DrawnPage.Green).Write("To bring", 324, 140).Write("Water and a warm coat", 324, 170));
+
+        Assert.Empty(page.All("img"));
+        // On the area itself, which keeps what it leaves around its texts.
+        var area = Assert.Single(page.Root.Descendants(), e => page.Style(e, side) is { } line && line.Contains("solid", StringComparison.Ordinal));
+        Assert.NotNull(page.Style(area, "background"));
+        Assert.All(page.Style(area, "padding")!.Split(' ').Take(2), p => Assert.True(double.Parse(p.Replace("px", "", StringComparison.Ordinal), System.Globalization.CultureInfo.InvariantCulture) > 12, p));
+        Assert.Contains("To bring", page.One("body").Value, StringComparison.Ordinal);
+    }
+
+    /// <summary>On paper, the ink of one line is not the same from side to side.</summary>
+    [Fact]
+    public void A_thick_line_under_the_header_is_its_border()
+    {
+        var page = new WrittenPage(new DrawnPage().Fill(0, 0, 794, 90, new(215, 228, 222)).Fill(0, 86, 794, 4, DrawnPage.Green)
+            .Write("The town news", 60, 50, 24, true).Write("The garden is open every day of the week for all of the visitors", 60, 160));
+
+        Assert.StartsWith("4px solid", page.Style(page.One("header"), "border-bottom"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_short_colored_line_over_a_pale_one_is_kept()
+    {
+        var page = new WrittenPage(new DrawnPage().Write("The garden is open every day of the week for all of the visitors", 60, 60).Fill(60, 100, 674, 1.3, new(214, 214, 214))
+            .Fill(60, 99.5, 130, 2.5, DrawnPage.Green).Write("The garden is open every day of the week for all of the visitors", 60, 160));
+
+        Assert.Equal(2, page.All("hr").Count);
+    }
+
+    [Fact]
+    public void Two_lines_along_a_low_area_are_two_borders()
+    {
+        var page = new WrittenPage(new DrawnPage().Write("The garden is open every day of the week for all of the visitors", 60, 60).Fill(100, 100, 400, 40, new(215, 228, 222))
+            .Fill(100, 100, 400, 4, DrawnPage.Green).Fill(100, 136, 400, 4, DrawnPage.Green).Write("Bring your boots", 130, 125)
+            .Write("The garden is open every day of the week for all of the visitors", 60, 200));
+
+        var area = page.With("Bring your boots");
+        while (area.Name.LocalName != "body" && page.Style(area, "border-top") is null) area = area.Parent!;
+        Assert.StartsWith("4px solid", page.Style(area, "border-top"), StringComparison.Ordinal);
+        Assert.StartsWith("4px solid", page.Style(area, "border-bottom"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_line_that_gets_paler_is_drawn_once()
+    {
+        var page = new WrittenPage(new DrawnPage().Write(Sentence, 60, 60)
+            .Fill(300, 100, 60, 1.3, new(214, 214, 214)).Fill(360, 100, 374, 1.3, new(180, 180, 180)));
+
+        Assert.Single(page.All("hr"));
+    }
+
     [Fact]
     public void Fine_level_lines_are_a_picture()
     {

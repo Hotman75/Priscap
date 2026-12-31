@@ -22,8 +22,8 @@ public sealed class LeftoverTests
     [Theory]
     [InlineData("", "", "")]
     [InlineData("7.50", "1.50", "7.80")]
-    [InlineData("7.50", "7.50", "7.80")]
-    [InlineData("7.50", "7.50", "")]
+    [InlineData("7.80", "7.80", "7.50")]
+    [InlineData("7.80", "7.80", "7.80")]
     [InlineData("o", "o", "o")]
     public void A_word_that_cannot_be_read_keeps_its_picture(string first, string second, string third)
     {
@@ -31,6 +31,19 @@ public sealed class LeftoverTests
 
         Assert.Equal("Text that could not be read", WrittenPage.Attribute(page.One("img"), "alt"));
         Assert.DoesNotContain("7.", page.One("body").Value, StringComparison.Ordinal);
+    }
+
+    /// <summary>The ink says which one it is.</summary>
+    [Theory]
+    [InlineData("7.50", "7.50", "7.80")]
+    [InlineData("7.50", "7.50", "")]
+    [InlineData("7.50", "750", "750")]
+    public void An_amount_read_in_different_ways_is_the_one_that_looks_like_its_ink(string first, string second, string third)
+    {
+        var page = new WrittenPage(new ThreeReadings(first, second, third), Menu());
+
+        Assert.Contains("7.50", page.One("body").Value, StringComparison.Ordinal);
+        Assert.Empty(page.All("img"));
     }
 
     /// <summary>Some figures are read as one number over all the copies.</summary>
@@ -79,7 +92,8 @@ public sealed class LeftoverTests
         var page = new WrittenPage(reader, drawn);
 
         Assert.Equal(48, page.All("img").Count);
-        Assert.InRange(reader.Calls, 1, 40);
+        // Each place is read in two ways at most.
+        Assert.InRange(reader.Calls, 1, 80);
     }
 
     /// <summary>One page with all that moves words around: columns, tables, boxes, lists, controls, colors, leaders.</summary>

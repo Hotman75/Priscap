@@ -53,7 +53,9 @@ internal static class ZonePlanner
         if (inside.Count == 0 && inner.Count == 0) return DescribeEmpty(shape, surface);
         if (inner.Count == 0 && IsButton(shape.Box, inside))
             return new Button(shape.Box, string.Join(' ', inside.Select(t => t.MarkedText)), inside[0].Look, inside[0].Color, surface);
-        return new Area(shape.Box, Plan(shape.Box, inside, inner), surface);
+        var content = Plan(shape.Box, inside, inner);
+        var edges = shape is Fill ? Edges.Take(shape.Box, content) : Edges.None;
+        return new Area(shape.Box, content, surface) { Edges = edges };
     }
 
     private static Block DescribeEmpty(Shape shape, Surface surface)

@@ -37,7 +37,7 @@ internal sealed record PagePlan(Sheet Sheet, IReadOnlyList<Block> Blocks, Look T
         var trials = new FontTrials(WebFont.Installed, PageBlur.Find(WebFont.Installed, segments, cancellation));
         (var real, shapes) = RereadCheck.Check(seen, shapes, trials);
         if (real.Count < seen.Count) segments = SegmentBuilder.Build(real);
-        segments = SignFixer.Fix(segments, trials);
+        segments = AmountSpacing.Fix(SignFixer.Fix(segments, trials), trials);
         var text = new LookChooser(WebFont.Installed, trials).Choose(segments, cancellation);
 
         Surface? backdrop = null;

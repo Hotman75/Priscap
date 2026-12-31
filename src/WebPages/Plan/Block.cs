@@ -54,7 +54,10 @@ internal sealed record Tick(Box Box, Frame Frame, bool IsRound, Passage? Label) 
 internal sealed record Button(Box Box, string Text, Look Look, Shade Color, Surface Surface) : Block(Box);
 
 /// <summary>Blocks inside of a frame, or over a color.</summary>
-internal sealed record Area(Box Box, IReadOnlyList<Block> Content, Surface Surface) : Block(Box);
+internal sealed record Area(Box Box, IReadOnlyList<Block> Content, Surface Surface) : Block(Box)
+{
+    public Edges Edges { get; init; } = Edges.None;
+}
 
 /// <param name="Text">What was read in it, and stays in the picture.</param>
 /// <param name="IsUnread">For a text that could not be read.</param>

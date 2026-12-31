@@ -82,11 +82,16 @@ internal sealed class PageWriter
     private XElement WriteBand(string name, Block block, Reach reach)
     {
         var area = (Area)block;
-        var content = area.Content.Count == 0 ? (Box?)null : Box.Around(area.Content.Select(c => c.Box));
+        var (content, edges) = (area.Content.Count == 0 ? (Box?)null : Box.Around(area.Content.Select(c => c.Box)), area.Edges);
+        var inside = edges.Inside(area.Box);
         var style = _context.Styles.Class("band",
             ("background", _context.BackgroundOf(area.Surface)),
+            ("border-inline-start", _blocks.Edge(edges.Left)),
+            ("border-top", _blocks.Edge(edges.Top)),
+            ("border-inline-end", _blocks.Edge(edges.Right)),
+            ("border-bottom", _blocks.Edge(edges.Bottom)),
             ("min-height", content is null ? Element.Pixels(area.Box.Height) : null),
-            ("padding-block", content is { } box ? $"{Element.Pixels(Math.Max(0, box.Y - area.Box.Y))} {Element.Pixels(Math.Max(0, area.Box.Bottom - box.Bottom))}" : null),
+            ("padding-block", content is { } box ? $"{Element.Pixels(Math.Max(0, box.Y - inside.Y))} {Element.Pixels(Math.Max(0, inside.Bottom - box.Bottom))}" : null),
             ("padding-inline", content is null ? null : Margins(reach)));
         return Element.Of(name, style, [.. _blocks.WriteContent(area.Content, reach)]);
     }

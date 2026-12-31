@@ -6,6 +6,9 @@ namespace PrinterApp.WebPages.Html;
 /// <summary>Writes the blocks of a page, whatever they are, and what is inside of them.</summary>
 internal sealed class BlockWriter
 {
+    /// <summary>In CSS pixels: two texts that start at the same place.</summary>
+    private const double UnderText = 4;
+
     private readonly PageContext _page;
     private readonly PassageWriter _passages;
     private readonly PictureWriter _pictures;
@@ -54,16 +57,27 @@ internal sealed class BlockWriter
     }
 
     private IEnumerable<XElement?> WritePile(IReadOnlyList<Block> content, Reach reach) =>
-        content.Select((b, i) => Write(b, reach, i == 0 ? null : Math.Max(0, b.Box.Y - content[i - 1].Box.Bottom)));
+        content.Select((b, i) => i == 0 ? Write(b, reach, null) : Write(b, StartUnder(content[i - 1], b, reach), Math.Max(0, b.Box.Y - content[i - 1].Box.Bottom)));
+
+    /// <summary>A text written under the second one of a line, as the place under the name of an event, stays under it.</summary>
+    private static Reach StartUnder(Block above, Block block, Reach reach)
+    {
+        if (block is not Passage || above is not Row { Content: [Passage, Passage second, ..] row } || !row.All(b => b is Passage) || Math.Abs(second.Box.X - block.Box.X) >= UnderText) return reach;
+        var indent = second.Box.X - reach.Start;
+        return indent > 0 && indent < Reach.LargestIndent * reach.Width ? new(second.Box.X, reach.End) { Indent = indent } : reach;
+    }
 
     private XElement WriteRuled(Ruled ruled, Reach reach, double? above)
     {
         var (line, start) = (ruled.Line, ruled.Content.Box.X);
         return Element.Of("div", _page.Styles.Class(ruled.IsBetween ? "between" : "ruled",
             ("margin-top", Element.Pixels(above)),
-            ("border-inline-start", $"{Element.Pixels(line.Thickness)} solid {_page.Styles.Color(line.Line)}"),
+            ("border-inline-start", Edge(line)),
             ("padding-inline-start", Element.Pixels(Math.Max(0, start - line.Box.X - line.Thickness)))), [.. WriteWhole(ruled.Content, new(start, Math.Max(start + 1, reach.End)))]);
     }
+
+    /// <summary>As a border.</summary>
+    public string? Edge(Divider? line) => line is null ? null : $"{Element.Pixels(line.Thickness)} solid {_page.Styles.Color(line.Line)}";
 
     private IEnumerable<XElement?> WriteWhole(Block block, Reach reach) => block is Pile pile ? WritePile(pile.Content, reach) : [Write(block, reach, null)];
 
@@ -74,7 +88,7 @@ internal sealed class BlockWriter
 
     private XElement WriteArea(Area area, double? above)
     {
-        var (box, content, surface) = (area.Box, area.Content, area.Surface);
+        var (box, content, surface, edges) = (area.Edges.Inside(area.Box), area.Content, area.Surface, area.Edges);
         var (side, over, under) = (0.0, 0.0, 0.0);
         if (content.Count > 0)
         {
@@ -87,8 +101,12 @@ internal sealed class BlockWriter
             ("margin-top", Element.Pixels(above)),
             ("background", _page.BackgroundOf(surface)),
             ("border", surface.Line is { } line ? $"{Element.Pixels(Math.Max(1, surface.Thickness - 1))} {(surface.IsDashed ? "dashed" : "solid")} {_page.Styles.Color(line)}" : null),
+            ("border-inline-start", Edge(edges.Left)),
+            ("border-top", Edge(edges.Top)),
+            ("border-inline-end", Edge(edges.Right)),
+            ("border-bottom", Edge(edges.Bottom)),
             ("border-radius", Element.Pixels(surface.Radius)),
-            ("min-height", content.Count == 0 ? Element.Pixels(box.Height) : null),
+            ("min-height", content.Count == 0 ? Element.Pixels(area.Box.Height) : null),
             ("padding", content.Count == 0 ? null : $"{Element.Pixels(over)} {Element.Pixels(side)} {Element.Pixels(under)}"));
         return Element.Of("div", style, [.. WriteContent(content, new(box.X + side, box.Right - side))]);
     }

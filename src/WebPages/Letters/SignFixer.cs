@@ -1,7 +1,7 @@
 namespace PrinterApp.WebPages.Letters;
 
 /// <summary>
-/// Corrects two signs that are often read as letters: the euro after an amount, and the degree of a number.
+/// Corrects signs that are often read as letters: the euro after an amount, and the degree of a temperature or of "number".
 /// Their place is not enough: the ink itself must look more like the sign than like what was read.
 /// </summary>
 internal static class SignFixer
@@ -22,12 +22,19 @@ internal static class SignFixer
     }
 
     /// <returns>What the word may be instead. Null when it is not at such a place.</returns>
-    private static string? FindSign(IReadOnlyList<SeenWord> words, int index) => words[index].Drawn switch
+    private static string? FindSign(IReadOnlyList<SeenWord> words, int index)
     {
-        "C" or "c" when index > 0 && char.IsAsciiDigit(words[index - 1].Text[^1]) => "€",
-        "NO" or "No" when index + 1 < words.Count && char.IsAsciiDigit(words[index + 1].Text[0]) => "N°",
-        _ => null,
-    };
+        return words[index].Drawn switch
+        {
+            "C" or "c" when index > 0 && char.IsAsciiDigit(words[index - 1].Text[^1]) => "€",
+            "oc" or "oC" or "OC" when index > 0 && char.IsAsciiDigit(words[index - 1].Text[^1]) => "°C",
+            "NO" or "No" when IsBeforeNumber() => "N°",
+            "no" when IsBeforeNumber() => "n°",
+            _ => null,
+        };
+
+        bool IsBeforeNumber() => index + 1 < words.Count && char.IsAsciiDigit(words[index + 1].Text[0]);
+    }
 
     private static bool IsClearly(SeenWord word, string sign, FontTrials trials)
     {

@@ -13,7 +13,8 @@ internal sealed record FontTrial(WebFont Font, bool IsBold, bool IsItalic, doubl
 
 /// <summary>Writes words again with each font, and compares them with those of the page.</summary>
 /// <param name="blur">Of the page, in CSS pixels: how far a scan spreads the edge of a letter. It makes small letters look bold.</param>
-internal sealed class FontTrials(IReadOnlyList<WebFont> fonts, double blur)
+/// <param name="isKept">Whether the letters written again serve for other words: those of an amount seldom do.</param>
+internal sealed class FontTrials(IReadOnlyList<WebFont> fonts, double blur, bool isKept = true)
 {
     /// <summary>In pixels, for the letters written again.</summary>
     private const double Reference = 64;
@@ -35,13 +36,19 @@ internal sealed class FontTrials(IReadOnlyList<WebFont> fonts, double blur)
         return trials;
     }
 
+    /// <summary>With one font only.</summary>
+    /// <param name="look">Tells which one.</param>
+    public double Likeness(SeenWord word, FontTrial look) =>
+        look.Font.Find(look.IsBold, look.IsItalic) is { } typeface && Try([word], typeface) is var (likeness, _) ? likeness : double.NegativeInfinity;
+
     private (double Likeness, double Size)? Try(SeenWord[] words, SKTypeface typeface)
     {
         var compared = new (double Likeness, double Size)[words.Length];
         for (var i = 0; i < words.Length; i++)
         {
             var size = Math.Max(1, LetterSize.Of(words[i].Drawn, words[i].Ink.Box.Height).Size);
-            if (_models.GetOrAdd((words[i].Drawn, typeface, (int)Math.Round(blur * Reference / size)), Draw) is not { } model) return null;
+            var key = (words[i].Drawn, typeface, (int)Math.Round(blur * Reference / size));
+            if ((isKept ? _models.GetOrAdd(key, Draw) : Draw(key)) is not { } model) return null;
             compared[i] = Compare(words[i].Ink, model);
         }
         return (compared.Average(c => c.Likeness), Figures.Median(compared.Select(c => c.Size)));

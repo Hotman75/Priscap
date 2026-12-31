@@ -14,6 +14,9 @@ internal sealed record WordInk(Box Box, Shade Color, Shade Behind, Thumbnail Dra
     /// <summary>In pixels of the picture. Less is dust.</summary>
     private const int LeastPiece = 7;
 
+    /// <summary>The empty columns between its letters, for a height of one. The widest first.</summary>
+    public IReadOnlyList<double> Gaps { get; private init; } = [];
+
     /// <param name="box">In CSS pixels.</param>
     /// <param name="isCrossed">Whether something else is drawn over it: what goes out of the box would make the letters look larger.</param>
     /// <returns>Null when nothing can be seen there.</returns>
@@ -45,7 +48,22 @@ internal sealed record WordInk(Box Box, Shade Color, Shade Behind, Thumbnail Dra
             if (contrasts[i] >= strong) shades.Add(new(pixels[i * 3], pixels[i * 3 + 1], pixels[i * 3 + 2]));
 
         var close = new Box((place.X + edges.X) / scale, (place.Y + edges.Y) / scale, edges.Width / scale, edges.Height / scale);
-        return new(close, Shade.Median(shades), behind, new(ink, edges.Width, edges.Height));
+        return new(close, Shade.Median(shades), behind, new(ink, edges.Width, edges.Height)) { Gaps = FindGaps(ink, edges.Width, edges.Height) };
+    }
+
+    private static double[] FindGaps(float[] ink, int width, int height)
+    {
+        List<double> gaps = [];
+        var start = 0;
+        for (var x = 0; x < width; x++)
+        {
+            var isEmpty = true;
+            for (var y = 0; y < height && isEmpty; y++) isEmpty = ink[y * width + x] <= 0.45f;
+            if (isEmpty) continue;
+            if (x > start) gaps.Add((x - start) / (double)height);
+            start = x + 1;
+        }
+        return [.. gaps.OrderDescending()];
     }
 
     /// <summary>From around the word: large letters cover more of their box than what is behind them.</summary>

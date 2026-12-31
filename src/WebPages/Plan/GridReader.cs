@@ -47,12 +47,16 @@ internal static class GridReader
         Segment[] inside = [.. segments.Where(s => place.HoldsMiddleOf(s.Box)).OrderBy(s => Math.Round(s.Box.Y / 6)).ThenBy(s => s.Box.X)];
         Box[] pictures = [.. unread.Where(place.HoldsMiddleOf)];
         Box? picture = pictures.Length > 0 ? Box.Around(pictures) : null;
-        if (inside.Length == 0) return new("", Side.Start, null, null, null, picture, shown);
+        if (inside.Length == 0) return new("", picture is { } alone ? FindSide(place, alone) : Side.Start, null, null, null, picture, shown);
         segments.RemoveAll(inside.Contains);
         var text = Box.Around(inside.Select(s => s.Box));
-        var (before, after) = (text.X - place.X, place.Right - text.Right);
-        var side = after < before - 6 && after < 24 ? Side.End : Math.Abs(before - after) < 4 && before > 16 ? Side.Center : Side.Start;
-        return new(string.Join(' ', inside.Select(s => s.MarkedText)), side, inside[0].Look, inside[0].Color, before, picture, shown);
+        return new(string.Join(' ', inside.Select(s => s.MarkedText)), FindSide(place, text), inside[0].Look, inside[0].Color, text.X - place.X, picture, shown);
+    }
+
+    private static Side FindSide(Box cell, Box content)
+    {
+        var (before, after) = (content.X - cell.X, cell.Right - content.Right);
+        return after < before - 6 && after < 24 ? Side.End : Math.Abs(before - after) < 4 && before > 16 ? Side.Center : Side.Start;
     }
 
     /// <summary>What was read in a photo stays in it.</summary>

@@ -107,6 +107,11 @@ public sealed class LookTests
     [InlineData("NO 118", "NO 118", "NO 118")]
     [InlineData("No 118", "No 118", "No 118")]
     [InlineData("vitamin €", "vitamin C", "vitamin C")]
+    [InlineData("n° 58", "no 58", "n° 58")]
+    [InlineData("no 58", "no 58", "no 58")]
+    [InlineData("180 °C", "180 oc", "180 °C")]
+    [InlineData("180 °C", "180 OC", "180 °C")]
+    [InlineData("180 oc", "180 oc", "180 oc")]
     public void A_sign_taken_for_a_letter_is_put_right(string drawn, string read, string expected)
     {
         foreach (var blur in new[] { 0, 0.5 })

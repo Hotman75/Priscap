@@ -61,21 +61,9 @@ internal sealed class VariedCopies
             {
                 cancellation.ThrowIfCancellationRequested();
                 var line = picture.Line((int)_middle - high / 2 + y).Slice((int)_starts[copy] * 3, wide * 3);
-                for (var x = 0; x < wide; x++) Mix(x / Zooms[copy] + Shifts[copy], y / Zooms[copy] + Shifts[copy], line.Slice(x * 3, 3));
+                for (var x = 0; x < wide; x++) PixelMix.Read(_part, x / Zooms[copy] + Shifts[copy], y / Zooms[copy] + Shifts[copy], line.Slice(x * 3, 3));
             }
         }
         return picture;
-    }
-
-    /// <summary>The four pixels around that place, each as much as it is close.</summary>
-    private void Mix(double x, double y, Span<byte> to)
-    {
-        var (left, top) = (Math.Min((int)x, _part.Width - 1), Math.Min((int)y, _part.Height - 1));
-        var (across, down) = (x - (int)x, y - (int)y);
-        var upper = _part.Line(top);
-        var lower = _part.Line(Math.Min(top + 1, _part.Height - 1));
-        var (first, second) = (left * 3, Math.Min(left + 1, _part.Width - 1) * 3);
-        for (var i = 0; i < 3; i++)
-            to[i] = (byte)Math.Round((upper[first + i] * (1 - across) + upper[second + i] * across) * (1 - down) + (lower[first + i] * (1 - across) + lower[second + i] * across) * down);
     }
 }

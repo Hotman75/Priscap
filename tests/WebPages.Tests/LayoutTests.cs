@@ -25,6 +25,22 @@ public sealed class LayoutTests
         Assert.Equal($"{Sentence} and the rooms were painted again.", page.One("main").Descendants("p").Single().Value);
     }
 
+    /// <summary>The place under the name of an event, and not under its time.</summary>
+    [Fact]
+    public void A_text_under_the_second_one_of_a_line_stays_under_it()
+    {
+        var page = new WrittenPage(new DrawnPage().Write("Program of the day", 60, 80, 24, true)
+            .Write("10:30", 60, 140, 14, true).Write("Opening of the garden", 160, 140, 14, true).Write("In front of the old mill", 160, 160, 12)
+            .Write("11:15", 60, 200, 14, true).Write("Bread for the children", 160, 200, 14, true).Write("Under the large tree", 160, 220, 12));
+
+        foreach (var place in new[] { "In front of the old mill", "Under the large tree" })
+        {
+            var margin = page.Style(page.With(place), "margin-inline-start");
+            Assert.Matches(@"^min\((9[6-9]|10[0-4])px,30%\)$", margin);
+        }
+        Assert.Null(page.Style(page.With("10:30"), "margin-inline-start"));
+    }
+
     [Fact]
     public void Two_columns_are_a_grid_that_a_phone_puts_in_one()
     {
