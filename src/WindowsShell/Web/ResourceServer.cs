@@ -55,7 +55,7 @@ internal sealed class ResourceServer(
     {
         if (path.StartsWith(ContentStore.Prefix, StringComparison.Ordinal))
             return content.Find(path) is { } item ? (item.Open(), item.MediaType) : null;
-        return Resources.Open("ui" + path) is { } file ? (file, MediaTypeOf(path)) : null;
+        return Resources.Open("ui" + path) is { } file ? (file, MediaTypes.Of(path)) : null;
     }
 
     private CoreWebView2WebResourceResponse Serve(Stream body, string mediaType) =>
@@ -65,16 +65,4 @@ internal sealed class ResourceServer(
 
     private CoreWebView2WebResourceResponse Refuse(int status, string reason) =>
         environment.CreateWebResourceResponse(null, status, reason, "Cache-Control: no-store");
-
-    private static string MediaTypeOf(string path) => Path.GetExtension(path) switch
-    {
-        ".html" => "text/html; charset=utf-8",
-        ".js" => "text/javascript; charset=utf-8",
-        ".css" => "text/css; charset=utf-8",
-        ".svg" => "image/svg+xml",
-        ".png" => "image/png",
-        ".woff2" => "font/woff2",
-        ".txt" => "text/plain; charset=utf-8",
-        _ => "application/octet-stream",
-    };
 }

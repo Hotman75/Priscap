@@ -37,6 +37,10 @@ parts.push({
   text: mit.replace(/^Copyright.*$/m, 'Copyright (c) 2008-2024 Malcolm Crowe, Lex Li, and other contributors.'),
 });
 const version = (id) => props.match(new RegExp(`"${id.replaceAll('.', '\\.')}" Version="([^"]+)"`))[1];
+parts.push({
+  name: 'QRCoder', version: version('QRCoder'), license: 'MIT',
+  text: await text(join(nuget, 'qrcoder', version('QRCoder'), 'LICENSE.txt')),
+});
 const skia = version('SkiaSharp');
 const skiaNative = join(nuget, 'skiasharp.nativeassets.win32', skia);
 parts.push({

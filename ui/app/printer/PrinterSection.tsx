@@ -1,7 +1,6 @@
 import type { GuideKind } from '../guides/guides';
 import type { Section } from '../navigation/sections';
 import { usePrinters } from '../printers/printers';
-import { PlaceholderScreen } from '../screens/PlaceholderScreen';
 import { TroubleScreen } from '../trouble/TroubleScreen';
 import { AddScreen } from './AddScreen';
 import { CartridgeLogScreen } from './CartridgeLogScreen';
@@ -9,7 +8,7 @@ import { CompareCostsScreen } from './CompareCostsScreen';
 import { HomeScreen } from './HomeScreen';
 import { InkPrintsScreen } from './InkPrintsScreen';
 import { MaintenanceScreen } from './MaintenanceScreen';
-import { comingPages, type PrinterPage } from './pages';
+import type { PrinterPage } from './pages';
 import { SentScreen } from './SentScreen';
 import { SettingsScreen } from './SettingsScreen';
 import { UnknownMessageScreen } from './UnknownMessageScreen';
@@ -19,19 +18,20 @@ interface Props {
   page: PrinterPage;
   onOpen(page: PrinterPage): void;
   onNavigate(section: Section): void;
+  onPhone(): void;
   /** The printer that has just gone on printing, at the end of a guide. */
   goingAgain: string | null;
   onGuide(kind: GuideKind, printerId: string | null): void;
 }
 
-export function PrinterSection({ app, page, goingAgain, onOpen, onNavigate, onGuide }: Props) {
+export function PrinterSection({ app, page, goingAgain, onOpen, onNavigate, onPhone, onGuide }: Props) {
   const { selected } = usePrinters();
   const goHome = () => onOpen('home');
   // The same element in both cases: a search under way goes on.
   if (!selected || page === 'add') return <AddScreen onAdded={goHome} onBack={selected ? goHome : undefined} />;
   switch (page) {
     case 'home':
-      return <HomeScreen key={selected.id} printer={selected} isGoingAgain={goingAgain === selected.id} onNavigate={onNavigate} onOpen={onOpen} onGuide={onGuide} />;
+      return <HomeScreen key={selected.id} printer={selected} isGoingAgain={goingAgain === selected.id} onNavigate={onNavigate} onOpen={onOpen} onPhone={onPhone} onGuide={onGuide} />;
     case 'settings':
       return <SettingsScreen key={selected.id} printer={selected} onBack={goHome} />;
     case 'maintenance':
@@ -48,7 +48,5 @@ export function PrinterSection({ app, page, goingAgain, onOpen, onNavigate, onGu
       return <UnknownMessageScreen key={selected.id} printer={selected} onBack={goHome} />;
     case 'troubleshooting':
       return <TroubleScreen key={selected.id} app={app} printer={selected} onBack={goHome} onGuide={onGuide} />;
-    default:
-      return <PlaceholderScreen {...comingPages[page]} onBack={goHome} />;
   }
 }

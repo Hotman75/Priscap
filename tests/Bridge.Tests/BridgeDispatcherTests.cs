@@ -93,6 +93,11 @@ public sealed class BridgeDispatcherTests : IDisposable
         Ignore(BridgeContract.InstallUpdate);
         Ignore(BridgeContract.CancelUpdate);
         Ignore(BridgeContract.DismissUpdateResult);
+        Ignore(BridgeContract.OpenPhone);
+        Ignore(BridgeContract.ClosePhone);
+        Ignore(BridgeContract.RemoveReceived);
+        Ignore(BridgeContract.TakeReceived);
+        Ignore(BridgeContract.OpenNetworkSettings);
         _bridge.Start();
     }
 

@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import type { Bridge, DocumentChoice, OpenedDocument } from '../../bridge';
+import type { Bridge, DocumentChoice, OpenedDocument, TakenFile } from '../../bridge';
 import { type Action, useAction } from '../printers/useAction';
 
 /** The core refuses to print more of them in one go. */
@@ -33,6 +33,8 @@ export interface OpenDocument {
   add(): void;
   /** @param isAdding Rather than taking the place of what is open. */
   drop(files: readonly File[], isAdding: boolean): void;
+  /** Like {@link drop}, for files that the core already holds. @param isCut There were more than there is room for. */
+  receive(files: readonly TakenFile[], isAdding: boolean, isCut: boolean): void;
   /** Takes a document that the core has just made. */
   take(ask: () => Promise<OpenedDocument>): void;
   /** Puts what the core makes of the open document in its place, unless another one came meanwhile. The settings stay. */
@@ -237,8 +239,8 @@ export function useDocument(bridge: Bridge): OpenDocument {
   );
   const isBusy = () => queue.current.length > 0;
 
-  const open = (sources: Source[], isAdding = false) => {
-    const arrival: Arrival = { waiting: sources, opened: [], skipped: [], isMany: sources.length > 1, isAdding, isFull: false, closing: closings.current };
+  const open = (sources: Source[], isAdding = false, isFull = false) => {
+    const arrival: Arrival = { waiting: sources, opened: [], skipped: [], isMany: sources.length > 1, isAdding, isFull, closing: closings.current };
     enqueue(() => {
       if (latest.current.skipped.length > 0 || latest.current.isFull) show({ ...latest.current, skipped: [], isFull: false });
       return receive(arrival);
@@ -249,21 +251,27 @@ export function useDocument(bridge: Bridge): OpenDocument {
     if (!isBusy()) open([{ name: '', ask: () => bridge.call('documents.choose', {}) }], isAdding);
   };
 
+  /** Files that come by themselves: they join those still on their way. */
+  const bring = (sources: Source[], isAdding: boolean, isCut = false) => {
+    const others = active.current ?? (paused.current?.isMany ? paused.current : null);
+    if (!others) return open(sources, isAdding, isCut);
+    others.waiting.push(...sources);
+    others.isMany = true;
+    others.isFull ||= isCut;
+    setLocked((current) => current && { ...current, isOneOfMany: true });
+  };
+
   return {
     ...shown,
     locked,
     opening,
     choose: () => pick(false),
     add: () => pick(true),
-    drop: (files, isAdding) => {
-      // One by one: the core takes a single file each time.
-      const sources = files.map((file) => ({ name: file.name, ask: async () => bridge.call('documents.openDropped', { token: bridge.handOver([file]) }) }));
-      const others = active.current ?? (paused.current?.isMany ? paused.current : null);
-      if (!others) return open(sources, isAdding);
-      others.waiting.push(...sources);
-      others.isMany = true;
-      setLocked((current) => current && { ...current, isOneOfMany: true });
-    },
+    // One by one: the core takes a single file each time.
+    drop: (files, isAdding) =>
+      bring(files.map((file) => ({ name: file.name, ask: async () => bridge.call('documents.openDropped', { token: bridge.handOver([file]) }) })), isAdding),
+    receive: (files, isAdding, isCut) =>
+      bring(files.map(({ name, token }) => ({ name, ask: () => bridge.call('documents.openDropped', { token }) })), isAdding, isCut),
     take: (ask) =>
       open([
         {

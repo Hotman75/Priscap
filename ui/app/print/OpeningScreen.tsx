@@ -1,4 +1,4 @@
-import { FileUp, Lock } from 'lucide-react';
+import { FileUp, Lock, Smartphone } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '../../design-system/components/Button';
 import { EmptyState } from '../../design-system/components/EmptyState';
@@ -8,7 +8,7 @@ import type { Translate } from '../../locales/translate';
 import type { LockedDocument, OpenDocument } from './useDocument';
 
 /** Before a document is open. */
-export function OpeningScreen({ file, t }: { file: OpenDocument; t: Translate }) {
+export function OpeningScreen({ file, onPhone, t }: { file: OpenDocument; onPhone(): void; t: Translate }) {
   const { opening, locked } = file;
   const failure = opening.failure && <Message text={t(opening.failure.code, opening.failure.parameters)} />;
 
@@ -24,9 +24,15 @@ export function OpeningScreen({ file, t }: { file: OpenDocument; t: Translate })
         </EmptyState>
       ) : (
         <EmptyState icon={FileUp} title={t('print.empty.title')} text={t('print.empty.text')}>
-          <Button kind="main" disabled={opening.isRunning} onClick={file.choose}>
-            {t(opening.isRunning ? 'print.opening' : 'print.choose')}
-          </Button>
+          <div className="print-ways">
+            <Button kind="main" disabled={opening.isRunning} onClick={file.choose}>
+              {t(opening.isRunning ? 'print.opening' : 'print.choose')}
+            </Button>
+            <Button disabled={opening.isRunning} onClick={onPhone}>
+              <Smartphone size={18} aria-hidden />
+              {t('printer.phone')}
+            </Button>
+          </div>
           {failure}
           {skipped}
         </EmptyState>

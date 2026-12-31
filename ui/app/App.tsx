@@ -12,6 +12,7 @@ import { PreferencesDialog } from './preferences/PreferencesDialog';
 import { PrintScreen } from './print/PrintScreen';
 import { useDrop } from './print/useDrop';
 import { usePrintDesk } from './print/usePrintDesk';
+import { PhoneScreen } from './phone/PhoneScreen';
 import type { PrinterPage } from './printer/pages';
 import { PrinterSection } from './printer/PrinterSection';
 import { usePrinters } from './printers/printers';
@@ -28,6 +29,8 @@ export function App({ info }: { info: AppInfo }) {
   const [printerPage, setPrinterPage] = useState<PrinterPage>('home');
   /** Shown over the section, which is found again as it was. No printer: it cannot say whether the moves were enough. */
   const [guide, setGuide] = useState<{ kind: GuideKind; printerId: string | null } | null>(null);
+  /** Over the section too: files come from a phone. */
+  const [phoneOpen, setPhoneOpen] = useState(false);
   /** The printer that went on printing at the end of a guide: its page says so. */
   const [goingAgain, setGoingAgain] = useState<string | null>(null);
   const [preferencesOpen, setPreferencesOpen] = useState(false);
@@ -45,19 +48,21 @@ export function App({ info }: { info: AppInfo }) {
   useKeptFocus(main);
   useEffect(() => {
     main.current?.scrollTo(0, 0);
-  }, [section, printerPage, selected?.id, guide]);
+  }, [section, printerPage, selected?.id, guide, phoneOpen]);
 
   // Always from its first page, even from one of its own pages.
   const navigate = (next: Section) => {
     setSection(next);
     setPrinterPage('home');
     setGuide(null);
+    setPhoneOpen(false);
     setGoingAgain(null);
   };
   const openPrinterPage = (page: PrinterPage) => {
     setSection('printer');
     setPrinterPage(page);
     setGuide(null);
+    setPhoneOpen(false);
     setGoingAgain(null);
   };
 
@@ -65,6 +70,14 @@ export function App({ info }: { info: AppInfo }) {
     setGuide({ kind, printerId });
     setGoingAgain(null);
   };
+
+  /** What was received stays with the phone for as long as the user has not agreed to replace what is open. */
+  const prepareReceived = () =>
+    desk.receive(async (most) => {
+      const taken = await bridge.call('phone.take', { most });
+      navigate('print');
+      return taken;
+    });
 
   const openFile = () => {
     navigate('print');
@@ -83,6 +96,7 @@ export function App({ info }: { info: AppInfo }) {
     desk.drop(files);
   });
 
+  const backText = t(section === 'printer' ? 'common.back' : `nav.${section}`);
   const guided = guide && all.find(({ id }) => id === guide.printerId);
   const endGuide = () => {
     if (guided?.health.state === 'busy') setGoingAgain(guided.id);
@@ -105,15 +119,31 @@ export function App({ info }: { info: AppInfo }) {
           <GuideScreen
             kind={guide.kind}
             printer={guided ?? undefined}
-            backText={t(section === 'printer' ? 'common.back' : `nav.${section}`)}
+            backText={backText}
             onBack={() => setGuide(null)}
             onSettled={endGuide}
             onHelp={() => openPrinterPage('troubleshooting')}
           />
+        ) : phoneOpen ? (
+          <PhoneScreen bridge={bridge} backText={backText} onBack={() => setPhoneOpen(false)} onPrepare={prepareReceived} onChooseFile={openFile} />
         ) : section === 'printer' ? (
-          <PrinterSection app={info} page={printerPage} goingAgain={goingAgain} onOpen={openPrinterPage} onNavigate={navigate} onGuide={openGuide} />
+          <PrinterSection
+            app={info}
+            page={printerPage}
+            goingAgain={goingAgain}
+            onOpen={openPrinterPage}
+            onNavigate={navigate}
+            onPhone={() => setPhoneOpen(true)}
+            onGuide={openGuide}
+          />
         ) : section === 'print' ? (
-          <PrintScreen desk={desk} onAddPrinter={() => openPrinterPage('add')} onHelp={() => openPrinterPage('troubleshooting')} onGuide={openGuide} />
+          <PrintScreen
+            desk={desk}
+            onAddPrinter={() => openPrinterPage('add')}
+            onPhone={() => setPhoneOpen(true)}
+            onHelp={() => openPrinterPage('troubleshooting')}
+            onGuide={openGuide}
+          />
         ) : section === 'scan' ? (
           <ScanScreen {...paper.scan} onPrint={printScan} onAddPrinter={() => openPrinterPage('add')} onOpenFile={openFile} onGuide={openGuide} />
         ) : section === 'copy' ? (

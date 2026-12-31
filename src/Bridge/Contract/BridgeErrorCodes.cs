@@ -67,6 +67,7 @@ public static class BridgeErrorCodes
     public const string TiffTooLarge = "error.tiffTooLarge";
 
     public const string BrowserNotOpened = "error.browserNotOpened";
+    public const string SettingsNotOpened = "error.settingsNotOpened";
 
     public static IReadOnlyList<string> All { get; } =
     [
@@ -76,6 +77,6 @@ public static class BridgeErrorCodes
         PagesNotUnderstood, NoSuchPage, TooManyPages, NoPrintFormat, AlreadyPrinting,
         PrinterBusy, PrinterNotAccepting, PrintNotAllowed, PrintSettingsRefused, PrintRefused,
         AlreadyScanning, NoScanner, ScanNotPossible, PagesGone, PageChanged, FolderUnavailable, DiskFull, TextNotRead, NoTextFound, WordNotCorrected, TiffTooLarge,
-        BrowserNotOpened,
+        BrowserNotOpened, SettingsNotOpened,
     ];
 }

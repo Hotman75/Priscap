@@ -6,6 +6,7 @@
     <ProjectReference Include="../Editing/Editing.csproj" />
     <ProjectReference Include="../Export/Export.csproj" />
     <ProjectReference Include="../Layout/Layout.csproj" />
+    <ProjectReference Include="../Phone/Phone.csproj" />
     <ProjectReference Include="../Printing/Printing.csproj" />
     <ProjectReference Include="../Scanning/Scanning.csproj" />
     <ProjectReference Include="../Storage/Storage.csproj" />

@@ -1,9 +1,11 @@
 using PrinterApp.App;
 using PrinterApp.App.Hosting;
+using PrinterApp.App.Phone;
 using PrinterApp.App.Printers;
 using PrinterApp.App.Updates;
 using PrinterApp.Bridge.Content;
 using PrinterApp.Bridge.Contract;
+using PrinterApp.Phone;
 using PrinterApp.Storage.Files;
 using PrinterApp.Storage.Journal;
 using PrinterApp.Updates;
@@ -11,6 +13,8 @@ using PrinterApp.WindowsOcr;
 using PrinterApp.WindowsPlatform.Network;
 using PrinterApp.WindowsPlatform.Packaging;
 using PrinterApp.WindowsPlatform.Printing;
+using PrinterApp.WindowsShell.Photos;
+using PrinterApp.WindowsShell.Web;
 using PrinterApp.WindowsShell.Window;
 
 namespace PrinterApp.WindowsShell;
@@ -67,7 +71,7 @@ internal static class Program
             ProgramName = Path.GetFileName(Environment.ProcessPath),
         };
         using var host = new AppHost(folder, journal, new ContentItem("image/svg+xml", () => Resources.Open("app.svg")!),
-            DeviceNetwork.Local(new ArpMacAddressReader(), InstalledPrinterHosts.Read), new WindowsPrintQueues(), files, folders, new SystemBrowser(), new WindowsTextRecognizer(), updates);
+            DeviceNetwork.Local(new ArpMacAddressReader(), InstalledPrinterHosts.Read), new WindowsPrintQueues(), files, folders, new SystemBrowser(), new WindowsTextRecognizer(), updates, PhoneExchange());
         using var window = new MainWindow(host, folder);
         files.Attach(window, () => host.Settings.Current.Language);
         folders.Attach(window, () => host.Settings.Current.Language);
@@ -76,4 +80,11 @@ internal static class Program
         Application.Run(window);
         return host.Updates.Close() ? new ProgramReplacement(updates.ProgramFolder, arguments, host.Settings.Current.Language) : null;
     }
+
+    private static PhoneSetup PhoneExchange() => new(
+        ProductInfo.Current.FileName.ToLowerInvariant(),
+        new WindowsNetworks(),
+        new WindowsPhotoConverter(),
+        path => Resources.Open("ui/phone/" + path) is { } part ? new PhoneFile(part, MediaTypes.Of(path)) : null,
+        NetworkSettings.Open);
 }

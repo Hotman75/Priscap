@@ -115,6 +115,16 @@ public static class BridgeContract
     /// <summary>Forgets how the last update ended.</summary>
     public static readonly Command<Nothing, Nothing> DismissUpdateResult = new("updates.dismiss");
 
+    /// <summary>Shows a code for a phone to send files and take scans. A new one each time.</summary>
+    public static readonly Command<PhoneVisit, PhoneState> OpenPhone = new("phone.open");
+    /// <summary>The code stops working. The files already received stay.</summary>
+    public static readonly Command<PhoneVisit, Nothing> ClosePhone = new("phone.close");
+    public static readonly Command<ReceivedFileReference, Nothing> RemoveReceived = new("phone.remove");
+    /// <summary>Hands over what the phone sent, for the interface to open it.</summary>
+    public static readonly Command<TakeReceivedRequest, TakenFiles> TakeReceived = new("phone.take");
+    /// <summary>Opens the settings of the system where the user can call the network private.</summary>
+    public static readonly Command<Nothing, Nothing> OpenNetworkSettings = new("phone.networkSettings");
+
     /// <summary>Checks one thing that may prevent printing. Changes nothing.</summary>
     public static readonly Command<TroubleCheck, TroubleFinding> CheckTrouble = new("trouble.check");
     /// <summary>Repairs what was found, if it is still so.</summary>
@@ -135,6 +145,7 @@ public static class BridgeContract
     public static readonly Event<ScanActivity> ScanChanged = new("scan.changed");
     public static readonly Event<DeskState> PagesChanged = new("pages.changed");
     public static readonly Event<UpdateState> UpdatesChanged = new("updates.changed");
+    public static readonly Event<PhoneState> PhoneChanged = new("phone.changed");
 
     public static IReadOnlyList<CommandDescriptor> Commands { get; } =
     [
@@ -149,8 +160,9 @@ public static class BridgeContract
         ReadPages, TurnPages, CropPages, DeletePages, MovePages, UndoPages, RedoPages, ClosePages, TakeDocument, PagesToPrint, MeasurePages, ReadTextLanguages, ReadWords, CorrectWord, SavePages, ShowSaved,
         ReadSaveFolder, ChooseSaveFolder, ReadUnfinished, ResumeUnfinished, DiscardUnfinished,
         ReadUpdates, CheckUpdates, PostponeUpdate, InstallUpdate, CancelUpdate, DismissUpdateResult,
+        OpenPhone, ClosePhone, RemoveReceived, TakeReceived, OpenNetworkSettings,
         CheckTrouble, RepairTrouble, UndoRepair, ReportTrouble,
     ];
 
-    public static IReadOnlyList<EventDescriptor> Events { get; } = [SettingsChanged, PrintersChanged, PrinterFoundAgain, PageCostsChanged, SearchChanged, PrintChanged, ScanChanged, PagesChanged, UpdatesChanged];
+    public static IReadOnlyList<EventDescriptor> Events { get; } = [SettingsChanged, PrintersChanged, PrinterFoundAgain, PageCostsChanged, SearchChanged, PrintChanged, ScanChanged, PagesChanged, UpdatesChanged, PhoneChanged];
 }

@@ -8,7 +8,7 @@
   <Target Name="CollectInterfaceSources">
     <Error Condition="!Exists('$(UiFolder)node_modules')" Text="The interface packages are missing: run 'npm ci' in the ui folder first." />
     <ItemGroup>
-      <UiSource Include="$(UiFolder)*.*;$(UiFolder)app/**/*;$(UiFolder)bridge/**/*;$(UiFolder)design-system/**/*;$(UiFolder)locales/**/*" />
+      <UiSource Include="$(UiFolder)*.*;$(UiFolder)app/**/*;$(UiFolder)bridge/**/*;$(UiFolder)design-system/**/*;$(UiFolder)locales/**/*;$(UiFolder)phone/**/*" />
     </ItemGroup>
   </Target>
 

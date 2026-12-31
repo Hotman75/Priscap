@@ -163,7 +163,7 @@ for (const locale of ['en-US', 'fr-FR']) {
 async function openFile(page: Page, scenario = '') {
   await page.goto(`/?printers=ready${scenario}`);
   await page.locator('.top-bar-tab', { hasText: /^(Print|Imprimer)$/ }).click();
-  await page.locator('.print-drop .button').click();
+  await page.locator('.print-drop .button-main').click();
   await expect(page.locator('.print-start')).toBeEnabled();
 }
 

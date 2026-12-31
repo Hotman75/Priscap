@@ -25,11 +25,12 @@ import { counted } from './wording';
 interface Props {
   desk: PrintDesk;
   onAddPrinter(): void;
+  onPhone(): void;
   onHelp(): void;
   onGuide(kind: GuideKind, printerId: string | null): void;
 }
 
-export function PrintScreen({ desk, onAddPrinter, onHelp, onGuide }: Props) {
+export function PrintScreen({ desk, onAddPrinter, onPhone, onHelp, onGuide }: Props) {
   const { t } = usePreferences();
   const { all, selected } = usePrinters();
   const [isMoreOpen, setMoreOpen] = useState(false);
@@ -47,7 +48,7 @@ export function PrintScreen({ desk, onAddPrinter, onHelp, onGuide }: Props) {
   }, [isEditing]);
 
   // A locked file is asked about even above an open one.
-  if (!run && (file.locked || !document)) return <OpeningScreen file={file} t={t} />;
+  if (!run && (file.locked || !document)) return <OpeningScreen file={file} onPhone={onPhone} t={t} />;
   if (!selected && !run) {
     return (
       <EmptyState icon={Printer} title={t('print.noPrinter.title')} text={t('print.noPrinter.text')}>

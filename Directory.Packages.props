@@ -6,6 +6,7 @@
     <PackageVersion Include="bblanchon.PDFium.Win32" Version="162.0.8230" />
     <PackageVersion Include="Lextm.SharpSnmpLib" Version="12.5.12" />
     <PackageVersion Include="Microsoft.Web.WebView2" Version="1.0.4443.33" />
+    <PackageVersion Include="QRCoder" Version="1.10.0" />
     <PackageVersion Include="SkiaSharp" Version="4.159.0" />
     <PackageVersion Include="SkiaSharp.NativeAssets.Win32" Version="4.159.0" />
     <PackageVersion Include="xunit.v3" Version="4.0.4" />

@@ -14,7 +14,7 @@ public sealed class DocumentsService : IDisposable
     internal const int MostJoined = 50;
 
     private readonly IFilePicker _picker;
-    private readonly WaitingPaths _dropped = new(MostWaiting), _locked = new(MostWaiting);
+    private readonly WaitingPaths _dropped = new(MostWaiting), _locked = new(MostWaiting), _received = new(MostJoined);
 
     internal DocumentsService(IFilePicker picker) => _picker = picker;
 
@@ -28,13 +28,17 @@ public sealed class DocumentsService : IDisposable
         if (paths.Count > 0) _dropped.Put(token, paths[0]);
     }
 
+    /// <summary>For a file that the phone sent. It opens like a dropped one.</summary>
+    /// <returns>Its token.</returns>
+    internal string Offer(string path) => _received.Put(path);
+
     internal async Task<DocumentChoice> ChooseAsync(CancellationToken cancellationToken) =>
         await _picker.PickAsync(cancellationToken) is { } path
             ? await OpenAsync(path, null, cancellationToken)
             : new(DocumentChoiceStatus.Canceled, null, null, "");
 
     internal Task<DocumentChoice> OpenDroppedAsync(string token, CancellationToken cancellationToken) =>
-        OpenAsync(_dropped.Take(token) ?? throw new BridgeException(BridgeErrorCodes.DocumentUnreadable), null, cancellationToken);
+        OpenAsync(_dropped.Take(token) ?? _received.Take(token) ?? throw new BridgeException(BridgeErrorCodes.DocumentUnreadable), null, cancellationToken);
 
     internal async Task<DocumentChoice> UnlockAsync(string lockedId, string password, CancellationToken cancellationToken)
     {
@@ -77,6 +81,7 @@ public sealed class DocumentsService : IDisposable
     internal void CloseAll()
     {
         _dropped.Clear();
+        _received.Clear();
         _locked.Clear();
         Shelf.Clear();
     }

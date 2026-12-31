@@ -323,6 +323,25 @@ export interface PauseReminder {
   readonly days: number | null;
 }
 
+export interface PhoneCodeDrawing {
+  readonly size: number;
+  readonly outline: string;
+}
+
+export type PhoneStage = 'off' | 'starting' | 'ready' | 'publicNetwork' | 'noNetwork' | 'blocked' | 'expired';
+
+export interface PhoneState {
+  readonly stage: PhoneStage;
+  readonly network: string;
+  readonly code: PhoneCodeDrawing | null;
+  readonly files: readonly (ReceivedFile)[];
+  readonly arriving: number;
+}
+
+export interface PhoneVisit {
+  readonly id: string;
+}
+
 export interface PlanVerdict {
   readonly missingPages: number;
   readonly savedPerMonth: number;
@@ -481,6 +500,18 @@ export type ProofLevel = 'unverified' | 'announced' | 'reported' | 'measured';
 
 export type QualityChoice = 'draft' | 'normal' | 'high';
 
+export interface ReceivedFile {
+  readonly id: string;
+  readonly name: string;
+  readonly pages: number;
+  readonly size: number;
+  readonly picture: string | null;
+}
+
+export interface ReceivedFileReference {
+  readonly id: string;
+}
+
 export interface SaveFolder {
   readonly name: string;
 }
@@ -622,6 +653,20 @@ export interface SupplyReferences {
 export interface SupplyToBuy {
   readonly supply: PrinterSupply;
   readonly reference: string | null;
+}
+
+export interface TakeReceivedRequest {
+  readonly most: number;
+}
+
+export interface TakenFile {
+  readonly name: string;
+  readonly token: string;
+}
+
+export interface TakenFiles {
+  readonly files: readonly (TakenFile)[];
+  readonly left: number;
 }
 
 export interface TankVerdict {
@@ -834,6 +879,11 @@ export interface Commands {
   'updates.install': { request: Record<string, never>; response: Record<string, never> };
   'updates.cancel': { request: Record<string, never>; response: Record<string, never> };
   'updates.dismiss': { request: Record<string, never>; response: Record<string, never> };
+  'phone.open': { request: PhoneVisit; response: PhoneState };
+  'phone.close': { request: PhoneVisit; response: Record<string, never> };
+  'phone.remove': { request: ReceivedFileReference; response: Record<string, never> };
+  'phone.take': { request: TakeReceivedRequest; response: TakenFiles };
+  'phone.networkSettings': { request: Record<string, never>; response: Record<string, never> };
   'trouble.check': { request: TroubleCheck; response: TroubleFinding };
   'trouble.repair': { request: TroubleRepair; response: TroubleRepairResult };
   'trouble.undo': { request: TroubleRepair; response: TroubleRepairResult };
@@ -850,6 +900,7 @@ export interface Events {
   'scan.changed': ScanActivity;
   'pages.changed': DeskState;
   'updates.changed': UpdateState;
+  'phone.changed': PhoneState;
 }
 
-export type ErrorCode = 'error.unexpected' | 'error.unknownCommand' | 'error.invalidRequest' | 'error.canceled' | 'error.storageFailed' | 'error.addressInvalid' | 'error.noAnswer' | 'error.nameNotFound' | 'error.notAPrinter' | 'error.certificateRefused' | 'error.printerGone' | 'error.cannotIdentify' | 'error.cannotContinue' | 'error.documentGone' | 'error.documentUnsupported' | 'error.documentDamaged' | 'error.documentTooLarge' | 'error.documentEmpty' | 'error.documentUnreadable' | 'error.documentNotOnDisk' | 'error.wrongPassword' | 'error.pagesNotUnderstood' | 'error.noSuchPage' | 'error.tooManyPages' | 'error.noPrintFormat' | 'error.alreadyPrinting' | 'error.printerBusy' | 'error.printerNotAccepting' | 'error.printNotAllowed' | 'error.printSettingsRefused' | 'error.printRefused' | 'error.alreadyScanning' | 'error.noScanner' | 'error.scanNotPossible' | 'error.pagesGone' | 'error.pageChanged' | 'error.folderUnavailable' | 'error.diskFull' | 'error.textNotRead' | 'error.noTextFound' | 'error.wordNotCorrected' | 'error.tiffTooLarge' | 'error.browserNotOpened';
+export type ErrorCode = 'error.unexpected' | 'error.unknownCommand' | 'error.invalidRequest' | 'error.canceled' | 'error.storageFailed' | 'error.addressInvalid' | 'error.noAnswer' | 'error.nameNotFound' | 'error.notAPrinter' | 'error.certificateRefused' | 'error.printerGone' | 'error.cannotIdentify' | 'error.cannotContinue' | 'error.documentGone' | 'error.documentUnsupported' | 'error.documentDamaged' | 'error.documentTooLarge' | 'error.documentEmpty' | 'error.documentUnreadable' | 'error.documentNotOnDisk' | 'error.wrongPassword' | 'error.pagesNotUnderstood' | 'error.noSuchPage' | 'error.tooManyPages' | 'error.noPrintFormat' | 'error.alreadyPrinting' | 'error.printerBusy' | 'error.printerNotAccepting' | 'error.printNotAllowed' | 'error.printSettingsRefused' | 'error.printRefused' | 'error.alreadyScanning' | 'error.noScanner' | 'error.scanNotPossible' | 'error.pagesGone' | 'error.pageChanged' | 'error.folderUnavailable' | 'error.diskFull' | 'error.textNotRead' | 'error.noTextFound' | 'error.wordNotCorrected' | 'error.tiffTooLarge' | 'error.browserNotOpened' | 'error.settingsNotOpened';

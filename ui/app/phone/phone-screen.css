@@ -1,0 +1,102 @@
+.phone-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-large);
+  background: var(--panel);
+}
+
+.phone-card-text {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.phone-card-text > h2 {
+  font-size: var(--size-title);
+}
+
+.phone-card-text > p {
+  color: var(--text-muted);
+}
+
+.phone-network {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.phone-network > .lucide {
+  flex: none;
+  margin-top: 2px;
+}
+
+.phone-code {
+  flex: none;
+  width: 190px;
+  height: 190px;
+  border-radius: var(--radius);
+}
+
+.phone-code-paper {
+  fill: var(--drawing-paper);
+}
+
+.phone-code-ink {
+  fill: var(--shell);
+}
+
+.phone-card-small > .phone-code {
+  width: 120px;
+  height: 120px;
+}
+
+.phone-card-small h2 {
+  font-size: var(--size-strong);
+}
+
+.phone-news > h2 {
+  font-size: var(--size-title);
+}
+
+.phone-news > p {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-muted);
+}
+
+.phone-news:empty {
+  display: none;
+}
+
+.phone-picture {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--background);
+}
+
+.phone-picture > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .phone-news > p > .lucide {
+    animation: phone-turn 1.6s linear infinite;
+  }
+}
+
+@keyframes phone-turn {
+  to {
+    rotate: 1turn;
+  }
+}

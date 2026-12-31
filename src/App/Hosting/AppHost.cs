@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using PrinterApp.App.Documents;
+using PrinterApp.App.Phone;
 using PrinterApp.App.Printers;
 using PrinterApp.App.Printing;
 using PrinterApp.App.Scanning;
@@ -45,13 +46,15 @@ public sealed class AppHost : IDisposable
 
     public UpdateService Updates { get; }
 
+    public PhoneService Phone { get; }
+
     public TroubleService Trouble { get; }
 
     public ProblemReport Report { get; }
 
     public ContentStore Content { get; } = new();
 
-    public AppHost(DataFolder folder, LocalJournal journal, ContentItem icon, DeviceNetwork network, IPrintQueues queues, IFilePicker files, ISystemFolders folders, ISystemBrowser browser, ITextRecognizer recognizer, UpdateSetup updates)
+    public AppHost(DataFolder folder, LocalJournal journal, ContentItem icon, DeviceNetwork network, IPrintQueues queues, IFilePicker files, ISystemFolders folders, ISystemBrowser browser, ITextRecognizer recognizer, UpdateSetup updates, PhoneSetup phone)
     {
         (_icon, _files, _folders) = (icon, files, folders);
         Journal = journal;
@@ -64,6 +67,7 @@ public sealed class AppHost : IDisposable
         Work = new WorkService(WorkRoot(folder), folder, Documents.Shelf, Content, folders, recognizer, () => ReadLanguage.Of(Settings.Current.Language), journal.Failure);
         Printing.Printed += Work.NotePrinted;
         Scanning = new ScanService(Printers, Work, folder, journal.Failure);
+        Phone = new PhoneService(phone, Path.Combine(WorkRoot(folder), "phone"), Work, Content, journal.Failure);
         Updates = new UpdateService(updates, ProductInfo.Current, folder, Settings, TryHold, journal.Failure);
     }
 
@@ -91,6 +95,7 @@ public sealed class AppHost : IDisposable
         PagesCommands.Attach(bridge, Work);
         TroubleCommands.Attach(bridge, Trouble, Report);
         UpdateCommands.Attach(bridge, Updates);
+        PhoneCommands.Attach(bridge, Phone, Documents);
         bridge.Start();
         _bridge = bridge;
         Journal.Information($"Started, version {product.Version}");
@@ -100,6 +105,7 @@ public sealed class AppHost : IDisposable
     public void InterfaceRestarted()
     {
         _bridge?.CancelAll();
+        Phone.CloseAny();
         Documents.CloseAll();
     }
 
@@ -109,7 +115,7 @@ public sealed class AppHost : IDisposable
     {
         // First without holding anything: while a photocopy waits, the user must not be refused a print now and then.
         // A window that closes under a dialog of Windows may never end.
-        if (_files.IsAsking || _folders.IsAsking || Work.IsBusy) return null;
+        if (_files.IsAsking || _folders.IsAsking || Work.IsBusy || Phone.IsBusy) return null;
         var held = new Holds();
         if (held.Add(Printing.TryHold()) && held.Add(Scanning.TryHold()) && held.Add(Work.TryHold())) return held;
         held.Dispose();
@@ -120,6 +126,7 @@ public sealed class AppHost : IDisposable
     {
         _bridge?.Dispose();
         Updates.Dispose();
+        Phone.Dispose();
         // Before the pages it brings.
         Scanning.Dispose();
         Printing.Dispose();

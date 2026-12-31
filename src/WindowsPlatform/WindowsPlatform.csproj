@@ -4,6 +4,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Devices/Devices.csproj" />
+    <ProjectReference Include="../Phone/Phone.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="PrinterApp.WindowsPlatform.Tests" />

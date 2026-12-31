@@ -6,6 +6,7 @@
     <Project Path="src/Discovery/Discovery.csproj" />
     <Project Path="src/Imaging/Imaging.csproj" />
     <Project Path="src/Layout/Layout.csproj" />
+    <Project Path="src/Phone/Phone.csproj" />
     <Project Path="src/Printing/Printing.csproj" />
     <Project Path="src/Raster/Raster.csproj" />
     <Project Path="src/Documents/Documents.csproj" />
@@ -43,6 +44,7 @@
     <Project Path="tests/WebPages.Tests/WebPages.Tests.csproj" />
     <Project Path="tests/Ipp.Tests/Ipp.Tests.csproj" />
     <Project Path="tests/Layout.Tests/Layout.Tests.csproj" />
+    <Project Path="tests/Phone.Tests/Phone.Tests.csproj" />
     <Project Path="tests/Printing.Tests/Printing.Tests.csproj" />
     <Project Path="tests/PrinterSim.Tests/PrinterSim.Tests.csproj" />
     <Project Path="tests/Recorder.Tests/Recorder.Tests.csproj" />

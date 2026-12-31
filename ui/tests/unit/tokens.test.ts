@@ -2,7 +2,7 @@ import { globSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 
 const tokens = readFileSync('design-system/tokens.css', 'utf8');
-const styles = globSync('{app,design-system}/**/*.css').map((path) => path.replaceAll('\\', '/'));
+const styles = globSync('{app,design-system,phone}/**/*.css').map((path) => path.replaceAll('\\', '/'));
 
 test('every token used is defined', () => {
   const defined = new Set([...tokens.matchAll(/^ {2}(--[\w-]+):/gm)].map((match) => match[1]));

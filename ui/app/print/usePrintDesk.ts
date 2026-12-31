@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { Bridge, InkSavingChoice, PrintAnswer, PrintRequest, PrintRun } from '../../bridge';
+import type { Bridge, InkSavingChoice, PrintAnswer, PrintRequest, PrintRun, TakenFiles } from '../../bridge';
 import { type Action, useAction } from '../printers/useAction';
 import { keepsAllInk } from './choices';
 import { type Correction, useCorrection } from './useCorrection';
 import { type Choices, useChoices } from './useChoices';
-import { type OpenDocument, useDocument } from './useDocument';
+import { mostTogether, type OpenDocument, useDocument } from './useDocument';
 import { type InkGain, useInkGain } from './useInkGain';
 import { type Preview, usePreview } from './usePreview';
 import { isOver, usePrintRun } from './usePrintRun';
@@ -29,6 +29,8 @@ export interface PrintDesk {
   isPrinted: boolean;
   /** Files join the documents already gathered; otherwise they take the place of what is open. */
   drop(files: readonly File[]): void;
+  /** Like {@link drop}. @param ask Hands over what the phone sent, once nothing can be lost by it. Only so many: there is no room for more. */
+  receive(ask: (most: number) => Promise<TakenFiles>): void;
   start(ignoresWarnings: boolean): void;
   cancel(): void;
   /** Puts the last print away. */
@@ -114,6 +116,16 @@ export function usePrintDesk(bridge: Bridge, printerId: string | null, inkSaving
     run,
     isPrinted: documentId !== null && documentId === printedId,
     drop: (files) => (isGathering ? file.drop(files, true) : unprinted.before(() => file.drop(files, false))),
+    receive: (ask) => {
+      const bring = async () => {
+        const { files, left } = await ask(mostTogether - (isGathering ? file.parts.length : 0));
+        if (files.length > 0 || left > 0) file.receive(files, isGathering, left > 0);
+      };
+      // It only fails when the app is closing.
+      const act = () => void bring().catch(() => {});
+      if (isGathering) act();
+      else unprinted.before(act);
+    },
     start: (ignoresWarnings) => void start(ignoresWarnings),
     cancel: () => void bridge.call('print.cancel', {}).catch(() => {}),
     dismiss: () => void bridge.call('print.dismiss', {}).catch(() => {}),

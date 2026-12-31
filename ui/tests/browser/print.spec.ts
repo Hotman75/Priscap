@@ -36,7 +36,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await page.locator('.top-bar-tab', { hasText: /^(Print|Imprimer)$/ }).click();
         await expect(page.locator('.print-drop')).toBeVisible();
         await look('empty');
-        await page.locator('.print-drop .button').click();
+        await page.locator('.print-drop .button-main').click();
         await expect(page.locator('.preview-table img')).toBeVisible();
         await look('ready');
         await page.locator('.print-more').click();

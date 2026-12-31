@@ -26,10 +26,11 @@ interface Props {
   isGoingAgain: boolean;
   onNavigate(section: Section): void;
   onOpen(page: PrinterPage): void;
+  onPhone(): void;
   onGuide(kind: GuideKind, printerId: string | null): void;
 }
 
-export function HomeScreen({ printer, isGoingAgain, onNavigate, onOpen, onGuide }: Props) {
+export function HomeScreen({ printer, isGoingAgain, onNavigate, onOpen, onPhone, onGuide }: Props) {
   const { t } = usePreferences();
   const { bridge, hasMoved, dismissMoved, isRead, markRead } = usePrinters();
   const checking = useAction();
@@ -153,7 +154,7 @@ export function HomeScreen({ printer, isGoingAgain, onNavigate, onOpen, onGuide 
               <Row icon={Settings2} title={t('printer.settings')} onPress={() => onOpen('settings')} />
               <Row icon={Droplet} title={t('printer.maintenance')} onPress={() => onOpen('maintenance')} />
               <Row icon={Wrench} title={t('printer.troubleshooting')} onPress={() => onOpen('troubleshooting')} />
-              <Row icon={Smartphone} title={t('printer.phone')} onPress={() => onOpen('phone')} />
+              <Row icon={Smartphone} title={t('printer.phone')} onPress={onPhone} />
               {hasSent && <Row icon={History} title={t('sent.title')} onPress={() => onOpen('sent')} />}
             </List>
           </section>
