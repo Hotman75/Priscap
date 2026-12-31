@@ -41,6 +41,21 @@ internal sealed class FontTrials(IReadOnlyList<WebFont> fonts, double blur, bool
     public double Likeness(SeenWord word, FontTrial look) =>
         look.Font.Find(look.IsBold, look.IsItalic) is { } typeface && Try([word], typeface) is var (likeness, _) ? likeness : double.NegativeInfinity;
 
+    /// <summary>The size that gives these words their width with one font only, in CSS pixels. A blur hardly changes it.</summary>
+    /// <returns>Null when the font does not have these letters.</returns>
+    public double? SizeOf(IReadOnlyList<SeenWord> words, FontTrial look)
+    {
+        if (look.Font.Find(look.IsBold, look.IsItalic) is not { } typeface) return null;
+        var (wide, forOne) = (0.0, 0.0);
+        foreach (var word in words)
+        {
+            if (Try([word], typeface) is not var (_, size) || size <= 0) return null;
+            wide += word.Ink.Box.Width;
+            forOne += word.Ink.Box.Width / size;
+        }
+        return forOne > 0 ? wide / forOne : null;
+    }
+
     private (double Likeness, double Size)? Try(SeenWord[] words, SKTypeface typeface)
     {
         var compared = new (double Likeness, double Size)[words.Length];

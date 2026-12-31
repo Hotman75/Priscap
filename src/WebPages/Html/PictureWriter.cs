@@ -16,13 +16,19 @@ internal sealed class PictureWriter(PageContext page, CancellationToken cancella
     /// <param name="reach">Null when the picture takes all the width there is.</param>
     public XElement? Write(Picture picture, Reach? reach, double? above)
     {
-        var isNarrow = picture.IsUnread || reach is { } r && r.Width - picture.Box.Width > 24;
-        var style = page.Styles.Class("photo",
+        var side = reach is { } column ? PassageWriter.AlignmentOf(picture.Box, column) : null;
+        var isNarrow = picture.IsUnread || side is not null || reach?.IndentStyle is not null || reach is { } r && r.Width - picture.Box.Width > 24;
+        var hasText = picture.Lines.Count > 0;
+        (string, string?)[] place =
+        [
             ("margin-top", Element.Pixels(above)),
-            ("width", "100%"),
+            ("margin-inline-start", side is null ? reach?.IndentStyle : "auto"),
+            ("margin-inline-end", side == "center" ? "auto" : null),
             ("max-width", isNarrow ? Element.Pixels(picture.Box.Width) : null),
-            ("height", "auto"));
-        return Write(picture.Box, picture.IsUnread ? page.Wording.UnreadText : picture.Text, style);
+        ];
+        var image = Write(picture.Box, picture.IsUnread ? page.Wording.UnreadText : picture.Text,
+            page.Styles.Class("photo", [.. hasText ? [] : place, ("width", "100%"), ("height", "auto")]));
+        return image is null || !hasText ? image : Element.Of("div", page.Styles.Class("shown", [.. place, ("position", "relative")]), image, PictureTextWriter.Write(picture, page.Plan.IsRightToLeft));
     }
 
     /// <summary>A text that could not be read is shown as it is on the paper, never guessed.</summary>

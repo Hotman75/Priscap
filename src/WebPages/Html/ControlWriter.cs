@@ -72,5 +72,5 @@ internal sealed class ControlWriter(PageContext page)
     private XElement? Label(Passage? label, string name) => label is null ? null : Element.Of("label",
         page.Styles.Class("label", ("color", page.ColorOf(label.Color)), ("font-size", page.SizeOf(label.Look)), ("font-weight", label.Look.IsBold ? "700" : null),
             ("font-style", label.Look.IsItalic ? "italic" : null)),
-        new XAttribute("for", name), label.Text);
+        new XAttribute("for", name), PassageWriter.WriteText(label));
 }

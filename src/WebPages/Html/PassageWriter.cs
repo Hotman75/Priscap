@@ -17,8 +17,9 @@ internal sealed class PassageWriter(PageContext page)
         var line = passage.LineHeight / passage.Look.Size;
         var style = page.Styles.Class(level > 0 ? "title" : "text",
             ("margin-top", Element.Pixels(above)),
-            // Less on a phone, where it would leave no room.
-            ("margin-inline-start", reach is { Indent: > 0 and var indent } ? $"min({Element.Pixels(indent)},{Element.Number(Reach.LargestIndent * 100)}%)" : null),
+            ("margin-inline-start", reach?.IndentStyle),
+            ("padding-inline-start", passage.Hanging > 0 ? Element.Pixels(passage.Hanging) : null),
+            ("text-indent", passage.Hanging > 0 ? Element.Pixels(-passage.Hanging) : null),
             ("font-size", page.SizeOf(passage.Look)),
             ("font-family", page.FamilyOf(passage.Look)),
             ("color", page.ColorOf(passage.Color)),
@@ -43,23 +44,38 @@ internal sealed class PassageWriter(PageContext page)
             ("line-height", Element.Number(Figures.Median(list.Items.Select(i => i.LineHeight / i.Look.Size)), "0.00")),
             ("color", page.ColorOf(first.Color)));
         return Element.Of("ul", style, [.. list.Items.Select((item, i) =>
-            Element.Of("li", page.Styles.Class("item", ("margin-top", i == 0 ? null : Element.Pixels(Math.Max(0, item.Box.Y - list.Items[i - 1].Box.Bottom)))), item.Text))]);
+            Element.Of("li", page.Styles.Class("item", ("margin-top", i == 0 ? null : Element.Pixels(Math.Max(0, item.Box.Y - list.Items[i - 1].Box.Bottom)))), [.. WriteLines(item with { Ends = [] })]))]);
     }
+
+    /// <summary>On one line, for a label or a link.</summary>
+    public static object[] WriteText(Passage passage) =>
+        LeadOf(passage) is { Length: > 0 } lead ? [Element.Of("strong", null, lead), passage.Text[lead.Length..]] : [passage.Text];
+
+    private static string LeadOf(Passage passage) => passage.Lines[0].StartsWith(passage.BoldLead, StringComparison.Ordinal) ? passage.BoldLead : "";
 
     /// <summary>A line that ends before the edge, as in an address, still does on a wider screen.</summary>
     private static IEnumerable<object> WriteLines(Passage passage)
     {
         var start = 0;
+        var lead = LeadOf(passage);
+        if (lead.Length > 0) yield return Element.Of("strong", null, lead);
         foreach (var end in passage.Ends)
         {
-            yield return string.Join(' ', passage.Lines.Take(end + 1).Skip(start)) + " ";
+            yield return TextUpTo(end + 1) + " ";
             yield return Element.Void("br", null);
             start = end + 1;
         }
-        yield return string.Join(' ', passage.Lines.Skip(start));
+        yield return TextUpTo(passage.Lines.Count);
+
+        string TextUpTo(int end)
+        {
+            var text = string.Join(' ', passage.Lines.Take(end).Skip(start));
+            return start == 0 ? text[lead.Length..] : text;
+        }
     }
 
-    private static string? AlignmentOf(Box box, Reach reach)
+    /// <returns>Null for a text that starts where it can.</returns>
+    public static string? AlignmentOf(Box box, Reach reach)
     {
         var (before, after) = (box.X - reach.Start, reach.End - box.Right);
         return Math.Abs(before - after) < 8 && before > 24 ? "center" : after < 8 && before > 60 ? "end" : null;

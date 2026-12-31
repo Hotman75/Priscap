@@ -29,21 +29,28 @@ internal static class PassageBuilder
 
     public static Passage Describe(IReadOnlyList<Segment> lines, LineEnds? ends = null)
     {
-        var look = lines[0].Look;
+        var look = LookOf(lines[0]);
         var step = lines.Count > 1 ? Figures.Median(lines.Zip(lines.Skip(1), (a, b) => b.Foot - a.Foot)) : look.Size * UsualLine;
         step = Math.Max(step, look.Size * 1.1);
         // The middle of a line is a third of the size above the foot of its letters.
         var top = lines[0].Foot - look.Size * 0.33 - step / 2;
         var around = Box.Around(lines.Select(l => l.Box));
-        return new(new(around.X, top, around.Width, step * lines.Count), [.. lines.Select(l => l.Text)], look, Shade.Median([.. lines.Select(l => l.Color)]), step, lines[0].Dot, ends?.Find(lines) ?? []);
+        return new(new(around.X, top, around.Width, step * lines.Count), [.. lines.Select(l => l.Text)], look, Shade.Median([.. lines.Select(l => l.Color)]), step, lines[0].Dot, ends?.Find(lines) ?? [])
+        {
+            BoldLead = lines[0].BoldLead,
+            Hanging = lines.Count > 1 && Hangs(lines[0], lines[1]) ? Math.Max(0, lines[1].Box.X - lines[0].Box.X) : 0,
+        };
     }
+
+    /// <summary>The first words that are bold are written apart from the others.</summary>
+    private static Look LookOf(Segment line) => line.BoldWords > 0 ? line.Look with { IsBold = false } : line.Look;
 
     private static bool Continues(List<Segment> passage, Segment line)
     {
         var last = passage[^1];
         var step = line.Foot - last.Foot;
-        return line.Dot is null && TextMarker.Of(line.Text) is null
-            && line.Look.Size == last.Look.Size && line.Look.IsBold == last.Look.IsBold && line.Look.IsItalic == last.Look.IsItalic && line.Color.Apart(last.Color) < 70
+        return line.Dot is null && line.BoldWords == 0 && TextMarker.Of(line.Text) is null
+            && line.Look.Size == last.Look.Size && line.Look.IsBold == LookOf(last).IsBold && line.Look.IsItalic == last.Look.IsItalic && line.Color.Apart(last.Color) < 70
             && step > Closest * line.Look.Size && step < Farthest * line.Look.Size
             && (passage.Count == 1 || step < (last.Foot - passage[^2].Foot) * 1.15)
             && (Math.Abs(line.Box.X - passage[^1].Box.X) < 5 || passage.Count == 1 && (IsIndented(last, line) || Hangs(last, line)));

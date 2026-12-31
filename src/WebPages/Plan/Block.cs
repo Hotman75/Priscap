@@ -13,6 +13,12 @@ internal abstract record Block(Box Box);
 /// <param name="Ends">The lines that end where they do on purpose, and not for want of room.</param>
 internal sealed record Passage(Box Box, IReadOnlyList<string> Lines, Look Look, Shade Color, double LineHeight, double? Dot, IReadOnlyList<int> Ends) : Block(Box)
 {
+    /// <summary>The bold words at its start, when the others are not. Empty when there are none.</summary>
+    public string BoldLead { get; init; } = "";
+
+    /// <summary>How much farther than the first line the others start, in CSS pixels: under the text of a numbered step, not under its number.</summary>
+    public double Hanging { get; init; }
+
     public string Text => string.Join(' ', Lines);
 }
 
@@ -61,7 +67,15 @@ internal sealed record Area(Box Box, IReadOnlyList<Block> Content, Surface Surfa
 
 /// <param name="Text">What was read in it, and stays in the picture.</param>
 /// <param name="IsUnread">For a text that could not be read.</param>
-internal sealed record Picture(Box Box, string Text, bool IsUnread) : Block(Box);
+internal sealed record Picture(Box Box, string Text, bool IsUnread) : Block(Box)
+{
+    /// <summary>Where each line of its text stands.</summary>
+    public IReadOnlyList<PictureText> Lines { get; init; } = [];
+}
+
+/// <param name="Foot">Where its letters stand.</param>
+/// <param name="Size">Of its letters.</param>
+internal sealed record PictureText(string Text, Box Box, double Foot, double Size);
 
 /// <param name="IsDotted">It leads from a text to another one on the same line.</param>
 internal sealed record Divider(Box Box, Shade Line, double Thickness, bool IsDotted) : Block(Box);

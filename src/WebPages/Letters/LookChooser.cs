@@ -28,12 +28,14 @@ internal sealed class LookChooser(IReadOnlyList<WebFont> fonts, FontTrials trial
         var usual = UsualSize(tried);
         WebFont?[] choices = [ChooseFont(tried.Where(t => t.Size <= usual * Large)), ChooseFont(tried.Where(t => t.Size > usual * Large))];
         var known = choices.OfType<WebFont>().DefaultIfEmpty(fonts[0]).Distinct().ToArray();
+        var leads = new BoldLead(trials);
         foreach (var t in tried)
         {
             // A small text follows the usual font: a few letters could be of any.
             var own = t.Trials.Where(r => t.Size > usual * MaybeLarge ? known.Contains(r.Font) : r.Font == known[0])
                 .MaxBy(r => r.Likeness - (r.IsBold ? BoldMargin : 0) - (r.IsItalic ? ItalicMargin : 0));
             t.Segment.Look = own is null ? new(known[0], t.Size, false) : new(own.Font, Math.Clamp(own.Size, Smallest, Largest), own.IsBold, own.IsItalic);
+            if (own is not null) t.Segment.BoldWords = leads.Count(t.Segment, own);
         }
         return EvenOut(segments);
     }

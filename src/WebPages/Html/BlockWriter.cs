@@ -57,14 +57,17 @@ internal sealed class BlockWriter
     }
 
     private IEnumerable<XElement?> WritePile(IReadOnlyList<Block> content, Reach reach) =>
-        content.Select((b, i) => i == 0 ? Write(b, reach, null) : Write(b, StartUnder(content[i - 1], b, reach), Math.Max(0, b.Box.Y - content[i - 1].Box.Bottom)));
+        content.Select((b, i) => i == 0
+            ? Write(b, Apart.Place(content, i, reach) ?? reach, null)
+            : Write(b, StartUnder(content[i - 1], b, reach) ?? Apart.Place(content, i, reach) ?? reach, Math.Max(0, b.Box.Y - content[i - 1].Box.Bottom)));
 
     /// <summary>A text written under the second one of a line, as the place under the name of an event, stays under it.</summary>
-    private static Reach StartUnder(Block above, Block block, Reach reach)
+    /// <returns>Null for any other block.</returns>
+    private static Reach? StartUnder(Block above, Block block, Reach reach)
     {
-        if (block is not Passage || above is not Row { Content: [Passage, Passage second, ..] row } || !row.All(b => b is Passage) || Math.Abs(second.Box.X - block.Box.X) >= UnderText) return reach;
+        if (block is not Passage || above is not Row { Content: [Passage, Passage second, ..] row } || !row.All(b => b is Passage) || Math.Abs(second.Box.X - block.Box.X) >= UnderText) return null;
         var indent = second.Box.X - reach.Start;
-        return indent > 0 && indent < Reach.LargestIndent * reach.Width ? new(second.Box.X, reach.End) { Indent = indent } : reach;
+        return indent > 0 && indent < Reach.LargestIndent * reach.Width ? new(second.Box.X, reach.End) { Indent = indent } : null;
     }
 
     private XElement WriteRuled(Ruled ruled, Reach reach, double? above)

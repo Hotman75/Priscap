@@ -13,6 +13,7 @@ internal static class WebFile
         body{margin:0;background:#fff}
         h1,h2,h3,p{margin:0;font-size:inherit;line-height:1.35;overflow-wrap:break-word}
         img{display:block}
+        .over{position:absolute;inset:0;width:100%;height:100%;fill:transparent}
         table{width:100%;border-collapse:collapse}
         label{display:block}
         input,textarea,button{font:inherit;color:inherit}

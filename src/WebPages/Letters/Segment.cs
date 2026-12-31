@@ -15,9 +15,7 @@ internal sealed class Segment
         Box = Box.Around(words.Select(w => w.Box));
         Color = Shade.Median([.. words.Select(w => w.Ink.Color)]);
         Length = words.Sum(w => w.Text.Length);
-        var text = new StringBuilder();
-        foreach (var word in words) text.Append(word.Text).Append(word.IsFollowedBySpace ? " " : "");
-        Text = text.ToString().TrimEnd();
+        Text = TextOf(words);
     }
 
     public IReadOnlyList<SeenWord> Words { get; }
@@ -38,11 +36,24 @@ internal sealed class Segment
 
     public double? Dot => Words[0].Dot;
 
-    /// <summary>Set once all the segments of the page are known.</summary>
+    /// <summary>Of the whole line, even when only its first words are bold. Set once all the segments of the page are known.</summary>
     public Look Look { get; set; } = new(WebFont.Installed[0], 0, false);
+
+    /// <summary>How many words are bold at its start, when the others are not.</summary>
+    public int BoldWords { get; set; }
+
+    /// <summary>The bold words at its start. Empty when there are none.</summary>
+    public string BoldLead => BoldWords == 0 ? "" : TextOf(Words.Take(BoldWords));
 
     /// <summary>Where the letters stand.</summary>
     public double Foot => Figures.Median(Words.Select(w => w.Box.Bottom - (w.Text.IndexOfAny(['g', 'j', 'p', 'q', 'y', ',', ';']) >= 0 ? Below * Look.Size : 0)));
+
+    private static string TextOf(IEnumerable<SeenWord> words)
+    {
+        var text = new StringBuilder();
+        foreach (var word in words) text.Append(word.Text).Append(word.IsFollowedBySpace ? " " : "");
+        return text.ToString().TrimEnd();
+    }
 }
 
 /// <param name="Size">In CSS pixels.</param>

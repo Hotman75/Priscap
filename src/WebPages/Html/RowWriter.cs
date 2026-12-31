@@ -55,7 +55,7 @@ internal sealed class RowWriter(PageContext page, BlockWriter blocks)
         if (AreLinks(group))
         {
             return Element.Of("nav", page.Styles.Class("menu", ("display", "flex"), ("flex-wrap", "wrap"), ("gap", $"8px {gap}")), [.. group.Cast<Passage>().Select(p =>
-                Element.Of("a", page.Styles.Class("link", ("color", page.Styles.Color(p.Color)), ("font-weight", p.Look.IsBold ? "700" : null), ("font-style", p.Look.IsItalic ? "italic" : null)), Element.Attribute("href", "#"), p.Text))]);
+                Element.Of("a", page.Styles.Class("link", ("color", page.Styles.Color(p.Color)), ("font-weight", p.Look.IsBold ? "700" : null), ("font-style", p.Look.IsItalic ? "italic" : null)), Element.Attribute("href", "#"), PassageWriter.WriteText(p)))]);
         }
         return Element.Of("div", page.Styles.Class("group", ("display", "flex"), ("flex-wrap", "wrap"), ("align-items", "center"), ("gap", $"8px {gap}")),
             [.. group.Select(b => blocks.Write(b, null, null))]);

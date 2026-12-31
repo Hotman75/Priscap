@@ -45,7 +45,11 @@ internal static class ZonePlanner
         var isUnread = shape is Photo { IsUnread: true };
         var inside = isUnread ? [] : Take(texts, t => shape.Box.Holds(t.Box));
         var inner = Take(shapes, s => shape.Box.Holds(s.Box));
-        if (Surface.Of(shape) is not { } surface) return new Picture(shape.Box, string.Join(' ', inside.OrderBy(t => t.Box.Y).Select(t => t.MarkedText)), isUnread);
+        if (Surface.Of(shape) is not { } surface)
+        {
+            inside = [.. inside.OrderBy(t => t.Box.Y)];
+            return new Picture(shape.Box, string.Join(' ', inside.Select(t => t.MarkedText)), isUnread) { Lines = [.. inside.Select(t => new PictureText(t.Text, t.Box, t.Foot, t.Look.Size))] };
+        }
 
         if (shape is Fill fill) inner.AddRange(fill.Children);
         // The same outline seen twice. A photo is not an outline.
