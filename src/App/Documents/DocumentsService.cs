@@ -16,7 +16,16 @@ public sealed class DocumentsService : IDisposable
     private readonly IFilePicker _picker;
     private readonly WaitingPaths _dropped = new(MostWaiting), _locked = new(MostWaiting), _received = new(MostJoined);
 
-    internal DocumentsService(IFilePicker picker) => _picker = picker;
+    private readonly PrivateFolder _copies;
+    private readonly SystemPictureOpener _systemPictures;
+
+    /// <param name="folder">Of its own: the copies of the pictures that only the system can read.</param>
+    internal DocumentsService(IFilePicker picker, IPictureConverter pictures, string folder, Action<Exception> report)
+    {
+        _picker = picker;
+        _copies = new(folder, report);
+        _systemPictures = new(pictures, _copies);
+    }
 
     internal DocumentShelf Shelf { get; } = new();
 
@@ -86,7 +95,11 @@ public sealed class DocumentsService : IDisposable
         Shelf.Clear();
     }
 
-    public void Dispose() => Shelf.Dispose();
+    public void Dispose()
+    {
+        Shelf.Dispose();
+        _copies.Dispose();
+    }
 
     private string Shelve(string name, IOpenDocument document, CancellationToken cancellationToken)
     {
@@ -97,12 +110,25 @@ public sealed class DocumentsService : IDisposable
         throw new OperationCanceledException(cancellationToken);
     }
 
+    private IOpenDocument Open(string path, string? password, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return DocumentOpener.Open(path, password, cancellationToken);
+        }
+        catch (DocumentException ex) when (ex.Error == DocumentError.UnsupportedFormat)
+        {
+            if (_systemPictures.TryOpen(path, cancellationToken) is { } picture) return picture;
+            throw;
+        }
+    }
+
     private async Task<DocumentChoice> OpenAsync(string path, string? password, CancellationToken cancellationToken)
     {
         var name = Path.GetFileName(path);
         try
         {
-            var document = await Task.Run(() => DocumentOpener.Open(path, password, cancellationToken), cancellationToken);
+            var document = await Task.Run(() => Open(path, password, cancellationToken), cancellationToken);
             var (pages, isSigned) = (document.PageCount, document.IsSigned);
             var isIncomplete = pages > 0 && document.IsIncomplete(0);
             return new(DocumentChoiceStatus.Opened, new(Shelve(name, document, cancellationToken), name, pages, isIncomplete, isSigned), null, name);

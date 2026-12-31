@@ -1,4 +1,4 @@
-namespace PrinterApp.App.Phone;
+namespace PrinterApp.App.Documents;
 
 /// <summary>A folder that lives as long as the app runs. What a forced stop left there is erased at the next start.</summary>
 internal sealed class PrivateFolder : IDisposable

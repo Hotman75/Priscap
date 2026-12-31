@@ -521,6 +521,7 @@
   "error.documentEmpty": "There is no page to print in this file.",
   "error.documentUnreadable": "This file cannot be read. Check that it still exists and that no other program holds it.",
   "error.documentNotOnDisk": "This file is not on your computer yet. Save it first, then drop it here.",
+  "error.pictureNotRead": "Windows cannot read this picture on this computer. Save it as a JPEG or a PDF, then open it again.",
   "error.wrongPassword": "This is not the right password. Try again.",
   "error.pagesNotUnderstood": "Write the pages like this: 1-3, 5.",
   "error.noSuchPage": "This document stops at page {count}.",

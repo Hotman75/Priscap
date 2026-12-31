@@ -30,6 +30,8 @@ public static class BridgeErrorCodes
     public const string DocumentUnreadable = "error.documentUnreadable";
     /// <summary>What was dropped is no file of this computer, such as a picture of a web page. Said by the interface itself.</summary>
     public const string DocumentNotOnDisk = "error.documentNotOnDisk";
+    /// <summary>The system cannot read this kind of picture on this computer.</summary>
+    public const string PictureNotRead = "error.pictureNotRead";
     public const string WrongPassword = "error.wrongPassword";
 
     public const string PagesNotUnderstood = "error.pagesNotUnderstood";
@@ -73,7 +75,7 @@ public static class BridgeErrorCodes
     [
         Unexpected, UnknownCommand, InvalidRequest, Canceled, StorageFailed,
         AddressInvalid, NoAnswer, NameNotFound, NotAPrinter, CertificateRefused, PrinterGone, CannotIdentify, CannotContinue,
-        DocumentGone, DocumentUnsupported, DocumentDamaged, DocumentTooLarge, DocumentEmpty, DocumentUnreadable, DocumentNotOnDisk, WrongPassword,
+        DocumentGone, DocumentUnsupported, DocumentDamaged, DocumentTooLarge, DocumentEmpty, DocumentUnreadable, DocumentNotOnDisk, PictureNotRead, WrongPassword,
         PagesNotUnderstood, NoSuchPage, TooManyPages, NoPrintFormat, AlreadyPrinting,
         PrinterBusy, PrinterNotAccepting, PrintNotAllowed, PrintSettingsRefused, PrintRefused,
         AlreadyScanning, NoScanner, ScanNotPossible, PagesGone, PageChanged, FolderUnavailable, DiskFull, TextNotRead, NoTextFound, WordNotCorrected, TiffTooLarge,

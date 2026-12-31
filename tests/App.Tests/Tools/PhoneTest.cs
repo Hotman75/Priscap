@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Sockets;
+using PrinterApp.App.Documents;
 using PrinterApp.App.Phone;
 using PrinterApp.Bridge.Contract;
 using PrinterApp.Phone;
@@ -108,16 +109,25 @@ public abstract class PhoneTest : ScanTest
         public static LocalNetwork Home() => new("Home", false, IPAddress.Loopback, 8, [new("localhost", FreePort(), "/test/")]);
     }
 
-    internal sealed class FakeConverter : IPhotoConverter
+    internal sealed class FakeConverter : IPictureConverter
     {
         /// <summary>What the photo becomes. Null when it cannot be read.</summary>
         public byte[]? Result { get; set; }
+
+        /// <summary>What the pages of a TIFF become. Null when it cannot be read.</summary>
+        public IReadOnlyList<byte[]>? Pages { get; set; }
 
         public bool TryConvert(string photo, string jpeg)
         {
             if (Result is null) return false;
             File.WriteAllBytes(jpeg, Result);
             return true;
+        }
+
+        public bool TrySplit(string tiff, Func<Stream> newPage, CancellationToken cancellationToken)
+        {
+            foreach (var page in Pages ?? []) newPage().Write(page);
+            return Pages is not null;
         }
     }
 }

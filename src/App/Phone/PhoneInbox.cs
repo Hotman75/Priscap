@@ -9,7 +9,7 @@ using PrinterApp.Phone;
 namespace PrinterApp.App.Phone;
 
 /// <summary>Keeps what the phone sent until the user prints or deletes it. Safe to call from several threads.</summary>
-internal sealed class PhoneInbox(PrivateFolder folder, IPhotoConverter photos, ContentStore content)
+internal sealed class PhoneInbox(PrivateFolder folder, IPictureConverter pictures, ContentStore content)
 {
     /// <summary>As many as can be printed in one go.</summary>
     private const int MostFiles = DocumentsService.MostJoined;
@@ -96,18 +96,18 @@ internal sealed class PhoneInbox(PrivateFolder folder, IPhotoConverter photos, C
 
     private PhoneReceipt Keep(string path, CancellationToken cancellationToken)
     {
-        if (HeicPhoto.IsAt(path))
-        {
-            // Converted beside the photo first: whatever its name is, this one is another.
-            var converted = path + ".tmp";
-            if (!photos.TryConvert(path, converted)) return PhoneReceipt.Unsupported;
-            File.Delete(path);
-            path = Path.ChangeExtension(path, ".jpg");
-            File.Move(converted, path);
-        }
         ReceivedDocument read;
         try
         {
+            if (SystemPictures.KindOf(path) == SystemPicture.Heic)
+            {
+                // Converted beside the photo first: whatever its name is, this one is another.
+                var converted = path + ".tmp";
+                if (!pictures.TryConvert(path, converted)) return PhoneReceipt.Unsupported;
+                File.Delete(path);
+                path = Path.ChangeExtension(path, ".jpg");
+                File.Move(converted, path);
+            }
             read = ReceivedDocument.Read(path, cancellationToken);
         }
         catch (DocumentException ex)

@@ -1,4 +1,5 @@
 using System.Globalization;
+using PrinterApp.App.Documents;
 using PrinterApp.App.Work;
 using PrinterApp.Bridge.Contract;
 using PrinterApp.Bridge.Messaging;

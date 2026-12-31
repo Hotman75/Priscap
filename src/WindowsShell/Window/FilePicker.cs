@@ -7,7 +7,7 @@ namespace PrinterApp.WindowsShell.Window;
 /// <summary>The "Open" dialog of Windows.</summary>
 internal sealed class FilePicker : IFilePicker
 {
-    private const string Known = "*.pdf;*.jpg;*.jpeg;*.png;*.webp;*.bmp;*.gif";
+    private const string Known = "*.pdf;*.jpg;*.jpeg;*.png;*.webp;*.bmp;*.gif;*.tif;*.tiff;*.heic;*.heif;*.avif";
 
     private readonly AskedDialog _dialog = new();
     private Form? _owner;

@@ -84,7 +84,7 @@ internal static class Program
     private static PhoneSetup PhoneExchange() => new(
         ProductInfo.Current.FileName.ToLowerInvariant(),
         new WindowsNetworks(),
-        new WindowsPhotoConverter(),
+        new WindowsPictureConverter(),
         path => Resources.Open("ui/phone/" + path) is { } part ? new PhoneFile(part, MediaTypes.Of(path)) : null,
         NetworkSettings.Open);
 }

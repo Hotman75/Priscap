@@ -1,3 +1,4 @@
+using PrinterApp.App.Documents;
 using PrinterApp.App.Work;
 using PrinterApp.Bridge.Content;
 using PrinterApp.Bridge.Contract;
@@ -32,7 +33,7 @@ public sealed class PhoneService : IDisposable
     {
         (_setup, _report) = (setup, ex => report(PrivateFolder.WithoutNames(ex)));
         _folder = new(root, report);
-        _inbox = new(_folder, setup.Photos, content);
+        _inbox = new(_folder, setup.Pictures, content);
         _desk = new(setup, _inbox, new(work, _folder));
         _inbox.Changed += Tell;
     }

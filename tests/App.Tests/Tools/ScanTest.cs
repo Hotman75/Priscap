@@ -28,7 +28,7 @@ public abstract class ScanTest : SimulatorTest
         System = new(Directory.CreateDirectory(Path.Combine(_folder.Root, "documents")).FullName);
         var data = new DataFolder(Path.Combine(_folder.Root, "data"));
         Printers = new(data, Content, new DeviceNetwork(address => new AddressSource(address), () => [], () => []), _ => { });
-        Documents = new(new NoPicker());
+        Documents = new(new NoPicker(), new PhoneTest.FakeConverter(), Path.Combine(_folder.Root, "opened"), _reported.Enqueue);
         Work = StartWork();
         Scanning = StartScanning();
         Scanning.Changed += activity => _told.Enqueue(activity.Runs is [.., var last] ? last : null);

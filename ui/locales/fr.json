@@ -521,6 +521,7 @@
   "error.documentEmpty": "Ce fichier ne contient aucune page à imprimer.",
   "error.documentUnreadable": "Ce fichier ne peut pas être lu. Vérifiez qu’il existe toujours et qu’aucun autre logiciel ne le bloque.",
   "error.documentNotOnDisk": "Ce fichier n’est pas encore sur votre ordinateur. Enregistrez-le d’abord, puis déposez-le ici.",
+  "error.pictureNotRead": "Windows ne sait pas lire cette image sur cet ordinateur. Enregistrez-la en JPEG ou en PDF, puis ouvrez-la à nouveau.",
   "error.wrongPassword": "Ce n’est pas le bon mot de passe. Réessayez.",
   "error.pagesNotUnderstood": "Écrivez les pages comme ceci : 1-3, 5.",
   "error.noSuchPage": "Ce document s’arrête à la page {count}.",

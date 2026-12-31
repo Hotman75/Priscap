@@ -62,7 +62,7 @@ public sealed class AppHost : IDisposable
         Printers = new PrintersService(folder, Content, network, journal.Failure, note: journal.Information);
         Trouble = new TroubleService(Printers, network, queues, journal.Failure);
         Report = new ProblemReport(ProductInfo.Current.RepositoryUrl, browser, journal.Failure);
-        Documents = new DocumentsService(files);
+        Documents = new DocumentsService(files, phone.Pictures, Path.Combine(WorkRoot(folder), "opened"), journal.Failure);
         Printing = new PrintService(Printers, Documents.Shelf, Content, journal.Failure);
         Work = new WorkService(WorkRoot(folder), folder, Documents.Shelf, Content, folders, recognizer, () => ReadLanguage.Of(Settings.Current.Language), journal.Failure);
         Printing.Printed += Work.NotePrinted;

@@ -54,6 +54,7 @@
     <Project Path="tests/Updates.Tests/Updates.Tests.csproj" />
     <Project Path="tests/WindowsOcr.Tests/WindowsOcr.Tests.csproj" />
     <Project Path="tests/WindowsPlatform.Tests/WindowsPlatform.Tests.csproj" />
+    <Project Path="tests/WindowsShell.Tests/WindowsShell.Tests.csproj" />
     <Project Path="tests/Repository.Tests/Repository.Tests.csproj" />
   </Folder>
 </Solution>

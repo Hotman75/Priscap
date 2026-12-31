@@ -1,4 +1,5 @@
 using System.Net;
+using PrinterApp.App.Documents;
 using PrinterApp.App.Phone;
 using PrinterApp.App.Tests.Tools;
 using PrinterApp.Bridge.Contract;

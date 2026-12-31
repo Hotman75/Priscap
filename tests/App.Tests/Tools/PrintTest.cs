@@ -26,7 +26,7 @@ public abstract class PrintTest : SimulatorTest
     protected PrintTest()
     {
         Printers = new(new DataFolder(DataPath), Content, new DeviceNetwork(address => new AddressSource(address), () => [], () => []), _ => { });
-        Documents = new(Picker);
+        Documents = new(Picker, Converter, CopiesPath, _reported.Enqueue);
         Printing = new(Printers, Documents.Shelf, Content, _reported.Enqueue, new PrintTiming
         {
             BetweenReadings = TimeSpan.FromMilliseconds(15),
@@ -50,6 +50,11 @@ public abstract class PrintTest : SimulatorTest
     protected PrintService Printing { get; }
 
     internal ScriptedPicker Picker { get; } = new();
+
+    internal PhoneTest.FakeConverter Converter { get; } = new();
+
+    /// <summary>Where the pictures that only the system can read are written again.</summary>
+    protected string CopiesPath => Path.Combine(_folder.Root, "opened");
 
     /// <summary>What the interface was told, in order.</summary>
     protected IReadOnlyList<PrintRun?> Told => [.. _told];
