@@ -50,7 +50,7 @@ export function SavePanel({ saving, document, size, t }: Props) {
           <Select
             id={`${id}format`}
             value={choices.format}
-            options={(['pdf', 'searchablePdf', 'archivePdf', 'word', 'openDocument', 'slides', 'webLayout', 'plainText', 'markdown', 'webPage', 'epub', 'jpeg', 'png', 'tiff', 'svg'] as const).map((value) => ({ value, text: t(`save.format.${value}`) }))}
+            options={(['pdf', 'searchablePdf', 'archivePdf', 'word', 'openDocument', 'slides', 'excel', 'openSpreadsheet', 'csv', 'webLayout', 'plainText', 'markdown', 'webPage', 'epub', 'jpeg', 'png', 'tiff', 'svg'] as const).map((value) => ({ value, text: t(`save.format.${value}`) }))}
             onChange={(format) => change({ format })}
           />
         </SettingRow>

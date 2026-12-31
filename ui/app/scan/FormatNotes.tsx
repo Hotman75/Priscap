@@ -1,7 +1,7 @@
 import { useLocale } from 'react-aria-components';
 import type { SaveFormat, TextLanguages } from '../../bridge/contract.generated';
 import type { Translate } from '../../locales/translate';
-import { isTextOnly } from '../pages/textFormat';
+import { isSpreadsheet, isTextOnly } from '../pages/textFormat';
 import { readingNote } from './readingNote';
 
 interface Props {
@@ -22,6 +22,7 @@ export function FormatNotes({ format, text, pageCount, t }: Props) {
       {format === 'slides' && <p className="setting-row-note">{t('save.slides')}</p>}
       {format === 'svg' && <p className="setting-row-note">{t('save.svg')}</p>}
       {format === 'webLayout' && <p className="setting-row-note">{t('save.webLayout')}</p>}
+      {isSpreadsheet(format) && <p className="setting-row-note">{t(format === 'csv' ? 'save.csv' : 'save.sheet')}</p>}
       {isTextOnly(format) && <p className="setting-row-note">{t('save.textOnly')}</p>}
       {(format === 'jpeg' || format === 'png' || format === 'svg') && pageCount > 1 && <p className="setting-row-note">{t('save.perPage')}</p>}
     </>

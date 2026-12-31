@@ -327,8 +327,8 @@ export function fakeScanning(scenario: string | null, send: Send, documents: Fak
       return { font: font ?? 'Arial', fits: next.length <= 16 };
     },
     'pages.save': ({ desk, name, format }) => {
-      const extension = { pdf: 'pdf', searchablePdf: 'pdf', archivePdf: 'pdf', word: 'docx', openDocument: 'odt', plainText: 'txt', markdown: 'md', webPage: 'html', webLayout: 'html', epub: 'epub', jpeg: 'jpg', png: 'png', tiff: 'tif', slides: 'pptx', svg: 'svg' }[format];
-      const isText = ['docx', 'odt', 'txt', 'md', 'html', 'epub', 'pptx'].includes(extension);
+      const extension = { pdf: 'pdf', searchablePdf: 'pdf', archivePdf: 'pdf', word: 'docx', openDocument: 'odt', plainText: 'txt', markdown: 'md', webPage: 'html', webLayout: 'html', epub: 'epub', jpeg: 'jpg', png: 'png', tiff: 'tif', slides: 'pptx', excel: 'xlsx', openSpreadsheet: 'ods', csv: 'csv', svg: 'svg' }[format];
+      const isText = ['docx', 'odt', 'txt', 'md', 'html', 'epub', 'pptx', 'xlsx', 'ods', 'csv'].includes(extension);
       if ((format === 'searchablePdf' || isText) && text.used === null) throw new BridgeError('error.textNotRead');
       const files = format === 'jpeg' || format === 'png' || format === 'svg' ? desks[desk].pages.length : 1;
       desks[desk].markSaved();

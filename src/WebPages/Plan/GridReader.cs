@@ -43,7 +43,7 @@ internal static class GridReader
 
     private static Cell ReadCell(Box place, List<Segment> segments, IReadOnlyList<Box> unread, Photo[] photos)
     {
-        Picture[] shown = [.. photos.Where(p => place.HoldsMiddleOf(p.Box)).Select(p => new Picture(p.Box, TakeText(p.Box, segments), false))];
+        Picture[] shown = [.. photos.Where(p => place.HoldsMiddleOf(p.Box)).Select(p => new Picture(p.Box, p.IsUnread ? "" : TakeText(p.Box, segments), p.IsUnread))];
         Segment[] inside = [.. segments.Where(s => place.HoldsMiddleOf(s.Box)).OrderBy(s => Math.Round(s.Box.Y / 6)).ThenBy(s => s.Box.X)];
         Box[] pictures = [.. unread.Where(place.HoldsMiddleOf)];
         Box? picture = pictures.Length > 0 ? Box.Around(pictures) : null;

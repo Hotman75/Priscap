@@ -80,7 +80,7 @@ internal sealed class PageSaver(SaveFolderChoice folder, ISystemFolders system, 
 
     /// <summary>The pages as they go to the file: those of a web page have to be straight.</summary>
     private static IReadOnlyList<EditedPage> ShownIn(SaveOrder order, WorkingDocument document, ImmutableArray<EditedPage> kept, CancellationToken cancellationToken) =>
-        order.Format == SaveFormat.WebLayout ? StraightPages.Of(document, kept, cancellationToken) : kept;
+        PageWriter.IsRebuilt(order.Format) ? StraightPages.Of(document, kept, cancellationToken) : kept;
 
     private IReadOnlyList<IReadOnlyList<PageWord>>? ReadFor(
         SaveOrder order, WorkingDocument document, IReadOnlyList<EditedPage> shown, IOpenDocument pages, CancellationToken cancellationToken)

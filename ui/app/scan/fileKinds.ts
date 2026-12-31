@@ -6,6 +6,7 @@ export const fileKinds = {
   word: ['word'],
   openDocument: ['openDocument'],
   slides: ['slides'],
+  sheet: ['excel', 'openSpreadsheet', 'csv'],
   image: ['jpeg', 'png', 'tiff', 'svg'],
   web: ['webLayout'],
   text: ['plainText', 'markdown', 'webPage', 'epub'],

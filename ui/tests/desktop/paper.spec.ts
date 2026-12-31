@@ -113,6 +113,24 @@ test('a scan becomes a web page of its own', async () => {
   });
 });
 
+test('a scan becomes a spreadsheet', async () => {
+  test.setTimeout(120_000);
+  await withDevice('scanner', async (app) => {
+    const { page } = app;
+    await page.locator('.top-bar-tab').nth(1).click();
+    await expect(page.getByText('Your sheets are ready')).toBeVisible({ timeout: 20_000 });
+    await start(page).click();
+    await expect(page.getByRole('button', { name: 'Save as PDF' })).toBeVisible({ timeout: 60_000 });
+    await page.getByLabel('Format', { exact: true }).selectOption('csv');
+    await start(page).click();
+    await expect(page.locator('.message-ok')).toBeVisible({ timeout: 60_000 });
+    const files = await readdir(scansOf(app.folder));
+    expect(files).toHaveLength(1);
+    expect(files[0]).toMatch(/\.csv$/);
+    expect((await readFile(join(scansOf(app.folder), files[0]!), 'utf8')).match(/LITTLE/g)).toHaveLength(3);
+  });
+});
+
 test('a page of the glass is copied on paper', async () => {
   test.setTimeout(120_000);
   await withDevice('hp', async ({ page }, printer) => {

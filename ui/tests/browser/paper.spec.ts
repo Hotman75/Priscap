@@ -210,6 +210,21 @@ test('pages saved as a web page that keeps their layout', async ({ page }) => {
   await expect(page.locator('.message-ok')).toBeVisible();
 });
 
+for (const [format, name, note] of [['excel', 'Excel', 'Each page becomes a sheet'], ['openSpreadsheet', 'LibreOffice Calc', 'Each page becomes a sheet'], ['csv', 'CSV', 'The rows of the pages follow one another']] as const) {
+  test(`pages saved as a spreadsheet: ${format}`, async ({ page }) => {
+    await open(page, 'scan');
+    await start(page).click();
+    await expect(button(page, 'Save as PDF')).toBeVisible({ timeout: 10_000 });
+    await page.getByLabel('Format', { exact: true }).selectOption(format);
+    await expect(page.getByText(note)).toBeVisible();
+    await expect(page.getByText('Only the text read on the pages is saved')).toHaveCount(0);
+    await expect(page.getByLabel('Quality', { exact: true })).toHaveCount(0);
+    await check(page, `scan-${format}`);
+    await button(page, `Save as ${name}`).click();
+    await expect(page.locator('.message-ok')).toBeVisible();
+  });
+}
+
 test('pages stay as they are while they are saved', async ({ page }) => {
   await open(page, 'scan', '&slow=3000&slowed=pages.save');
   await start(page).click();

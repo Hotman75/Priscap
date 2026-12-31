@@ -42,8 +42,9 @@ public sealed record PageMove(PageDesk Desk, IReadOnlyList<int> Pages, int? Befo
 
 /// <summary>A searchable PDF looks like a plain one. Its text can also be searched, selected and copied.
 /// The formats for text only hold what was read on the pages. A web page has the text alone; with its layout,
-/// it also has the colors, the pictures, the tables and the fields of the paper.</summary>
-public enum SaveFormat { Pdf, SearchablePdf, ArchivePdf, Word, OpenDocument, PlainText, Markdown, WebPage, WebLayout, Epub, Slides, Jpeg, Png, Tiff, Svg }
+/// it also has the colors, the pictures, the tables and the fields of the paper. A spreadsheet has the text in rows and
+/// columns, with the amounts as numbers.</summary>
+public enum SaveFormat { Pdf, SearchablePdf, ArchivePdf, Word, OpenDocument, PlainText, Markdown, WebPage, WebLayout, Epub, Slides, Excel, OpenSpreadsheet, Csv, Jpeg, Png, Tiff, Svg }
 
 public enum SaveQuality { Original, Standard, Small }
 

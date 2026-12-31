@@ -17,7 +17,9 @@ test('the real app answers commands, shows images and keeps the settings', async
     await page.getByText('Sombre', { exact: true }).click();
     await page.getByText('Économe', { exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Réglages de l’appli' })).toBeVisible();
-    await expect.poll(async () => JSON.parse(await readFile(join(app.folder, 'settings.json'), 'utf8'))).toMatchObject({ data: { theme: 'dark', language: 'french', inkSaving: 'balanced' } });
+    // The file may not be there yet: a failure would end the wait.
+    const saved = () => readFile(join(app.folder, 'settings.json'), 'utf8').then(JSON.parse).catch(() => null);
+    await expect.poll(saved).toMatchObject({ data: { theme: 'dark', language: 'french', inkSaving: 'balanced' } });
     if (process.env.APP_SCREENSHOTS) await page.screenshot({ path: join(process.env.APP_SCREENSHOTS, 'app-settings.png') });
     expect(app.problems).toEqual([]);
     await app.stop();

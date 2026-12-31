@@ -5,5 +5,10 @@ const textFormats: readonly SaveFormat[] = ['word', 'openDocument', 'plainText',
 
 export const isTextOnly = (format: SaveFormat) => textFormats.includes(format);
 
+/** The files whose rows and columns, or whole layout, are rebuilt from the pages. */
+export const isSpreadsheet = (format: SaveFormat) => format === 'excel' || format === 'openSpreadsheet' || format === 'csv';
+
+export const isRebuilt = (format: SaveFormat) => format === 'webLayout' || isSpreadsheet(format);
+
 /** Whether Windows has to read the pages for such a file. */
-export const needsReading = (format: SaveFormat) => format === 'searchablePdf' || format === 'webLayout' || isTextOnly(format);
+export const needsReading = (format: SaveFormat) => format === 'searchablePdf' || isRebuilt(format) || isTextOnly(format);

@@ -6,6 +6,7 @@
 - Scan from the glass or the feeder, turn, crop and move the pages, and save them as PDF, PDF/A for archiving, JPEG, PNG, TIFF or SVG. The text of a PDF can be searched.
 - Save the text read on scanned pages for Word, for LibreOffice, for PowerPoint, or as plain text, Markdown, simple HTML or an EPUB book. Headings, bulleted lists, tables and lines in bold are kept.
 - Save scanned pages as one web page that keeps their layout: colors, pictures, columns, tables, fields and boxes to tick are rebuilt, the text can be changed, and the page adapts to a phone. An amount that had to be read a second time, and is still in doubt, stays a picture.
+- Save scanned pages as a spreadsheet for Excel or LibreOffice, or as CSV: the tables keep their rows and columns, and the amounts are numbers. A place that could not be read is marked with a “?”.
 - Correct the words of a scanned page, or of a document before it is printed. A centered title stays centered, and a date or an amount stays against its margin.
 - Photocopy.
 - Ink: levels, optional saving, what a page costs, and the share a printer spends on its own upkeep when it can be measured or estimated.

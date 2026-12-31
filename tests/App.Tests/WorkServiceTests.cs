@@ -187,6 +187,24 @@ public sealed class WorkServiceTests : ScanTest
         Assert.True(DocumentOn().IsSaved);
     }
 
+    [Theory]
+    [InlineData(SaveFormat.Excel, ".xlsx")]
+    [InlineData(SaveFormat.OpenSpreadsheet, ".ods")]
+    [InlineData(SaveFormat.Csv, ".csv")]
+    public async Task Saves_the_pages_as_one_spreadsheet(SaveFormat format, string extension)
+    {
+        await ScanThreeAsync();
+
+        var saved = Work.Save(Order("Letter") with { Format = format }, Cancel);
+
+        Assert.Equal(("Letter" + extension, 1), (saved.Name, saved.Files));
+        var file = Path.Combine(System.Documents, saved.Name);
+        Assert.Equal(new FileInfo(file).Length, saved.Bytes);
+        if (format == SaveFormat.Csv) Assert.Equal(3, File.ReadAllText(file).Split(FakeTextRecognizer.Word).Length - 1);
+        else Assert.Equal([.. "PK"u8], File.ReadAllBytes(file).Take(2));
+        Assert.True(DocumentOn().IsSaved);
+    }
+
     [Fact]
     public async Task Saves_each_page_as_a_drawing_of_its_own()
     {
@@ -203,6 +221,7 @@ public sealed class WorkServiceTests : ScanTest
     [Theory]
     [InlineData(SaveFormat.Word)]
     [InlineData(SaveFormat.WebLayout)]
+    [InlineData(SaveFormat.Excel)]
     public async Task Does_not_save_the_text_of_pages_without_any(SaveFormat format)
     {
         await ScanThreeAsync();

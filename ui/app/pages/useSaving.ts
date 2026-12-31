@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { Bridge, PageDesk, SavedDocument, SaveFormat, SaveMeasure, SaveQuality, TextLanguages } from '../../bridge';
 import { type Action, useAction } from '../printers/useAction';
 import type { PagesDesk } from './usePagesDesk';
-import { needsReading } from './textFormat';
+import { isRebuilt, needsReading } from './textFormat';
 import { useTextLanguages } from './useTextLanguages';
 
 /** Typing or picking quickly measures only once. */
@@ -61,8 +61,8 @@ export function useSaving(bridge: Bridge, desk: PageDesk, { document, settled }:
   const isEmpty = !pages?.length;
   useEffect(() => {
     setMeasure(null);
-    // Rebuilding web pages takes seconds each: they are not built just to be weighed.
-    if (isEmpty || format === 'webLayout') return;
+    // Rebuilding pages takes seconds each: they are not built just to be weighed.
+    if (isEmpty || isRebuilt(format)) return;
     const abort = new AbortController();
     const timer = setTimeout(() => {
       // Without a size, saving still works.

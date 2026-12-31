@@ -152,6 +152,8 @@ for (const locale of ['en-US', 'fr-FR']) {
         await page.getByRole('dialog').locator('[value="web"]').check();
         await expect(page.getByRole('dialog').getByLabel('Format', { exact: true })).toHaveCount(0);
         await check(page, `save-as-web-${colorScheme}-${locale}`);
+        await page.locator('.save-as input[value=sheet]').check();
+        await check(page, `save-as-sheet-${colorScheme}-${locale}`);
       });
     });
   }
