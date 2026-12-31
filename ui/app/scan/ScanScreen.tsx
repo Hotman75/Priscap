@@ -54,6 +54,8 @@ export function ScanScreen({ scan, pages, saving, unfinished, onPrint, onAddPrin
   const { offer, choices } = settings;
   const { document } = pages;
   const isRunning = run !== null && isScanning(run);
+  // What is being saved stays as it is until the file is there.
+  const isSaving = saving.saving.isRunning;
   const pageCount = document?.pages.length ?? 0;
 
   // The settings have done their part once the pages come.
@@ -65,8 +67,8 @@ export function ScanScreen({ scan, pages, saving, unfinished, onPrint, onAddPrin
     return <ScannerMissing hasPrinter={selected !== null} onAddPrinter={onAddPrinter} onOpenFile={onOpenFile} t={t} />;
   }
 
-  const canSave = pageCount > 0 && !saving.saving.isRunning && saving.choices.name.trim() !== '';
-  const saveText = saving.saving.isRunning ? t('save.running') : t('save.start', { format: formatName(saving.choices.format, t) });
+  const canSave = pageCount > 0 && !isSaving && saving.choices.name.trim() !== '';
+  const saveText = isSaving ? t('save.running') : t('save.start', { format: formatName(saving.choices.format, t) });
 
   if (isCorrecting && document && pageCount > 0 && !isRunning && !saving.saved) {
     return (
@@ -125,7 +127,7 @@ export function ScanScreen({ scan, pages, saving, unfinished, onPrint, onAddPrin
     document && (
       <>
         <SavePanel saving={saving} document={document} size={formats.size} t={t} />
-        <CorrectButton disabled={pageCount === 0} onClick={() => setCorrecting(true)} t={t} />
+        <CorrectButton disabled={pageCount === 0 || isSaving} onClick={() => setCorrecting(true)} t={t} />
         <Button kind="quiet" className="print-more" disabled={pageCount === 0} onClick={onPrint}>
           {t('scan.print')}
         </Button>
@@ -167,7 +169,7 @@ export function ScanScreen({ scan, pages, saving, unfinished, onPrint, onAddPrin
       title={saved && !isRunning && !isAdding ? saved.name : t(title)}
       actions={
         document && !isRunning && !isAdding && !saved ? (
-          <button type="button" className="icon-button" aria-label={t('scan.discard')} title={t('scan.discard')} aria-disabled={scan.starting.isRunning || undefined} onClick={scan.starting.isRunning ? undefined : askToLeave}>
+          <button type="button" className="icon-button" aria-label={t('scan.discard')} title={t('scan.discard')} aria-disabled={scan.starting.isRunning || isSaving || undefined} onClick={scan.starting.isRunning || isSaving ? undefined : askToLeave}>
             <X size={18} aria-hidden />
           </button>
         ) : undefined
@@ -177,7 +179,7 @@ export function ScanScreen({ scan, pages, saving, unfinished, onPrint, onAddPrin
       stageLabel={t('scan.pages')}
       stage={
         document && (pageCount > 0 || !isRunning) ? (
-          <PagesPane key={document.id} desk={pages} document={document} isReadOnly={isRunning} onAdd={isAdding || isPaused ? undefined : () => setAdding(true)} t={t} />
+          <PagesPane key={document.id} desk={pages} document={document} isReadOnly={isRunning || isSaving} onAdd={isAdding || isPaused ? undefined : () => setAdding(true)} t={t} />
         ) : isRunning ? (
           <StageHint icon={ScanLine} title={t('scan.coming')} text={t('scan.coming.text')} />
         ) : (

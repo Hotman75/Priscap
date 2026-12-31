@@ -25,6 +25,11 @@
   cursor: pointer;
 }
 
+/* The last one is alone on its row. */
+.save-as-kinds label:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
 .save-as-kinds label:has(:checked) {
   border-color: var(--accent);
   box-shadow: inset 0 0 0 1px var(--accent);

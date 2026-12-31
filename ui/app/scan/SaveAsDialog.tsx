@@ -6,7 +6,7 @@ import { Select } from '../../design-system/components/Select';
 import { SettingRow } from '../../design-system/components/SettingRow';
 import '../../design-system/components/confirm-dialog.css';
 import type { Translate } from '../../locales/translate';
-import { isTextOnly } from '../pages/textFormat';
+import { needsReading } from '../pages/textFormat';
 import { useTextLanguages } from '../pages/useTextLanguages';
 import { usePrinters } from '../printers/printers';
 import { allKinds, type FileKind, fileKinds, formatFor, kindOf } from './fileKinds';
@@ -43,7 +43,7 @@ function Kinds({ format, pageCount, onSave, onCancel, t }: Omit<Props, 'isOpen'>
   /** By kind, so that passing by another kind loses nothing. */
   const [picked, setPicked] = useState<Partial<Record<FileKind, SaveFormat>>>({});
   const chosen = picked[kind] ?? formatFor(kind, format);
-  const text = useTextLanguages(bridge, chosen === 'searchablePdf' || isTextOnly(chosen));
+  const text = useTextLanguages(bridge, needsReading(chosen));
   const formats: readonly SaveFormat[] = fileKinds[kind];
 
   return (

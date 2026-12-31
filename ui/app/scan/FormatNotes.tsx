@@ -21,6 +21,7 @@ export function FormatNotes({ format, text, pageCount, t }: Props) {
       {reading && <p className="setting-row-note" role="status">{reading}</p>}
       {format === 'slides' && <p className="setting-row-note">{t('save.slides')}</p>}
       {format === 'svg' && <p className="setting-row-note">{t('save.svg')}</p>}
+      {format === 'webLayout' && <p className="setting-row-note">{t('save.webLayout')}</p>}
       {isTextOnly(format) && <p className="setting-row-note">{t('save.textOnly')}</p>}
       {(format === 'jpeg' || format === 'png' || format === 'svg') && pageCount > 1 && <p className="setting-row-note">{t('save.perPage')}</p>}
     </>

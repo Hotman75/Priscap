@@ -7,6 +7,7 @@ export const fileKinds = {
   openDocument: ['openDocument'],
   slides: ['slides'],
   image: ['jpeg', 'png', 'tiff', 'svg'],
+  web: ['webLayout'],
   text: ['plainText', 'markdown', 'webPage', 'epub'],
 } as const satisfies Record<string, readonly SaveFormat[]>;
 

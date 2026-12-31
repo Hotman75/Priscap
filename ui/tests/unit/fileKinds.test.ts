@@ -7,6 +7,8 @@ test('a kind keeps the format already picked in it', () => {
   expect(formatFor('image', 'archivePdf')).toBe('jpeg');
   expect(formatFor('image', 'svg')).toBe('svg');
   expect(kindOf('slides')).toBe('slides');
+  expect(kindOf('webLayout')).toBe('web');
+  expect(kindOf('webPage')).toBe('text');
   expect(kindOf('epub')).toBe('text');
   expect(formatFor('text', 'word')).toBe('plainText');
 });

@@ -2,7 +2,8 @@ namespace PrinterApp.PrinterSim.Imaging;
 
 /// <summary>
 /// The page on the glass: computed, hard to compress and the same at each run. It has gradients,
-/// noise, flat colours, thin slanted lines, a corner mark, and as many black squares as its number.
+/// noise, flat colours, thin slanted lines, a corner mark, a line of text, and as many black squares
+/// as its number.
 /// </summary>
 public static class TestPattern
 {
@@ -13,6 +14,7 @@ public static class TestPattern
     {
         if (x < 10 && y < 10) return (255, 0, 0); // shows a shift
         if (y is >= 150 and < 230 && IsInSquares(page, x)) return (0, 0, 0);
+        if (TestLetters.Covers(x - 150, y - 400)) return (20, 20, 20);
         if (y is >= 700 and < 1100)
         {
             if (x is >= 150 and < 1350) return Gradient(x - 150, y - 700);

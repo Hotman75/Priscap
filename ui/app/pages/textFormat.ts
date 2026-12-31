@@ -4,3 +4,6 @@ import type { SaveFormat } from '../../bridge/contract.generated';
 const textFormats: readonly SaveFormat[] = ['word', 'openDocument', 'plainText', 'markdown', 'webPage', 'epub', 'slides'];
 
 export const isTextOnly = (format: SaveFormat) => textFormats.includes(format);
+
+/** Whether Windows has to read the pages for such a file. */
+export const needsReading = (format: SaveFormat) => format === 'searchablePdf' || format === 'webLayout' || isTextOnly(format);

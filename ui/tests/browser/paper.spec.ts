@@ -183,7 +183,7 @@ test('pages saved as a file to be archived', async ({ page }) => {
   await expect(page.locator('.message-ok')).toBeVisible();
 });
 
-for (const [format, name] of [['word', 'Word'], ['openDocument', 'LibreOffice'], ['plainText', 'text'], ['markdown', 'Markdown'], ['webPage', 'web page'], ['epub', 'EPUB'], ['slides', 'PowerPoint']] as const) {
+for (const [format, name] of [['word', 'Word'], ['openDocument', 'LibreOffice'], ['plainText', 'text'], ['markdown', 'Markdown'], ['webPage', 'simple HTML'], ['epub', 'EPUB'], ['slides', 'PowerPoint']] as const) {
   test(`the text of pages saved for ${name}`, async ({ page }) => {
     await open(page, 'scan');
     await start(page).click();
@@ -196,6 +196,31 @@ for (const [format, name] of [['word', 'Word'], ['openDocument', 'LibreOffice'],
     await expect(page.locator('.message-ok')).toBeVisible();
   });
 }
+
+test('pages saved as a web page that keeps their layout', async ({ page }) => {
+  await open(page, 'scan');
+  await start(page).click();
+  await expect(button(page, 'Save as PDF')).toBeVisible({ timeout: 10_000 });
+  await page.getByLabel('Format', { exact: true }).selectOption('webLayout');
+  await expect(page.getByText('a word or an amount can be misread')).toBeVisible();
+  await expect(page.getByText('Only the text read on the pages is saved')).toHaveCount(0);
+  await expect(page.getByLabel('Quality', { exact: true })).toHaveCount(0);
+  await check(page, 'scan-webLayout');
+  await button(page, 'Save as web page').click();
+  await expect(page.locator('.message-ok')).toBeVisible();
+});
+
+test('pages stay as they are while they are saved', async ({ page }) => {
+  await open(page, 'scan', '&slow=3000&slowed=pages.save');
+  await start(page).click();
+  await expect(button(page, 'Save as PDF')).toBeVisible({ timeout: 10_000 });
+  await expect(button(page, 'Turn right')).toBeVisible();
+  await start(page).click();
+  await expect(start(page)).toHaveText('Saving…');
+  await expect(button(page, 'Turn right')).toHaveCount(0);
+  await expect(page.locator('.correct-way')).toHaveAttribute('aria-disabled', 'true');
+  await expect(page.locator('.message-ok')).toBeVisible();
+});
 
 test('the text of pages is not saved when Windows cannot read it', async ({ page }) => {
   await open(page, 'scan', 'noText');

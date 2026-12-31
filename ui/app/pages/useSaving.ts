@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { Bridge, PageDesk, SavedDocument, SaveFormat, SaveMeasure, SaveQuality, TextLanguages } from '../../bridge';
 import { type Action, useAction } from '../printers/useAction';
 import type { PagesDesk } from './usePagesDesk';
-import { isTextOnly } from './textFormat';
+import { needsReading } from './textFormat';
 import { useTextLanguages } from './useTextLanguages';
 
 /** Typing or picking quickly measures only once. */
@@ -20,9 +20,9 @@ export interface Saving {
   change(part: Partial<SaveChoices>): void;
   folder: string | null;
   chooseFolder(): void;
-  /** Null while the pages are measured. */
+  /** Null while the pages are measured, and for a web page. */
   measure: SaveMeasure | null;
-  /** For the files that hold text only. */
+  /** For the files whose text is read. */
   text: TextLanguages | null;
   saving: Action;
   /** About the folder: picking it, or showing what is in it. */
@@ -48,7 +48,7 @@ export function useSaving(bridge: Bridge, desk: PageDesk, { document, settled }:
   const name = document?.name;
   const pages = document?.pages;
   const { format, quality, maximumBytes } = choices;
-  const text = useTextLanguages(bridge, format === 'searchablePdf' || isTextOnly(format));
+  const text = useTextLanguages(bridge, needsReading(format));
   const readIn = text?.used;
 
   useEffect(() => {
@@ -61,7 +61,8 @@ export function useSaving(bridge: Bridge, desk: PageDesk, { document, settled }:
   const isEmpty = !pages?.length;
   useEffect(() => {
     setMeasure(null);
-    if (isEmpty) return;
+    // Rebuilding web pages takes seconds each: they are not built just to be weighed.
+    if (isEmpty || format === 'webLayout') return;
     const abort = new AbortController();
     const timer = setTimeout(() => {
       // Without a size, saving still works.
