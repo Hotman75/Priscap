@@ -15,6 +15,9 @@ internal sealed partial class NumberReader(char? mark)
 
     public static NumberReader For(IEnumerable<string> texts) => new(FindMark(texts));
 
+    /// <summary>Whether it is written as a number is, even one that could be read in two ways.</summary>
+    public static bool IsLikeNumber(string text) => Split(text) is not null;
+
     public CellNumber? Read(string text)
     {
         if (Split(text) is not { } parts) return null;
@@ -40,6 +43,8 @@ internal sealed partial class NumberReader(char? mark)
             // One sign only between the groups, of three digits but for the first.
             if (whole.Where(c => !char.IsAsciiDigit(c)).Distinct().Count() > 1) return null;
             if (groups[0].Length is 0 or > 3 || groups.Skip(1).Any(g => g.Length != 3)) return null;
+            // Without money nor decimals, it is as well the address of a machine, or a phone.
+            if (groups.Length > 2 && whole.Contains('.') && decimals.Length == 0 && !parts.IsMoney) return null;
             (whole, isGrouped) = (string.Concat(groups), true);
         }
         // A phone, a reference or a code: its zeros matter.
@@ -60,9 +65,8 @@ internal sealed partial class NumberReader(char? mark)
     private static char? MarkOf(string text)
     {
         if (Split(text) is not { } parts || Certain(parts.Digits) is not { } mark || new NumberReader(null).Read(text) is not { } number) return null;
-        var isMoney = parts.IsPercentage || parts.Before.Length > 0 || parts.After.Length > 0;
         var hasBoth = parts.Digits.Contains(',') && parts.Digits.Contains('.');
-        return isMoney || hasBoth || number.Look.Decimals == 2 && Math.Abs(number.Value) > LongestMonth ? mark : null;
+        return parts.IsPercentage || parts.IsMoney || hasBoth || number.Look.Decimals == 2 && Math.Abs(number.Value) > LongestMonth ? mark : null;
     }
 
     /// <summary>The mark before the decimals. Null for "1,250", which is not the same number everywhere, and without decimals.</summary>
@@ -88,7 +92,10 @@ internal sealed partial class NumberReader(char? mark)
             before.Trim().Length > 0 ? before : "", isPercentage ? "" : after, isPercentage);
     }
 
-    private readonly record struct Parts(string Digits, bool IsNegative, string Before, string After, bool IsPercentage);
+    private readonly record struct Parts(string Digits, bool IsNegative, string Before, string After, bool IsPercentage)
+    {
+        public bool IsMoney => Before.Length > 0 || After.Length > 0;
+    }
 
     [GeneratedRegex(@"\s+")]
     private static partial Regex Spaces();

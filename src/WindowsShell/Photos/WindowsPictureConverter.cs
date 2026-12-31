@@ -70,7 +70,7 @@ internal sealed class WindowsPictureConverter : IPictureConverter
         var decoder = await BitmapDecoder.CreateAsync(source.AsRandomAccessStream());
         CheckSize(decoder);
         var isOpaque = decoder.BitmapAlphaMode == BitmapAlphaMode.Ignore;
-        using var picture = await decoder.GetSoftwareBitmapAsync(BitmapPixelFormat.Bgra8, isOpaque ? BitmapAlphaMode.Ignore : BitmapAlphaMode.Premultiplied, new BitmapTransform(),
+        using var picture = await decoder.GetSoftwareBitmapAsync(BitmapPixelFormat.Bgra8, isOpaque ? BitmapAlphaMode.Ignore : BitmapAlphaMode.Premultiplied, Reduce(decoder, ScaleOf(decoder)),
             ExifOrientationMode.RespectExifOrientation, ColorManagementMode.ColorManageToSRgb);
 
         await using var target = new FileStream(jpeg, FileMode.Create, FileAccess.ReadWrite);
@@ -138,18 +138,22 @@ internal sealed class WindowsPictureConverter : IPictureConverter
         if ((long)frame.PixelWidth * frame.PixelHeight > DocumentLimits.AnnouncedPixels) throw new DocumentException(DocumentError.TooLarge);
     }
 
+    /// <summary>An A4 page at 1200 dpi is more than what is held in memory afterwards: it comes smaller, for the same size on paper.</summary>
+    private static double ScaleOf(IBitmapFrame frame) =>
+        Math.Min(1, Math.Sqrt((double)DocumentLimits.DecodedPixels / ((long)frame.PixelWidth * frame.PixelHeight)));
+
+    private static BitmapTransform Reduce(IBitmapFrame frame, double scale) => scale == 1 ? new() : new()
+    {
+        ScaledWidth = Math.Max(1, (uint)(frame.PixelWidth * scale)),
+        ScaledHeight = Math.Max(1, (uint)(frame.PixelHeight * scale)),
+        InterpolationMode = BitmapInterpolationMode.Fant,
+    };
+
     private static async Task WritePageAsync(BitmapFrame frame, Stream page)
     {
-        // An A4 page at 1200 dpi is more than what is held in memory afterwards: it comes smaller, for the same size on paper.
-        var scale = Math.Min(1, Math.Sqrt((double)DocumentLimits.DecodedPixels / ((long)frame.PixelWidth * frame.PixelHeight)));
-        var transform = scale == 1 ? new BitmapTransform() : new BitmapTransform
-        {
-            ScaledWidth = Math.Max(1, (uint)(frame.PixelWidth * scale)),
-            ScaledHeight = Math.Max(1, (uint)(frame.PixelHeight * scale)),
-            InterpolationMode = BitmapInterpolationMode.Fant,
-        };
+        var scale = ScaleOf(frame);
         var alpha = frame.BitmapAlphaMode == BitmapAlphaMode.Ignore ? BitmapAlphaMode.Ignore : BitmapAlphaMode.Straight;
-        using var picture = await frame.GetSoftwareBitmapAsync(BitmapPixelFormat.Bgra8, alpha, transform,
+        using var picture = await frame.GetSoftwareBitmapAsync(BitmapPixelFormat.Bgra8, alpha, Reduce(frame, scale),
             ExifOrientationMode.RespectExifOrientation, ColorManagementMode.ColorManageToSRgb);
         // Windows makes up a density when the file has none, which would give a page of the size of a poster.
         var (dpiX, dpiY) = await ReadTagAsync(frame, DensityTag) is null ? (PhotoDpi, PhotoDpi) : (frame.DpiX * scale, frame.DpiY * scale);

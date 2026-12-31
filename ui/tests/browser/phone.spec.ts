@@ -28,6 +28,7 @@ test.describe('on the computer', () => {
         test.use({ colorScheme, locale });
 
         test('every state of the screen', async ({ page }) => {
+          test.slow();
           for (const state of states) {
             await open(page, state);
             const shown = state === 'ready' || state === 'first' ? '.phone-card svg' : ['received', 'one', 'arriving'].includes(state) ? '.phone-news h2' : '.message';

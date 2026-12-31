@@ -115,7 +115,7 @@ public sealed class AppHost : IDisposable
     {
         // First without holding anything: while a photocopy waits, the user must not be refused a print now and then.
         // A window that closes under a dialog of Windows may never end.
-        if (_files.IsAsking || _folders.IsAsking || Work.IsBusy || Phone.IsBusy) return null;
+        if (_files.IsAsking || _folders.IsAsking || Work.IsBusy || Phone.IsBusy || Documents.HoldsReceived) return null;
         var held = new Holds();
         if (held.Add(Printing.TryHold()) && held.Add(Scanning.TryHold()) && held.Add(Work.TryHold())) return held;
         held.Dispose();

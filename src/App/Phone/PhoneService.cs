@@ -26,6 +26,7 @@ public sealed class PhoneService : IDisposable
     private PhoneServer? _server;
     private LocalNetwork? _network;
     private PhoneStage _stage = PhoneStage.Off;
+    private bool _isNetworkFailing;
     private PhoneCodeDrawing? _code;
     private string? _address;
 
@@ -102,7 +103,7 @@ public sealed class PhoneService : IDisposable
 
     internal void Remove(string id) => _inbox.Remove(id);
 
-    internal IReadOnlyList<string> Take(int most) => _inbox.Take(most);
+    internal IReadOnlyList<T> Take<T>(int most, Func<string, T> keep) => _inbox.Take(most, keep);
 
     internal void OpenNetworkSettings()
     {
@@ -177,11 +178,15 @@ public sealed class PhoneService : IDisposable
     {
         try
         {
-            return _setup.Networks.Find(_setup.Folder);
+            var network = _setup.Networks.Find(_setup.Folder);
+            _isNetworkFailing = false;
+            return network;
         }
         catch (Exception ex)
         {
-            _report(ex);
+            // Asked again and again: told once, or the journal would hold nothing else.
+            if (!_isNetworkFailing) _report(ex);
+            _isNetworkFailing = true;
             return null;
         }
     }

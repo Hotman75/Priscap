@@ -23,6 +23,8 @@ public sealed class NumberReaderTests
     [InlineData("€-12", "-12")]
     [InlineData("-$5", "-5")]
     [InlineData("5,5 %", "0.055")]
+    [InlineData("1.234.567 €", "1234567")]
+    [InlineData("1.234.567,50", "1234567.5")]
     public void An_amount_is_a_number(string text, string value) => Assert.Equal(value, Read(text));
 
     [Theory]
@@ -41,6 +43,8 @@ public sealed class NumberReaderTests
     [InlineData("--5")]
     [InlineData("2-100")]
     [InlineData("1 234,567 890")]
+    [InlineData("192.168.100.200")]
+    [InlineData("555.123.456")]
     public void What_only_looks_like_one_stays_a_text(string text) => Assert.Null(Read(text));
 
     [Fact]

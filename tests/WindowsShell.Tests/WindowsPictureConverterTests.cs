@@ -71,6 +71,20 @@ public sealed class WindowsPictureConverterTests : IDisposable
     }
 
     [Fact]
+    public async Task A_photo_larger_than_what_is_held_in_memory_comes_smaller()
+    {
+        const int width = 12_000, height = 9_000;
+        var large = Path.Combine(_folder.Root, "large.bmp");
+        await File.WriteAllBytesAsync(large, OneBitBitmap(width, height), Cancel);
+        var jpeg = Path.Combine(_folder.Root, "large.jpg");
+        Assert.True(_converter.TryConvert(large, jpeg));
+        await using var file = File.OpenRead(jpeg);
+        var picture = await BitmapDecoder.CreateAsync(file.AsRandomAccessStream());
+        Assert.InRange((long)picture.PixelWidth * picture.PixelHeight, DocumentLimits.DecodedPixels * 9 / 10, DocumentLimits.DecodedPixels);
+        Assert.Equal((double)width / height, (double)picture.PixelWidth / picture.PixelHeight, 0.01);
+    }
+
+    [Fact]
     public async Task What_is_transparent_in_a_photo_is_white_and_not_the_black_under_it()
     {
         var jpeg = Path.Combine(_folder.Root, "logo.jpg");
@@ -198,6 +212,29 @@ public sealed class WindowsPictureConverterTests : IDisposable
                 else file.Position += 4;
             }
         }
+    }
+
+    /// <summary>Many pixels in a small file.</summary>
+    private static byte[] OneBitBitmap(int width, int height)
+    {
+        const int start = 62;
+        var stride = (width + 31) / 32 * 4;
+        using var file = new MemoryStream();
+        using var writer = new BinaryWriter(file);
+        writer.Write("BM"u8);
+        writer.Write(start + stride * height);
+        writer.Write(0);
+        writer.Write(start);
+        writer.Write(40);
+        writer.Write(width);
+        writer.Write(height);
+        writer.Write((short)1);
+        writer.Write((short)1);
+        for (var i = 0; i < 6; i++) writer.Write(0);
+        writer.Write(0x00000000);
+        writer.Write(0x00ffffff);
+        writer.Write(new byte[stride * height]);
+        return file.ToArray();
     }
 
     private sealed record Frame(int Width, int Height, double DpiX, double DpiY)

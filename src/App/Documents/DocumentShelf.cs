@@ -13,21 +13,28 @@ internal sealed class DocumentShelf : IDisposable
 
     public event Action<string>? Removed;
 
+    /// <summary>For a document made from another one: that one, then the new one.</summary>
+    public event Action<string, string>? Derived;
+
     /// <param name="document">Belongs to the shelf from now on, even when it is refused.</param>
+    /// <param name="source">The document of the shelf that it is made from, if there is one.</param>
     /// <exception cref="BridgeException">The app is closing.</exception>
-    public string Add(string name, IOpenDocument document)
+    public string Add(string name, IOpenDocument document, string? source = null)
     {
         var id = Guid.NewGuid().ToString("N");
+        bool isAdded;
         lock (_gate)
         {
-            if (!_isClosed)
-            {
-                _entries.Add(id, new(name, document));
-                return id;
-            }
+            isAdded = !_isClosed;
+            if (isAdded) _entries.Add(id, new(name, document));
         }
-        document.Dispose();
-        throw new BridgeException(BridgeErrorCodes.Canceled);
+        if (!isAdded)
+        {
+            document.Dispose();
+            throw new BridgeException(BridgeErrorCodes.Canceled);
+        }
+        if (source is not null) Derived?.Invoke(source, id);
+        return id;
     }
 
     public bool Holds(string id)

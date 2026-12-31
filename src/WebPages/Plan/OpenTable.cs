@@ -29,7 +29,7 @@ internal static class OpenTable
         var top = drawn.Length > 0 ? middles[0] - step / 2 : text.Y;
 
         var (sides, starts) = FindColumns(rows, around, margin);
-        IReadOnlyList<Cell>[] cells = [.. rows.Select(r => r.Select((s, i) => new Cell(s.MarkedText, sides[i], s.Look, s.Color, margin > 0 ? margin : null)).ToArray())];
+        IReadOnlyList<Cell>[] cells = [.. rows.Select(r => r.Select((s, i) => new Cell(s.MarkedText, sides[i], s.Look, s.Color, margin > 0 ? margin : null) { Lines = [new(s.Box, [s.MarkedText])] }).ToArray())];
         // A color that comes back is not that of a heading.
         var isHeading = colors[0] is { } first && !colors.Skip(1).Any(c => c is not null && c.Color.Apart(first.Color) < 16);
         Shade? heading = isHeading ? colors[0]!.Color : GridReader.IsHeading(cells) ? colors[0]?.Color ?? new(255, 255, 255) : null;

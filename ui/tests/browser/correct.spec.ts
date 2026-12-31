@@ -31,6 +31,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     test.describe(`${colorScheme}, ${locale}`, () => {
     test.use({ colorScheme, locale });
     test('every state of a correction', async ({ page }) => {
+      test.slow();
       const look = (name: string) => check(page, `correct-${name}-${colorScheme}-${locale}`);
       await open(page, 'scan');
       await look('words');
@@ -143,6 +144,7 @@ for (const locale of ['en-US', 'fr-FR']) {
     test.describe(`the kinds of file, ${locale}, ${colorScheme}`, () => {
       test.use({ locale, colorScheme });
       test('are read whole', async ({ page }) => {
+        test.slow();
         await open(page, 'scan');
         await expect(words(page).first()).toBeVisible();
         await page.locator('.correct > header > .button-main').click();

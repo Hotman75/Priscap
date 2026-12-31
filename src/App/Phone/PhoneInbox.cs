@@ -81,17 +81,20 @@ internal sealed class PhoneInbox(PrivateFolder folder, IPictureConverter picture
 
     /// <summary>Forgets the files, which stay on the disk until the app closes: whoever takes them opens them.</summary>
     /// <param name="most">The first ones only: the others wait here.</param>
-    public IReadOnlyList<string> Take(int most)
+    /// <param name="keep">Called for each file while it is still here: there is no moment when nobody holds it.</param>
+    public IReadOnlyList<T> Take<T>(int most, Func<string, T> keep)
     {
         List<Kept> taken;
+        T[] kept;
         lock (_gate)
         {
             taken = [.. _files.Take(most)];
+            kept = [.. taken.Select(f => keep(f.Path))];
             _files.RemoveRange(0, taken.Count);
         }
         taken.ForEach(Withdraw);
         if (taken.Count > 0) Changed?.Invoke();
-        return [.. taken.Select(f => f.Path)];
+        return kept;
     }
 
     private PhoneReceipt Keep(string path, CancellationToken cancellationToken)

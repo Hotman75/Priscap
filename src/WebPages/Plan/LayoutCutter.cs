@@ -15,16 +15,18 @@ internal static class LayoutCutter
         if (bands.Count > 1)
         {
             if (SideBySide.Find(bands) is not var (first, count, sides)) return new Pile(box, [.. bands.Select(Cut)]);
-            var row = new Row(Box.Around(sides.SelectMany(s => s).Select(b => b.Box)), JoinLines(sides));
+            var row = InRow(Box.Around(sides.SelectMany(s => s).Select(b => b.Box)), sides);
             return count == bands.Count ? row : new Pile(box, [.. bands.Take(first).Select(Cut), row, .. bands.Skip(first + count).Select(Cut)]);
         }
         var columns = Split(blocks, b => (b.X, b.Right), BetweenColumns);
-        if (columns.Count > 1)
-        {
-            var row = JoinLines(columns);
-            return row.Count == 1 ? row[0] : new Row(box, row);
-        }
-        return new Pile(box, [.. blocks.OrderBy(b => b.Box.Y)]);
+        return columns.Count > 1 ? InRow(box, columns) : new Pile(box, [.. blocks.OrderBy(b => b.Box.Y)]);
+    }
+
+    /// <summary>A text and the upright line before it are one block: they make no row.</summary>
+    private static Block InRow(Box box, List<List<Block>> columns)
+    {
+        var row = JoinLines(columns);
+        return row.Count == 1 ? row[0] : new Row(box, row);
     }
 
     /// <summary>An upright line is drawn at the start of the column that comes after it.</summary>

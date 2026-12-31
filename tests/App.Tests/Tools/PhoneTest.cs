@@ -13,6 +13,7 @@ namespace PrinterApp.App.Tests.Tools;
 public abstract class PhoneTest : ScanTest
 {
     private readonly ConcurrentQueue<PhoneState> _states = [];
+    private readonly ConcurrentQueue<Exception> _failures = [];
     private readonly HttpClient _client = new();
 
     protected PhoneTest() => Phone = Start(new());
@@ -25,6 +26,9 @@ public abstract class PhoneTest : ScanTest
 
     /// <summary>What the screen was told, in order.</summary>
     internal IReadOnlyList<PhoneState> States => [.. _states];
+
+    /// <summary>What the service wrote in the journal.</summary>
+    protected IReadOnlyList<Exception> Failures => [.. _failures];
 
     protected string PhoneFolder => Path.Combine(System.Documents, "phone");
 
@@ -43,7 +47,7 @@ public abstract class PhoneTest : ScanTest
             Patience = patience ?? TimeSpan.FromMinutes(5),
             Limits = limits,
         };
-        var service = new PhoneService(setup, PhoneFolder, Work, Content, _ => { });
+        var service = new PhoneService(setup, PhoneFolder, Work, Content, _failures.Enqueue);
         service.Changed += _states.Enqueue;
         return service;
     }
@@ -99,8 +103,16 @@ public abstract class PhoneTest : ScanTest
         /// <summary>How many of the next readings find nothing.</summary>
         public int Missing { get; set; }
 
+        /// <summary>How many of the next readings fail.</summary>
+        public int Failing { get; set; }
+
         public LocalNetwork? Find(string folder)
         {
+            if (Failing > 0)
+            {
+                Failing--;
+                throw new InvalidOperationException("No answer.");
+            }
             if (Missing == 0) return Now;
             Missing--;
             return null;

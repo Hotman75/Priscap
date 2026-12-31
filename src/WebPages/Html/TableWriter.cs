@@ -60,9 +60,13 @@ internal sealed class TableWriter(PageContext page, PictureWriter pictures)
             ("color", cell.Color is { } color ? page.ColorOf(color) : null),
             ("font-weight", (isHeading, cell.IsBold) switch { (false, true) => "700", (true, false) when cell.Look is not null => "400", _ => null }),
             ("font-style", cell.Look?.IsItalic == true ? "italic" : null));
-        object?[] content = [.. (cell.Photos ?? []).Select(pictures.WriteInCell), cell.Text, cell.Unread is { } unread ? pictures.WriteInCell(new(unread, "", true)) : null];
+        object?[] content = [.. (cell.Photos ?? []).Select(pictures.WriteInCell), .. WriteLines(cell), cell.Unread is { } unread ? pictures.WriteInCell(new(unread, "", true)) : null];
         return Element.Of(isHeading ? "th" : "td", style, isHeading ? Element.Attribute("scope", "col") : null, content);
     }
+
+    /// <summary>Only the lines that end on purpose do so on any screen.</summary>
+    private static IEnumerable<object> WriteLines(Cell cell) =>
+        cell.Lines.SelectMany((l, i) => i + 1 == cell.Lines.Count ? (object[])[l.Text] : l.GoesOn ? [l.Text + " "] : [l.Text, Element.Void("br", null)]);
 
     private string? LineOf(Table table) => table.Line is { } line ? $"1px solid {page.Styles.Color(line)}" : null;
 }

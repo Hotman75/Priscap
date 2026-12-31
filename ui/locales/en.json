@@ -32,7 +32,7 @@
   "updates.downloading.text": "You can carry on. It will install once your prints, scans and photocopies are done.",
   "updates.cancel": "Cancel",
   "updates.waiting": "{name} {version} is downloaded.",
-  "updates.waiting.text": "It installs once your prints, scans and photocopies are done.",
+  "updates.waiting.text": "It installs once your prints, scans and photocopies are done, and the files from your phone are closed.",
   "updates.installing": "{name} closes to update, then opens again.",
   "updates.done": "{name} is up to date: version {version}.",
   "updates.failed": "The update was not installed.",

@@ -136,7 +136,9 @@ public sealed class WorkService : IDisposable
             throw new BridgeException(BridgeErrorCodes.PagesGone);
         }
         var isIncomplete = desk == PageDesk.Print && Enumerable.Range(0, count).Any(pages.IsIncomplete);
-        var id = _shelf.Add(document.Name, pages);
+        string? source = null;
+        if (desk == PageDesk.Print) lock (_taking) source = _taken;
+        var id = _shelf.Add(document.Name, pages, source);
         lock (_gate) _sent[desk] = (id, content);
         if (cancellationToken.IsCancellationRequested)
         {

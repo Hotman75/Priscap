@@ -165,4 +165,29 @@ public sealed class LayoutTests
 
         for (var i = 0; i < 4; i++) Assert.True(text.IndexOf($"Value {i}", StringComparison.Ordinal) < text.IndexOf($"Name {i + 1}", StringComparison.Ordinal), text);
     }
+
+    /// <summary>The upright line belongs to the title: nothing is beside it.</summary>
+    [Fact]
+    public void A_title_after_an_upright_line_is_written()
+    {
+        var page = new WrittenPage(new DrawnPage()
+            .Fill(60, 40, 4, 40, DrawnPage.Green).Write("The green workshop", 76, 70, 26, isBold: true)
+            .Fill(60, 100, 680, 1.4, DrawnPage.Line)
+            .Write("The doors open at nine on the first day.", 60, 140));
+
+        page.With("The green workshop");
+        page.With("The doors open at nine on the first day.");
+    }
+
+    [Fact]
+    public void Lines_of_a_cell_that_end_on_purpose_do_so_on_the_web_page()
+    {
+        var page = new WrittenPage(new DrawnPage().Lines([60, 380, 734], [100, 134, 210])
+            .Write("Place", 72, 122).Write("Day", 392, 122)
+            .Write("12 mill road", 72, 156).Write("Greenfield", 72, 178).Write("Monday", 392, 156));
+
+        Assert.Single(page.One("table").Descendants("br"));
+        // A browser takes the end of such an element for a second one.
+        Assert.DoesNotContain("</br>", page.Html, StringComparison.Ordinal);
+    }
 }

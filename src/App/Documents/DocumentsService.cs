@@ -16,18 +16,25 @@ public sealed class DocumentsService : IDisposable
     private readonly IFilePicker _picker;
     private readonly WaitingPaths _dropped = new(MostWaiting), _locked = new(MostWaiting), _received = new(MostJoined);
 
+    private readonly ReceivedDocuments _fromPhone;
     private readonly PrivateFolder _copies;
     private readonly SystemPictureOpener _systemPictures;
 
     /// <param name="folder">Of its own: the copies of the pictures that only the system can read.</param>
-    internal DocumentsService(IFilePicker picker, IPictureConverter pictures, string folder, Action<Exception> report)
+    internal DocumentsService(IFilePicker picker, IPictureConverter pictures, string folder, Action<Exception> report, TimeProvider? time = null)
     {
+        _fromPhone = new(time ?? TimeProvider.System);
+        Shelf.Removed += _fromPhone.Closed;
+        Shelf.Derived += (source, id) => _fromPhone.Joined([source], id, Shelf);
         _picker = picker;
         _copies = new(folder, report);
         _systemPictures = new(pictures, _copies);
     }
 
     internal DocumentShelf Shelf { get; } = new();
+
+    /// <summary>Whether a file of the phone is open, or about to be: it would be lost if the app closed.</summary>
+    internal bool HoldsReceived => _fromPhone.HasAny;
 
     /// <summary>To call when files are dropped on the window, before the interface asks for them.</summary>
     /// <param name="token">Chosen by the interface.</param>
@@ -39,7 +46,11 @@ public sealed class DocumentsService : IDisposable
 
     /// <summary>For a file that the phone sent. It opens like a dropped one.</summary>
     /// <returns>Its token.</returns>
-    internal string Offer(string path) => _received.Put(path);
+    internal string Offer(string path)
+    {
+        _fromPhone.Expect(path);
+        return _received.Put(path);
+    }
 
     internal async Task<DocumentChoice> ChooseAsync(CancellationToken cancellationToken) =>
         await _picker.PickAsync(cancellationToken) is { } path
@@ -72,7 +83,9 @@ public sealed class DocumentsService : IDisposable
             var joined = new JoinedDocument([.. parts]);
             var (pages, isSigned) = (joined.PageCount, joined.IsSigned);
             parts.Clear();
-            return new(Shelve(name, joined, cancellationToken), name, pages, isIncomplete, isSigned);
+            var together = Shelve(name, joined, cancellationToken);
+            _fromPhone.Joined(ids, together, Shelf);
+            return new(together, name, pages, isIncomplete, isSigned);
         }
         catch (DocumentException ex)
         {
@@ -92,6 +105,7 @@ public sealed class DocumentsService : IDisposable
         _dropped.Clear();
         _received.Clear();
         _locked.Clear();
+        _fromPhone.Clear();
         Shelf.Clear();
     }
 
@@ -131,14 +145,20 @@ public sealed class DocumentsService : IDisposable
             var document = await Task.Run(() => Open(path, password, cancellationToken), cancellationToken);
             var (pages, isSigned) = (document.PageCount, document.IsSigned);
             var isIncomplete = pages > 0 && document.IsIncomplete(0);
-            return new(DocumentChoiceStatus.Opened, new(Shelve(name, document, cancellationToken), name, pages, isIncomplete, isSigned), null, name);
+            var id = Shelve(name, document, cancellationToken);
+            _fromPhone.Opened(path, id, Shelf);
+            return new(DocumentChoiceStatus.Opened, new(id, name, pages, isIncomplete, isSigned), null, name);
         }
         catch (DocumentException ex) when (ex.Error == DocumentError.PasswordRequired)
         {
+            _fromPhone.WaitLonger(path);
             return new(DocumentChoiceStatus.Locked, null, _locked.Put(path), name);
         }
         catch (DocumentException ex)
         {
+            // A wrong password can be typed again.
+            if (ex.Error == DocumentError.WrongPassword) _fromPhone.WaitLonger(path);
+            else _fromPhone.GiveUp(path);
             // Without the cause: it may hold the path.
             throw new BridgeException(DocumentFailures.CodeOf(ex.Error));
         }

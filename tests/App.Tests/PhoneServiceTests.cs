@@ -149,7 +149,7 @@ public sealed class PhoneServiceTests : PhoneTest
     {
         await OpenAsync();
         await SendAsync(name, PageDocuments.MixedSizes());
-        var kept = Assert.Single(Phone.Take(50));
+        var kept = Assert.Single(Phone.Take(50, path => path));
         Assert.StartsWith(PhoneFolder + Path.DirectorySeparatorChar, Path.GetFullPath(kept), StringComparison.OrdinalIgnoreCase);
         Assert.True(File.Exists(kept));
         Assert.Equal(-1, Path.GetFileName(kept).IndexOfAny(['\\', '/', ':']));
@@ -163,9 +163,9 @@ public sealed class PhoneServiceTests : PhoneTest
         await SendAsync("Two.jpg", ImageDocuments.Oriented(1));
         var picture = Phone.State.Files[1].Picture!;
 
-        var taken = Phone.Take(50);
+        var taken = Phone.Take(50, path => path);
         Assert.Equal(["One.pdf", "Two.jpg"], taken.Select(Path.GetFileName));
-        Assert.Empty(Phone.Take(50));
+        Assert.Empty(Phone.Take(50, path => path));
         Assert.Empty(States[^1].Files);
         Assert.Null(Content.Find(picture));
         Assert.Equal(PhoneStage.Ready, Phone.State.Stage);
@@ -179,8 +179,8 @@ public sealed class PhoneServiceTests : PhoneTest
     {
         await OpenAsync();
         foreach (var name in new[] { "1.png", "2.png", "3.png" }) await SendAsync(name, ImageDocuments.OnePixel());
-        Assert.Equal(["1.png", "2.png"], Phone.Take(2).Select(Path.GetFileName));
-        Assert.Empty(Phone.Take(0));
+        Assert.Equal(["1.png", "2.png"], Phone.Take(2, path => path).Select(Path.GetFileName));
+        Assert.Empty(Phone.Take(0, path => path));
         Assert.Equal("3.png", Assert.Single(Phone.State.Files).Name);
     }
 
@@ -203,6 +203,19 @@ public sealed class PhoneServiceTests : PhoneTest
         await UntilAsync(() => Networks.Missing == 0);
         await Task.Delay(100, Cancel);
         Assert.Equal((PhoneStage.Ready, address), (Phone.State.Stage, Phone.Address));
+    }
+
+    [Fact]
+    public async Task A_network_that_keeps_failing_is_told_once_each_time_it_starts()
+    {
+        await OpenAsync();
+        for (var times = 1; times <= 2; times++)
+        {
+            Networks.Failing = 4;
+            await UntilAsync(() => Networks.Failing == 0);
+            await Task.Delay(100, Cancel);
+            Assert.Equal(times, Failures.Count);
+        }
     }
 
     [Fact]

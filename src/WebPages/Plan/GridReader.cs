@@ -44,13 +44,15 @@ internal static class GridReader
     private static Cell ReadCell(Box place, List<Segment> segments, IReadOnlyList<Box> unread, Photo[] photos)
     {
         Picture[] shown = [.. photos.Where(p => place.HoldsMiddleOf(p.Box)).Select(p => new Picture(p.Box, p.IsUnread ? "" : TakeText(p.Box, segments), p.IsUnread))];
-        Segment[] inside = [.. segments.Where(s => place.HoldsMiddleOf(s.Box)).OrderBy(s => Math.Round(s.Box.Y / 6)).ThenBy(s => s.Box.X)];
+        Segment[] inside = [.. segments.Where(s => place.HoldsMiddleOf(s.Box))];
         Box[] pictures = [.. unread.Where(place.HoldsMiddleOf)];
         Box? picture = pictures.Length > 0 ? Box.Around(pictures) : null;
         if (inside.Length == 0) return new("", picture is { } alone ? FindSide(place, alone) : Side.Start, null, null, null, picture, shown);
         segments.RemoveAll(inside.Contains);
         var text = Box.Around(inside.Select(s => s.Box));
-        return new(string.Join(' ', inside.Select(s => s.MarkedText)), FindSide(place, text), inside[0].Look, inside[0].Color, text.X - place.X, picture, shown);
+        var lines = CellLine.Of(place, inside);
+        var first = inside.MinBy(s => (s.Box.MiddleY > lines[0].Box.Bottom, s.Box.X))!;
+        return new(string.Join(' ', lines.Select(l => l.Text)), FindSide(place, text), first.Look, first.Color, text.X - place.X, picture, shown) { Lines = lines };
     }
 
     private static Side FindSide(Box cell, Box content)

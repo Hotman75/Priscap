@@ -32,7 +32,7 @@
   "updates.downloading.text": "Vous pouvez continuer. Elle s’installera quand vos impressions, numérisations et photocopies seront finies.",
   "updates.cancel": "Annuler",
   "updates.waiting": "{name} {version} est téléchargée.",
-  "updates.waiting.text": "Elle s’installe dès que vos impressions, numérisations et photocopies sont finies.",
+  "updates.waiting.text": "Elle s’installe dès que vos impressions, numérisations et photocopies sont finies et que les fichiers venus du téléphone sont fermés.",
   "updates.installing": "{name} se ferme pour se mettre à jour, puis se rouvre.",
   "updates.done": "{name} est à jour : version {version}.",
   "updates.failed": "La mise à jour n’a pas été installée.",

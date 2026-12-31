@@ -12,21 +12,22 @@ internal static class GridBuilder
     /// <summary>In CSS pixels, between the ends of two tables that end at the same place.</summary>
     private const double SameEnd = 12;
 
-    public static SpreadsheetPage Build(PagePlan plan) => new(Arrange(plan.Blocks), plan.IsRightToLeft);
+    public static SpreadsheetPage Build(PagePlan plan) =>
+        new([.. Arrange(plan.Blocks).SelectMany((r, i) => r.IsApart && i > 0 ? (IReadOnlyList<SpreadsheetCell?>[])[[], r.Cells] : [r.Cells])], plan.IsRightToLeft);
 
     /// <param name="blocks">In no order, as they were found.</param>
-    private static List<SpreadsheetCell?[]> Arrange(IReadOnlyList<Block> blocks) => blocks.Count == 0 ? [] : RowsOf(LayoutCutter.Cut(blocks));
+    private static List<SheetRow> Arrange(IReadOnlyList<Block> blocks) => blocks.Count == 0 ? [] : RowsOf(LayoutCutter.Cut(blocks));
 
-    private static List<SpreadsheetCell?[]> PileUp(IEnumerable<Block> blocks)
+    private static List<SheetRow> PileUp(IEnumerable<Block> blocks)
     {
-        List<SpreadsheetCell?[]> rows = [];
+        List<SheetRow> rows = [];
         Block? last = null;
         foreach (var block in blocks)
         {
             var added = RowsOf(block);
             if (added.Count == 0) continue;
-            if (block is Table totals && last is Table above) added = [.. added.Select(r => (SpreadsheetCell?[])[.. new SpreadsheetCell?[ColumnsBefore(totals, above)], .. r])];
-            if (last is not null && (block is Table || last is Table || block.Box.Y - last.Box.Bottom > Gap)) rows.Add([]);
+            if (block is Table totals && last is Table above) added = [.. added.Select(r => r with { Cells = [.. new SpreadsheetCell?[ColumnsBefore(totals, above)], .. r.Cells] })];
+            if (last is not null && (block is Table || last is Table || block.Box.Y - last.Box.Bottom > Gap)) added[0] = added[0] with { IsApart = true };
             rows.AddRange(added);
             last = block;
         }
@@ -37,48 +38,30 @@ internal static class GridBuilder
     private static int ColumnsBefore(Table totals, Table above) =>
         Math.Abs(totals.Box.Right - above.Box.Right) < SameEnd ? Math.Max(0, above.Columns.Count - totals.Columns.Count) : 0;
 
-    private static List<SpreadsheetCell?[]> RowsOf(Block block) => block switch
+    private static List<SheetRow> RowsOf(Block block) => block switch
     {
         Passage passage => Texts(passage),
         Listing list => [.. list.Items.SelectMany(i => Texts(i, "• "))],
-        Table table => [.. table.Rows.Select(r => r.Select(CellOf).ToArray())],
+        Table table => TableRows.Of(table),
         Field field => field.Label is { } label ? Texts(label) : [],
         // Without its box: whether a pen ticked it is not known.
         Tick tick => tick.Label is { } label ? Texts(label) : [],
-        Button button => [[new(button.Text)]],
+        Button button => [Alone(button.Box, new(button.Text))],
         Area area => Arrange(area.Content),
         Pile pile => PileUp(pile.Content),
         Ruled ruled => RowsOf(ruled.Content),
-        Row row => SideBySide(row.Content),
+        Row row => SheetRow.SideBySide(row.Content.Select(RowsOf)),
         // A photo has no place in a cell. What was read in it has.
-        Picture picture => picture.IsUnread || picture.Text.Length > 0 ? [[new(picture.Text, IsDoubtful: picture.IsUnread)]] : [],
+        Picture picture => picture.IsUnread || picture.HasUnread || picture.Text.Length > 0 ? [Alone(picture.Box, new(picture.Text, IsDoubtful: picture.IsUnread || picture.HasUnread))] : [],
         _ => [],
     };
 
+    private static SheetRow Alone(Box box, SpreadsheetCell cell) => new(box.MiddleY, box.Height, [cell]);
+
     /// <summary>A row for each line of the paper: a whole paragraph in one cell would go far out of the sheet.</summary>
-    private static List<SpreadsheetCell?[]> Texts(Passage passage, string before = "") =>
-        [.. passage.Lines.Select((line, i) => new SpreadsheetCell?[] { new(i == 0 ? before + line : line, IsBold: passage.Look.IsBold) })];
-
-    private static SpreadsheetCell CellOf(Cell cell)
+    private static List<SheetRow> Texts(Passage passage, string before = "")
     {
-        var text = string.Join(' ', (cell.Photos ?? []).Select(p => p.Text).Append(cell.Text).Where(t => t.Length > 0));
-        var side = cell.Side switch { Side.End => CellSide.End, Side.Center => CellSide.Center, _ => CellSide.Unset };
-        return new(text, side, cell.IsBold, true, cell.Unread is not null || cell.Photos?.Any(p => p.IsUnread) == true);
-    }
-
-    private static List<SpreadsheetCell?[]> SideBySide(IReadOnlyList<Block> blocks)
-    {
-        List<SpreadsheetCell?[]> rows = [];
-        var start = 0;
-        foreach (var part in blocks.Select(RowsOf).Where(p => p.Count > 0))
-        {
-            for (var i = 0; i < part.Count; i++)
-            {
-                if (i == rows.Count) rows.Add([]);
-                if (part[i].Length > 0) rows[i] = [.. rows[i], .. new SpreadsheetCell?[start - rows[i].Length], .. part[i]];
-            }
-            start += part.Max(r => r.Length);
-        }
-        return rows;
+        var height = passage.Box.Height / passage.Lines.Count;
+        return [.. passage.Lines.Select((line, i) => new SheetRow(passage.Box.Y + (i + 0.5) * height, height, [new(i == 0 ? before + line : line, IsBold: passage.Look.IsBold)]))];
     }
 }

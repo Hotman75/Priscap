@@ -23,11 +23,11 @@ internal sealed record ReadCell(SpreadsheetCell Cell, CellNumber? Number, bool I
 
     public static IReadOnlyList<ReadPage> Of(IReadOnlyList<SpreadsheetPage> pages)
     {
-        var reader = NumberReader.For(pages.SelectMany(p => p.Rows).SelectMany(r => r).OfType<SpreadsheetCell>().Where(c => !c.IsDoubtful).Select(c => c.Text));
+        var reader = NumberReader.For(pages.SelectMany(p => p.Rows).SelectMany(r => r).OfType<SpreadsheetCell>().Where(c => c is { IsDoubtful: false, IsOnlyText: false }).Select(c => c.Text));
         return [.. pages.Select(p => new ReadPage([.. p.Rows.Select(r => r.Select(c => Read(c, p, r)).ToArray())], p.IsRightToLeft))];
 
         ReadCell? Read(SpreadsheetCell? cell, SpreadsheetPage page, IReadOnlyList<SpreadsheetCell?> row) => cell is null ? null
-            : new(cell, cell.IsDoubtful ? null : reader.Read(cell.Text), row.Count(c => c is not null) == 1, page.IsRightToLeft);
+            : new(cell, cell.IsDoubtful || cell.IsOnlyText ? null : reader.Read(cell.Text), row.Count(c => c is not null) == 1, page.IsRightToLeft);
     }
 }
 

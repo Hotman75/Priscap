@@ -44,6 +44,9 @@ internal readonly record struct Strip(Shade? Color, Shade? Under);
 internal sealed record Cell(string Text, Side Side, Look? Look, Shade? Color, double? Margin = null, Box? Unread = null, IReadOnlyList<Picture>? Photos = null)
 {
     public bool IsBold => Look?.IsBold == true;
+
+    /// <summary>Its text, as it is on the paper. Empty when it has none.</summary>
+    public IReadOnlyList<CellLine> Lines { get; init; } = [];
 }
 
 /// <summary>Where a text leans. The start is on the left, or on the right for a page read from there.</summary>
@@ -69,6 +72,9 @@ internal sealed record Area(Box Box, IReadOnlyList<Block> Content, Surface Surfa
 /// <param name="IsUnread">For a text that could not be read.</param>
 internal sealed record Picture(Box Box, string Text, bool IsUnread) : Block(Box)
 {
+    /// <summary>Whether a text in it could not be read, next to the one that was.</summary>
+    public bool HasUnread { get; init; }
+
     /// <summary>Where each line of its text stands.</summary>
     public IReadOnlyList<PictureText> Lines { get; init; } = [];
 }

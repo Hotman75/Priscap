@@ -48,7 +48,11 @@ internal static class ZonePlanner
         if (Surface.Of(shape) is not { } surface)
         {
             inside = [.. inside.OrderBy(t => t.Box.Y)];
-            return new Picture(shape.Box, string.Join(' ', inside.Select(t => t.MarkedText)), isUnread) { Lines = [.. inside.Select(t => new PictureText(t.Text, t.Box, t.Foot, t.Look.Size))] };
+            return new Picture(shape.Box, string.Join(' ', inside.Select(t => t.MarkedText)), isUnread)
+            {
+                HasUnread = inner.Any(s => s is Photo { IsUnread: true }),
+                Lines = [.. inside.Select(t => new PictureText(t.MarkedText, t.Dot is { } dot ? Box.Between(Math.Min(dot, t.Box.X), t.Box.Y, t.Box.Right, t.Box.Bottom) : t.Box, t.Foot, t.Look.Size))],
+            };
         }
 
         if (shape is Fill fill) inner.AddRange(fill.Children);

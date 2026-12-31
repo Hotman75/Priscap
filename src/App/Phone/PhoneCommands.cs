@@ -15,8 +15,8 @@ internal static class PhoneCommands
         bridge.Handle(BridgeContract.RemoveReceived, (file, _) => Answer.Done(() => phone.Remove(file.Id)));
         bridge.Handle(BridgeContract.TakeReceived, (asked, _) =>
         {
-            var taken = phone.Take(Math.Max(asked.Most, 0));
-            return Task.FromResult(new TakenFiles([.. taken.Select(path => new TakenFile(Path.GetFileName(path), documents.Offer(path)))], phone.State.Files.Count));
+            var taken = phone.Take(Math.Max(asked.Most, 0), path => new TakenFile(Path.GetFileName(path), documents.Offer(path)));
+            return Task.FromResult(new TakenFiles(taken, phone.State.Files.Count));
         });
         bridge.Handle(BridgeContract.OpenNetworkSettings, (_, _) => Answer.Done(phone.OpenNetworkSettings));
         phone.Changed += state => bridge.Publish(BridgeContract.PhoneChanged, state);

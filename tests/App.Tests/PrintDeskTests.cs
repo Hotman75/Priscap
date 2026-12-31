@@ -4,7 +4,9 @@ using PrinterApp.App.Work;
 using PrinterApp.Bridge.Contract;
 using PrinterApp.Bridge.Messaging;
 using PrinterApp.Documents;
+using PrinterApp.Documents.Tests.Making;
 using PrinterApp.Imaging;
+using PrinterApp.Tests;
 using PrinterApp.TextEdit.Tests.Tools;
 
 namespace PrinterApp.App.Tests;
@@ -27,6 +29,22 @@ public sealed class PrintDeskTests : ScanTest
         Assert.Equal(("Letter.pdf", 2), (document.Name, document.Pages.Count));
         Assert.Equal((null, null), (document.Undo, document.Redo));
         Assert.NotNull(Work.TryHold());
+    }
+
+    [Fact]
+    public async Task The_corrected_pages_of_a_file_of_the_phone_are_held_as_the_file_was()
+    {
+        using var folder = new TemporaryFolder();
+        var path = Path.Combine(folder.Root, "Letter.pdf");
+        await File.WriteAllBytesAsync(path, PageDocuments.MixedSizes(), Cancel);
+        var received = (await Documents.OpenDroppedAsync(Documents.Offer(path), Cancel)).Document!.Id;
+        Work.Take(received);
+        var corrected = Work.ToPrint(PageDesk.Print, Cancel).Id;
+        Documents.Close(received);
+        Assert.True(Documents.HoldsReceived);
+
+        Documents.Close(corrected);
+        Assert.False(Documents.HoldsReceived);
     }
 
     [Fact]
