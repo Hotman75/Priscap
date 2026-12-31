@@ -16,9 +16,11 @@ internal sealed record PagePlan(Sheet Sheet, IReadOnlyList<Block> Blocks, Look T
     /// <summary>The part of each side of the page that a backdrop covers.</summary>
     private const double Whole = 0.93;
 
+    /// <param name="showsPictures">False for a sheet of a spreadsheet: a zero alone is a figure there, and not a circle of a drawing.</param>
     /// <exception cref="DocumentException">The page cannot be drawn.</exception>
-    public static PagePlan Make(IOpenDocument document, int page, IReadOnlyList<PageWord> read, ITextRecognizer recognizer, string language, CancellationToken cancellation)
+    public static PagePlan Make(IOpenDocument document, int page, IReadOnlyList<PageWord> read, ITextRecognizer recognizer, string language, bool showsPictures, CancellationToken cancellation)
     {
+        if (showsPictures) read = DrawnRounds.Drop(read);
         var sheet = SheetReader.Read(document, page, read, cancellation);
         var views = SheetViews.Of(sheet, cancellation);
         var reader = new PlaceReader(sheet, recognizer, language, cancellation);
@@ -46,6 +48,8 @@ internal sealed record PagePlan(Sheet Sheet, IReadOnlyList<Block> Blocks, Look T
             backdrop = Surface.Of(whole);
             shapes = [.. shapes.Where(s => !ReferenceEquals(s, whole)), .. whole.Children];
         }
-        return new(sheet, ZonePlanner.Plan(new(0, 0, sheet.Width, sheet.Height), segments, shapes), text, backdrop, isRightToLeft);
+        var blocks = ZonePlanner.Plan(new(0, 0, sheet.Width, sheet.Height), segments, shapes);
+        if (showsPictures && blocks.Count == 0 && backdrop is null && PaleDrawing.Find(views, cancellation) is { } drawing) blocks = [drawing];
+        return new(sheet, blocks, text, backdrop, isRightToLeft);
     }
 }

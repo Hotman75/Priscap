@@ -26,7 +26,7 @@ public static class SpreadsheetReader
         for (var i = 0; i < document.PageCount; i++)
         {
             cancellation.ThrowIfCancellationRequested();
-            pages.Add(GridBuilder.Build(PagePlan.Make(document, i, words[i], recognizer, language, cancellation)));
+            pages.Add(GridBuilder.Build(PagePlan.Make(document, i, words[i], recognizer, language, showsPictures: false, cancellation)));
         }
         return pages;
     }

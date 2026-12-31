@@ -3,6 +3,7 @@ using PrinterApp.Bridge.Contract;
 using PrinterApp.Bridge.Messaging;
 using PrinterApp.Documents;
 using PrinterApp.Editing;
+using PrinterApp.Editing.Inspection;
 using PrinterApp.Editing.Pages;
 using PrinterApp.Export;
 
@@ -45,7 +46,8 @@ internal sealed class PageSaver(SaveFolderChoice folder, ISystemFolders system, 
         var shown = WorkFailures.Translate(() => ShownIn(order, document, kept, cancellationToken));
         using var pages = WorkFailures.Translate(() => document.Open(shown));
         var words = WorkFailures.Translate(() => ReadFor(order, document, shown, pages, cancellationToken));
-        if (PageWriter.IsMadeOfText(order.Format) && words?.Any(w => w.Count > 0) != true) throw new BridgeException(BridgeErrorCodes.NoTextFound);
+        if (PageWriter.IsMadeOfText(order.Format) && words?.Any(w => w.Count > 0) != true && !WorkFailures.Translate(() => HasPictures(order, pages, cancellationToken)))
+            throw new BridgeException(BridgeErrorCodes.NoTextFound);
         var extension = PageWriter.ExtensionOf(order.Format);
         var name = FileNames.Clean(order.Name, extension) ?? FileNames.Clean(document.Name, extension) ?? "Scan";
         var writer = new PageWriter(pages, order, words, DetailsOf(name), reader.Recognizer);
@@ -88,6 +90,11 @@ internal sealed class PageSaver(SaveFolderChoice folder, ISystemFolders system, 
         if (LanguagesFor(order) is not { } languages) return null;
         return reader.Read(document, shown, pages, languages.Used ?? throw new BridgeException(BridgeErrorCodes.TextNotRead), cancellationToken);
     }
+
+    /// <summary>Whether pages without a word are still worth a file: a web page shows their pictures.</summary>
+    private static bool HasPictures(SaveOrder order, IOpenDocument pages, CancellationToken cancellationToken) =>
+        order.Format == SaveFormat.WebLayout
+        && Enumerable.Range(0, pages.PageCount).Any(i => !PageInspector.Inspect(pages, i, mayBeStuck: false, cancellationToken).IsBlank);
 
     private static ImmutableArray<EditedPage> PagesOf(Desk desk, SaveOrder order)
     {

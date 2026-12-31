@@ -18,7 +18,8 @@ internal static class SheetReader
     public static Sheet Read(IOpenDocument document, int page, IReadOnlyList<PageWord> words, CancellationToken cancellation)
     {
         var (picture, _) = PageDrawing.Draw(document, page, Resolution, cancellation);
-        var lean = SheetLean.Find(picture, cancellation);
+        // Without a word, a line that goes down may be the arm of somebody in a drawing.
+        var lean = words.Count > 0 ? SheetLean.Find(picture, cancellation) : 0;
         var turn = Matrix3x2.Identity;
         if (Math.Abs(lean) > LeastLean)
         {
@@ -27,7 +28,7 @@ internal static class SheetReader
         }
         var (width, height) = SheetScale.Choose(document.GetPageSize(page), picture, words);
         var toSheet = Matrix3x2.CreateScale(picture.Width, picture.Height) * turn * Matrix3x2.CreateScale((float)width / picture.Width);
-        return new(PaperWhitening.Apply(picture), width, height, [.. words.Select(w => Move(w, toSheet)).Where(w => w.Text.Length > 0)]);
+        return new(PaperWhitening.Apply(picture, hasWords: words.Count > 0), width, height, [.. words.Select(w => Move(w, toSheet)).Where(w => w.Text.Length > 0)]);
     }
 
     /// <summary>From the document again, rather than from its picture: nothing is blurred twice.</summary>

@@ -30,13 +30,22 @@ internal static class PaperWhitening
     /// <summary>What letters that are thin, or few, still cover of a page.</summary>
     private const double InkPart = 0.0005;
 
+    /// <summary>The paper is the same nearly everywhere. The colors of a photo are not.</summary>
+    private const double LeastPaper = 0.25;
+
+    /// <summary>Between two points of the same paper.</summary>
+    private const double PaperNoise = 12;
+
+    /// <param name="hasWords">Without any, the page may be a photo from side to side: its colors are kept.</param>
     /// <returns>In Rgb24.</returns>
-    public static PixelImage Apply(PixelImage picture)
+    public static PixelImage Apply(PixelImage picture, bool hasWords)
     {
-        var (paper, ink) = Measure(picture);
+        var (paper, ink, part) = Measure(picture);
         // One reference for the three parts leaves its color to the paper.
-        if (paper.Highest - paper.Lowest >= LeastTint) paper = new(paper.Highest, paper.Highest, paper.Highest);
-        var levels = paper.Lowest < DarkestPaper ? null : new[] { Levels(paper.Red, ink), Levels(paper.Green, ink), Levels(paper.Blue, ink) };
+        var isTinted = paper.Highest - paper.Lowest >= LeastTint;
+        var isPhoto = !hasWords && (isTinted || part < LeastPaper);
+        if (isTinted) paper = new(paper.Highest, paper.Highest, paper.Highest);
+        var levels = isPhoto || paper.Lowest < DarkestPaper ? null : new[] { Levels(paper.Red, ink), Levels(paper.Green, ink), Levels(paper.Blue, ink) };
         var white = PixelImage.Create(picture.Width, picture.Height, PixelFormat.Rgb24);
         var from = picture.Pixels.Span;
         var to = white.Pixels.Span;
@@ -50,7 +59,8 @@ internal static class PaperWhitening
     }
 
     /// <summary>The paper is the usual color among the lighter half of the page.</summary>
-    private static (Shade Paper, double Ink) Measure(PixelImage picture)
+    /// <returns>With the part of the page that has the color of the paper.</returns>
+    private static (Shade Paper, double Ink, double Part) Measure(PixelImage picture)
     {
         List<Shade> shades = [];
         var step = Math.Max(1, picture.Width / 350);
@@ -61,7 +71,10 @@ internal static class PaperWhitening
                 shades.Add(picture.Format == PixelFormat.Gray8 ? new(line[x], line[x], line[x]) : new(line[x * 3], line[x * 3 + 1], line[x * 3 + 2]));
         }
         shades.Sort((a, b) => a.Sum.CompareTo(b.Sum));
-        return (Shade.Median(shades[(shades.Count * 45 / 100)..]), FindInk(shades));
+        var paper = Shade.Median(shades[(shades.Count * 45 / 100)..]);
+        return (paper, FindInk(shades), (double)shades.Count(IsPaper) / shades.Count);
+
+        bool IsPaper(Shade s) => Math.Abs(s.Red - paper.Red) <= PaperNoise && Math.Abs(s.Green - paper.Green) <= PaperNoise && Math.Abs(s.Blue - paper.Blue) <= PaperNoise;
     }
 
     /// <returns>What a full black became in the scan. 0 when nothing on the page tells it.</returns>

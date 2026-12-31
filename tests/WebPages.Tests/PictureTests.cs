@@ -1,4 +1,5 @@
 using PrinterApp.WebPages.Tests.Tools;
+using SkiaSharp;
 
 namespace PrinterApp.WebPages.Tests;
 
@@ -15,6 +16,68 @@ public sealed class PictureTests
         Assert.Equal("100%", page.Style(image, "width"));
         // Two pixels for each CSS pixel, and no more.
         Assert.InRange(ReadWidth(Convert.FromBase64String(WrittenPage.Attribute(image, "src")!["data:image/jpeg;base64,".Length..])), 560, 620);
+    }
+
+    [Theory]
+    [InlineData(100, 150, 300, 200)]
+    [InlineData(0, 0, 794, 560)]
+    public void A_photo_alone_on_its_page_is_shown(double x, double y, double wide, double high)
+    {
+        var page = new WrittenPage(new DrawnPage().Photo(x, y, wide, high));
+
+        var width = double.Parse(WrittenPage.Attribute(page.One("img"), "width")!, System.Globalization.CultureInfo.InvariantCulture);
+        Assert.InRange(width, wide * 0.97, wide * 1.03);
+    }
+
+    /// <summary>The lightest color of a photo is not a paper that has to become white.</summary>
+    [Fact]
+    public void A_photo_from_side_to_side_keeps_its_colors()
+    {
+        // Grays of all kinds, none lighter than 200.
+        var photo = new DrawnPage();
+        for (var i = 0; i < 28; i++)
+        {
+            for (var j = 0; j < 20; j++)
+            {
+                var gray = (byte)(60 + (i * 5 + j * 47) % 141);
+                photo.Fill(i * 29, j * 28, 29, 28, new(gray, gray, gray));
+            }
+        }
+
+        var page = new WrittenPage(photo);
+
+        using var shown = SKBitmap.Decode(Convert.FromBase64String(WrittenPage.Attribute(page.One("img"), "src")!.Split(',')[1]));
+        Assert.InRange(shown.Pixels.Max(p => p.Green), 190, 215);
+    }
+
+    [Fact]
+    public void The_eyes_of_a_drawing_are_not_written_as_letters()
+    {
+        var page = new WrittenPage(new DrawnPage().Frame(150, 150, 300, 300, 140).Write("O", 240, 280, 24).Write("O", 340, 280, 24));
+
+        Assert.NotEmpty(page.All("img"));
+        Assert.Equal("", page.Root.Element("body")!.Value.Trim());
+    }
+
+    [Fact]
+    public void A_drawing_in_light_pencil_is_shown()
+    {
+        var pencil = new SKColor(200, 200, 200);
+        var page = new WrittenPage(new DrawnPage().Fill(200, 100, 2, 200, pencil).Fill(140, 180, 130, 2, pencil).Dot(201, 80, 9, pencil));
+
+        Assert.InRange(double.Parse(WrittenPage.Attribute(page.One("img"), "width")!, System.Globalization.CultureInfo.InvariantCulture), 130, 160);
+    }
+
+    [Fact]
+    public void A_blank_page_has_no_picture() => Assert.Empty(new WrittenPage(new DrawnPage()).All("img"));
+
+    [Fact]
+    public void A_photo_is_shown_next_to_a_page_of_text()
+    {
+        var page = new WrittenPage(new DrawnPage().Write("A text on the first page", 60, 80), new DrawnPage().Photo(60, 120, 300, 200));
+
+        Assert.NotNull(page.With("A text on the first page"));
+        Assert.Single(page.All("img"));
     }
 
     [Fact]

@@ -33,7 +33,7 @@ public static class WebPageExporter
         for (var i = 0; i < document.PageCount; i++)
         {
             cancellation.ThrowIfCancellationRequested();
-            var plan = PagePlan.Make(document, i, words[i], recognizer, language, cancellation);
+            var plan = PagePlan.Make(document, i, words[i], recognizer, language, showsPictures: true, cancellation);
             pages.Add(PageWriter.Write(plan, document.PageCount == 1, styles, ids, wording ?? WebPageWording.English, cancellation));
         }
         using var file = new MemoryStream();

@@ -220,7 +220,7 @@ public sealed class WorkServiceTests : ScanTest
 
     [Theory]
     [InlineData(SaveFormat.Word)]
-    [InlineData(SaveFormat.WebLayout)]
+    [InlineData(SaveFormat.WebPage)]
     [InlineData(SaveFormat.Excel)]
     public async Task Does_not_save_the_text_of_pages_without_any(SaveFormat format)
     {
@@ -232,6 +232,30 @@ public sealed class WorkServiceTests : ScanTest
         Assert.Equal(BridgeErrorCodes.NoTextFound, refusal.Code);
         Assert.Empty(Directory.GetFiles(System.Documents));
         Assert.False(DocumentOn().IsSaved);
+    }
+
+    [Fact]
+    public async Task Saves_pages_without_a_word_as_a_web_page_of_pictures()
+    {
+        await ScanThreeAsync();
+        Recognizer.FindsNothing = true;
+
+        var saved = Work.Save(Order("Photos") with { Format = SaveFormat.WebLayout }, Cancel);
+
+        Assert.Contains("data:image/", File.ReadAllText(Path.Combine(System.Documents, saved.Name)), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Does_not_save_a_web_page_of_blank_pages()
+    {
+        await ScanThreeAsync();
+        Recognizer.FindsNothing = true;
+        Work.Crop(new(PageDesk.Scan, [.. DocumentOn().Pages.Select(p => p.Id)], new CropFrame(0.1, 0.075, 0.5, 0.03)));
+
+        var refusal = Assert.Throws<BridgeException>(() => Work.Save(Order("Photos") with { Format = SaveFormat.WebLayout }, Cancel));
+
+        Assert.Equal(BridgeErrorCodes.NoTextFound, refusal.Code);
+        Assert.Empty(Directory.GetFiles(System.Documents));
     }
 
     [Fact]

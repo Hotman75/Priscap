@@ -15,6 +15,10 @@ public sealed class SpreadsheetTests
 
     private static string[] Texts(SpreadsheetPage page) => [.. page.Rows.Select(r => string.Join('|', r.Select(c => c?.Text)))];
 
+    /// <summary>On a web page, they could be the circles of a drawing.</summary>
+    [Fact]
+    public void A_zero_alone_on_its_page_stays_a_figure() => Assert.Equal(["0"], Texts(Read(new DrawnPage().Write("0", 60, 60))));
+
     private static DrawnPage Bill() => new DrawnPage()
         .Write("Bill of the workshop", 60, 60)
         .Lines([60, 280, 500, 734], [100, 134, 168])
