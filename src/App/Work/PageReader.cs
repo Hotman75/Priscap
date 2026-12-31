@@ -1,4 +1,3 @@
-using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
 using PrinterApp.Bridge.Contract;
 using PrinterApp.Documents;
@@ -10,11 +9,14 @@ using PrinterApp.Export;
 namespace PrinterApp.App.Work;
 
 /// <summary>Reads the text of pages, each of them once: measuring a file and then saving it share the work.</summary>
+/// <param name="recognizer">Also for what a file needs to have read again while it is made.</param>
 /// <param name="wanted">The language the user reads, for instance "fr".</param>
 internal sealed class PageReader(ITextRecognizer recognizer, Func<string> wanted) : IDisposable
 {
     private readonly ConditionalWeakTable<WorkingDocument, Dictionary<Reading, IReadOnlyList<PageWord>>> _known = [];
     private readonly SemaphoreSlim _turn = new(1);
+
+    public ITextRecognizer Recognizer => recognizer;
 
     public TextLanguages Languages
     {
@@ -29,7 +31,7 @@ internal sealed class PageReader(ITextRecognizer recognizer, Func<string> wanted
     /// <exception cref="DocumentException">A page cannot be drawn.</exception>
     /// <exception cref="TextReadingException"/>
     public IReadOnlyList<IReadOnlyList<PageWord>> Read(
-        WorkingDocument document, ImmutableArray<EditedPage> pages, IOpenDocument open, string language, CancellationToken cancellationToken)
+        WorkingDocument document, IReadOnlyList<EditedPage> pages, IOpenDocument open, string language, CancellationToken cancellationToken)
     {
         // Reading takes all the processors it finds: one at a time. The next one finds what the first has read.
         _turn.Wait(cancellationToken);
@@ -39,8 +41,8 @@ internal sealed class PageReader(ITextRecognizer recognizer, Func<string> wanted
             // The other pages of the document stay known: their words may be corrected one page after the other.
             var wantedNow = pages.Concat(document.Pages).Select(p => new Reading(p, language)).ToHashSet();
             foreach (var old in known.Keys.Where(r => !wantedNow.Contains(r)).ToList()) known.Remove(old);
-            var words = new IReadOnlyList<PageWord>[pages.Length];
-            for (var i = 0; i < pages.Length; i++)
+            var words = new IReadOnlyList<PageWord>[pages.Count];
+            for (var i = 0; i < pages.Count; i++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 var reading = new Reading(pages[i], language);

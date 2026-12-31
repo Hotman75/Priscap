@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <InternalsVisibleTo Include="PrinterApp.TextEdit.Tests" />
+    <InternalsVisibleTo Include="PrinterApp.WebPages" />
     <ProjectReference Include="../Documents/Documents.csproj" />
     <ProjectReference Include="../Imaging/Imaging.csproj" />
     <PackageReference Include="SkiaSharp" />

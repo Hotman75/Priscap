@@ -485,7 +485,7 @@ export interface SaveFolder {
   readonly name: string;
 }
 
-export type SaveFormat = 'pdf' | 'searchablePdf' | 'archivePdf' | 'word' | 'openDocument' | 'plainText' | 'markdown' | 'webPage' | 'epub' | 'slides' | 'jpeg' | 'png' | 'tiff' | 'svg';
+export type SaveFormat = 'pdf' | 'searchablePdf' | 'archivePdf' | 'word' | 'openDocument' | 'plainText' | 'markdown' | 'webPage' | 'webLayout' | 'epub' | 'slides' | 'jpeg' | 'png' | 'tiff' | 'svg';
 
 export interface SaveMeasure {
   readonly bytes: number;

@@ -172,6 +172,22 @@ public sealed class WorkServiceTests : ScanTest
     }
 
     [Fact]
+    public async Task Saves_the_pages_with_their_layout_as_one_web_page()
+    {
+        await ScanThreeAsync();
+        var order = Order("Letter") with { Format = SaveFormat.WebLayout };
+
+        var measure = Work.Measure(order, Cancel);
+        var saved = Work.Save(order, Cancel);
+
+        Assert.Equal(("Letter.html", 1, measure.Bytes), (saved.Name, saved.Files, saved.Bytes));
+        var page = File.ReadAllText(Path.Combine(System.Documents, "Letter.html"));
+        Assert.Contains("<html lang=\"fr-FR\"", page, StringComparison.Ordinal);
+        Assert.Equal(3, page.Split(FakeTextRecognizer.Word).Length - 1);
+        Assert.True(DocumentOn().IsSaved);
+    }
+
+    [Fact]
     public async Task Saves_each_page_as_a_drawing_of_its_own()
     {
         await ScanThreeAsync();
@@ -184,13 +200,15 @@ public sealed class WorkServiceTests : ScanTest
         Assert.All(files, f => Assert.StartsWith("<?xml", File.ReadAllText(f), StringComparison.Ordinal));
     }
 
-    [Fact]
-    public async Task Does_not_save_the_text_of_pages_without_any()
+    [Theory]
+    [InlineData(SaveFormat.Word)]
+    [InlineData(SaveFormat.WebLayout)]
+    public async Task Does_not_save_the_text_of_pages_without_any(SaveFormat format)
     {
         await ScanThreeAsync();
         Recognizer.FindsNothing = true;
 
-        var refusal = Assert.Throws<BridgeException>(() => Work.Save(Order("Letter") with { Format = SaveFormat.Word }, Cancel));
+        var refusal = Assert.Throws<BridgeException>(() => Work.Save(Order("Letter") with { Format = format }, Cancel));
 
         Assert.Equal(BridgeErrorCodes.NoTextFound, refusal.Code);
         Assert.Empty(Directory.GetFiles(System.Documents));

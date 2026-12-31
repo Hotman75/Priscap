@@ -6,6 +6,7 @@
     <Compile Include="../PrinterSim.Tests/Tools/IppTestClient.cs" LinkBase="Tools" />
     <Compile Include="../PrinterSim.Tests/Tools/IppAnswers.cs" LinkBase="Tools" />
     <Compile Include="../Devices.Tests/Tools/FakeSource.cs" LinkBase="Tools" />
+    <Compile Include="../Editing.Tests/Tools/PaperSheet.cs" LinkBase="Tools" />
     <Compile Include="../Documents.Tests/Making/*.cs" LinkBase="Making" />
     <Compile Include="../TextEdit.Tests/Tools/Paper.cs" LinkBase="Tools" />
     <Compile Include="../Updates.Tests/Tools/ReleaseServer.cs" LinkBase="Tools" />

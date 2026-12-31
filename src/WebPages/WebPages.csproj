@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- Goes through each pixel of large pages: without it, its tests take twice as long. -->
+    <Optimize>true</Optimize>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="PrinterApp.WebPages.Tests" />
+    <ProjectReference Include="../Documents/Documents.csproj" />
+    <ProjectReference Include="../Export/Export.csproj" />
+    <ProjectReference Include="../Imaging/Imaging.csproj" />
+    <ProjectReference Include="../TextEdit/TextEdit.csproj" />
+    <PackageReference Include="SkiaSharp" />
+  </ItemGroup>
+</Project>

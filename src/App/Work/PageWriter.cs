@@ -1,14 +1,17 @@
 using PrinterApp.App.Printers;
 using PrinterApp.Bridge.Contract;
 using PrinterApp.Documents;
+using PrinterApp.Documents.Reading;
 using PrinterApp.Export;
+using PrinterApp.WebPages;
 
 namespace PrinterApp.App.Work;
 
 /// <summary>Turns pages into the content of files: one for a PDF, a text or a TIFF, one per page for other pictures.</summary>
 /// <param name="words">What was read on each page. Null for a file that holds no text.</param>
 /// <param name="details">For a file of text.</param>
-internal sealed class PageWriter(IOpenDocument pages, SaveOrder order, IReadOnlyList<IReadOnlyList<PageWord>>? words, TextDetails details)
+/// <param name="recognizer">For a web page with its layout.</param>
+internal sealed class PageWriter(IOpenDocument pages, SaveOrder order, IReadOnlyList<IReadOnlyList<PageWord>>? words, TextDetails details, ITextRecognizer recognizer)
 {
     private readonly bool _isPdf = order.Format is SaveFormat.Pdf or SaveFormat.SearchablePdf or SaveFormat.ArchivePdf;
 
@@ -21,7 +24,7 @@ internal sealed class PageWriter(IOpenDocument pages, SaveOrder order, IReadOnly
         SaveFormat.OpenDocument => ".odt",
         SaveFormat.PlainText => ".txt",
         SaveFormat.Markdown => ".md",
-        SaveFormat.WebPage => ".html",
+        SaveFormat.WebPage or SaveFormat.WebLayout => ".html",
         SaveFormat.Epub => ".epub",
         SaveFormat.Slides => ".pptx",
         SaveFormat.Jpeg => ".jpg",
@@ -30,15 +33,18 @@ internal sealed class PageWriter(IOpenDocument pages, SaveOrder order, IReadOnly
         _ => ".png",
     };
 
-    public int Files => _isPdf || _text is not null || order.Format == SaveFormat.Tiff ? 1 : pages.PageCount;
+    public int Files => _isPdf || IsMadeOfText(order.Format) || order.Format == SaveFormat.Tiff ? 1 : pages.PageCount;
 
     /// <summary>False once a file could not be made as light as asked.</summary>
     public bool Fits { get; private set; } = true;
 
     public bool LosesPassword { get; private set; }
 
-    /// <returns>Null for the formats that are not for text.</returns>
-    public static TextFormat? TextOf(SaveFormat format) => format switch
+    /// <summary>Whether a file is worth nothing without the words of the pages.</summary>
+    public static bool IsMadeOfText(SaveFormat format) => format == SaveFormat.WebLayout || TextOf(format) is not null;
+
+    /// <returns>Null for the formats that hold more than the text, or none.</returns>
+    private static TextFormat? TextOf(SaveFormat format) => format switch
     {
         SaveFormat.Word => TextFormat.Word,
         SaveFormat.OpenDocument => TextFormat.OpenDocument,
@@ -50,6 +56,8 @@ internal sealed class PageWriter(IOpenDocument pages, SaveOrder order, IReadOnly
         _ => null,
     };
 
+    private IReadOnlyList<IReadOnlyList<PageWord>> Words => words ?? throw new InvalidOperationException("The pages were not read.");
+
     public void Write(int file, Stream output, CancellationToken cancellationToken)
     {
         if (_isPdf)
@@ -59,9 +67,11 @@ internal sealed class PageWriter(IOpenDocument pages, SaveOrder order, IReadOnly
             (Fits, LosesPassword) = (result.Fits, result.LosesPassword);
             return;
         }
-        if (_text is not null || order.Format == SaveFormat.Tiff)
+        if (IsMadeOfText(order.Format) || order.Format == SaveFormat.Tiff)
         {
-            if (_text is { } format) TextExporter.Write(pages, words ?? throw new InvalidOperationException("The pages were not read."), format, details, output, cancellationToken);
+            if (_text is { } format) TextExporter.Write(pages, Words, format, details, output, cancellationToken);
+            else if (order.Format == SaveFormat.WebLayout)
+                WebPageExporter.Write(pages, Words, recognizer, details.Language, details, output, WebPageWording.For(details.Language), cancellationToken);
             else PictureExporter.WriteTiff(pages, output, cancellationToken);
             LosesPassword = Enumerable.Range(0, pages.PageCount).Any(pages.IsProtected);
             return;

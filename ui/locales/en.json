@@ -947,6 +947,7 @@
   "save.format.slides": "PowerPoint",
   "save.format.plainText": "Text only",
   "save.format.markdown": "Markdown",
+  "save.format.webLayout": "Web page",
   "save.format.webPage": "Web page (HTML)",
   "save.format.epub": "E-book (EPUB)",
   "save.format.jpeg": "JPEG",

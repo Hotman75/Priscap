@@ -11,6 +11,7 @@
     <ProjectReference Include="../Storage/Storage.csproj" />
     <ProjectReference Include="../TextEdit/TextEdit.csproj" />
     <ProjectReference Include="../Updates/Updates.csproj" />
+    <ProjectReference Include="../WebPages/WebPages.csproj" />
     <InternalsVisibleTo Include="PrinterApp.App.Tests" />
     <!-- Read back at run time by ProductInfo. -->
     <AssemblyMetadata Include="ProductFileName" Value="$(ProductFileName)" />

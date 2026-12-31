@@ -1,4 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- Every pixel goes through it: without this, the tests that read whole pages take twice as long. -->
+    <Optimize>true</Optimize>
+  </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="PrinterApp.Imaging.Tests" />
   </ItemGroup>

@@ -19,10 +19,11 @@ internal sealed class PageSaver(SaveFolderChoice folder, ISystemFolders system, 
     {
         var document = desk.Document;
         var kept = PagesOf(desk, order);
-        using var pages = document.Open(kept);
+        var shown = ShownIn(order, document, kept, cancellationToken);
+        using var pages = document.Open(shown);
         // Without a language, the weight of a PDF is still worth knowing: the text adds little to it.
-        var isRead = PageWriter.TextOf(order.Format) is not null || LanguagesFor(order)?.Used is not null;
-        var writer = new PageWriter(pages, order, isRead ? ReadFor(order, document, kept, pages, cancellationToken) : null, DetailsOf(order.Name));
+        var isRead = PageWriter.IsMadeOfText(order.Format) || LanguagesFor(order)?.Used is not null;
+        var writer = new PageWriter(pages, order, isRead ? ReadFor(order, document, shown, pages, cancellationToken) : null, DetailsOf(order.Name), reader.Recognizer);
         long bytes = 0;
         for (var file = 0; file < writer.Files; file++)
         {
@@ -41,12 +42,13 @@ internal sealed class PageSaver(SaveFolderChoice folder, ISystemFolders system, 
         var (place, placeName) = (folder.Path, folder.Name);
         if (!Directory.Exists(place)) throw new BridgeException(BridgeErrorCodes.FolderUnavailable);
 
-        using var pages = WorkFailures.Translate(() => document.Open(kept));
-        var words = WorkFailures.Translate(() => ReadFor(order, document, kept, pages, cancellationToken));
-        if (PageWriter.TextOf(order.Format) is not null && words?.Any(w => w.Count > 0) != true) throw new BridgeException(BridgeErrorCodes.NoTextFound);
+        var shown = WorkFailures.Translate(() => ShownIn(order, document, kept, cancellationToken));
+        using var pages = WorkFailures.Translate(() => document.Open(shown));
+        var words = WorkFailures.Translate(() => ReadFor(order, document, shown, pages, cancellationToken));
+        if (PageWriter.IsMadeOfText(order.Format) && words?.Any(w => w.Count > 0) != true) throw new BridgeException(BridgeErrorCodes.NoTextFound);
         var extension = PageWriter.ExtensionOf(order.Format);
         var name = FileNames.Clean(order.Name, extension) ?? FileNames.Clean(document.Name, extension) ?? "Scan";
-        var writer = new PageWriter(pages, order, words, DetailsOf(name));
+        var writer = new PageWriter(pages, order, words, DetailsOf(name), reader.Recognizer);
         List<string> parts = [];
         try
         {
@@ -71,16 +73,20 @@ internal sealed class PageSaver(SaveFolderChoice folder, ISystemFolders system, 
         system.Show(file);
     }
 
-    private TextLanguages? LanguagesFor(SaveOrder order) => order.Format == SaveFormat.SearchablePdf || PageWriter.TextOf(order.Format) is not null ? reader.Languages : null;
+    private TextLanguages? LanguagesFor(SaveOrder order) => order.Format == SaveFormat.SearchablePdf || PageWriter.IsMadeOfText(order.Format) ? reader.Languages : null;
 
     /// <summary>"und" is the tag for a language that is not known.</summary>
     private TextDetails DetailsOf(string title) => new(title, reader.Languages.Used ?? "und");
 
+    /// <summary>The pages as they go to the file: those of a web page have to be straight.</summary>
+    private static IReadOnlyList<EditedPage> ShownIn(SaveOrder order, WorkingDocument document, ImmutableArray<EditedPage> kept, CancellationToken cancellationToken) =>
+        order.Format == SaveFormat.WebLayout ? StraightPages.Of(document, kept, cancellationToken) : kept;
+
     private IReadOnlyList<IReadOnlyList<PageWord>>? ReadFor(
-        SaveOrder order, WorkingDocument document, ImmutableArray<EditedPage> kept, IOpenDocument pages, CancellationToken cancellationToken)
+        SaveOrder order, WorkingDocument document, IReadOnlyList<EditedPage> shown, IOpenDocument pages, CancellationToken cancellationToken)
     {
         if (LanguagesFor(order) is not { } languages) return null;
-        return reader.Read(document, kept, pages, languages.Used ?? throw new BridgeException(BridgeErrorCodes.TextNotRead), cancellationToken);
+        return reader.Read(document, shown, pages, languages.Used ?? throw new BridgeException(BridgeErrorCodes.TextNotRead), cancellationToken);
     }
 
     private static ImmutableArray<EditedPage> PagesOf(Desk desk, SaveOrder order)
