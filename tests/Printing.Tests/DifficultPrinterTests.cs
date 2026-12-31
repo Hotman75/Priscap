@@ -276,12 +276,13 @@ public sealed class DifficultPrinterTests
         var readings = 0;
         using var printer = self = new(async e =>
         {
-            if (e.Operation != IppOperation.GetJobAttributes) await TakeAsync(e, Printing, pause: isCanceled ? 60 : 5);
-            else if (isCanceled ? self!.Count(IppOperation.CancelJob) > 0 : self!.WholeDocuments > 0) await e.RefuseAsync(IppStatus.NotFound);
+            if (e.Operation != IppOperation.GetJobAttributes) await TakeAsync(e, Printing, pause: isCanceled ? 60 : 0);
+            // Forgotten only once its ten pages were told, however fast or slow the machine is.
+            else if (isCanceled ? self!.Count(IppOperation.CancelJob) > 0 : self!.WholeDocuments > 0 && Volatile.Read(ref readings) > 0) await e.RefuseAsync(IppStatus.NotFound);
             else
             {
                 await e.AnswerAsync(Job(1, Printing, 10));
-                if (isCanceled && Interlocked.Increment(ref readings) == 3) await stop.CancelAsync();
+                if (Interlocked.Increment(ref readings) == 3 && isCanceled) await stop.CancelAsync();
             }
         });
         Assert.Equal(10, (await PrintAsync(printer, 12, cancel: stop.Token)).Printed);
