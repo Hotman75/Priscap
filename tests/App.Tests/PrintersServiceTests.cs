@@ -290,6 +290,21 @@ public sealed class PrintersServiceTests : SimulatorTest
     }
 
     [Fact]
+    public async Task The_settings_of_the_printer_are_read_as_long_as_it_answers()
+    {
+        var service = Open(new SetClock());
+        var id = await service.AddAtAsync(AddressOf("hp"), Cancel);
+        var settings = await service.ReadSettingsAsync(id, Cancel);
+        Assert.True(settings.IsComplete);
+        var paper = settings.Items.Single(s => s.Kind == PrinterSettingKind.DefaultPaper);
+        Assert.Equal((new PaperSize("na_letter_8.5x11in", 215.9, 279.4), null), (paper.Paper, paper.Text));
+        Assert.Equal(KeySoundLevel.Soft, settings.Items.Single(s => s.Kind == PrinterSettingKind.KeySound).Sound);
+
+        await Simulator.Devices.Single(d => d.Name == "hp").ChangeAsync(Scenario.Offline);
+        Assert.Equal(BridgeErrorCodes.NoAnswer, (await Assert.ThrowsAsync<BridgeException>(() => service.ReadSettingsAsync(id, Cancel))).Code);
+    }
+
+    [Fact]
     public async Task A_long_pause_is_told_and_the_ink_is_remembered_when_the_printer_is_off()
     {
         var clock = new SetClock();

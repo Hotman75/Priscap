@@ -2,6 +2,7 @@ import { BridgeError } from './client';
 import type { FoundPrinter, InkEstimate, InkWatch, HealthCause, PrinterCard, PrinterHealth } from './contract.generated';
 import { fakeCartridgeLog } from './fakeCartridgeLog';
 import { fakeCostComparison } from './fakeCostComparison';
+import { fakeDeviceSettings } from './fakeDeviceSettings';
 import { fakeInkOfPrints } from './fakeInkOfPrints';
 import { fakeSentActions } from './fakeSentActions';
 import { fakePageCosts } from './fakePageCosts';
@@ -195,6 +196,7 @@ export function fakePrinters(scenario: string | null, send: Send): PrinterHandle
       return {};
     },
     'printers.sent': ({ id }) => (id === officeJet.id ? sent.read() : { actions: [] }),
+    'printers.settings': ({ id }) => fakeDeviceSettings(scenario, id === officeJet.id),
     'printers.inkUse': ({ id }) => {
       if (scenario === 'countersSilent') throw new BridgeError('error.noAnswer');
       if (id !== officeJet.id) return { cartridges: [], watch: null, estimate: null };

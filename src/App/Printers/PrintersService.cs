@@ -164,6 +164,14 @@ public sealed class PrintersService : IDisposable
     /// <summary>What was sent to the printer to change something in it.</summary>
     public SentActions ReadSent(string id) => _sent.Of(Get(id).Id);
 
+    /// <summary>How the printer itself is set, as far as it tells. Nothing of it is kept or written down.</summary>
+    public async Task<PrinterSettingList> ReadSettingsAsync(string id, CancellationToken cancellationToken)
+    {
+        var printer = await RecognizeAsync(id, cancellationToken);
+        return printer.SettingsReader() is { } reader && await reader.ReadAsync(cancellationToken) is { HasAnswered: true } settings
+            ? settings.ToList() : throw new BridgeException(BridgeErrorCodes.NoAnswer);
+    }
+
     /// <summary>Where the ink of the printer went, as far as it tells.</summary>
     public async Task<InkUse> ReadInkUseAsync(string id, CancellationToken cancellationToken)
     {

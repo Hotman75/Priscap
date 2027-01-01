@@ -250,6 +250,8 @@ export interface InterfaceFailure {
 
 export type JobCauseKind = 'other' | 'waitsAtPrinter' | 'held' | 'printerStopped' | 'waitsForTurn' | 'accountRefused' | 'limitReached' | 'documentUnreadable' | 'formatRefused' | 'settingsRefused' | 'canceledAtPrinter' | 'stoppedByPrinter' | 'interrupted' | 'timedOut' | 'hadProblems';
 
+export type KeySoundLevel = 'off' | 'soft' | 'medium' | 'loud';
+
 export type LanguageChoice = 'system' | 'english' | 'french';
 
 export interface LoggedCartridge {
@@ -515,6 +517,28 @@ export interface PrinterRenaming {
   readonly id: string;
   readonly name: string;
 }
+
+export interface PrinterSetting {
+  readonly kind: PrinterSettingKind;
+  readonly class: PrinterSettingClass;
+  readonly source: PrinterSettingSource;
+  readonly minutes: number | null;
+  readonly isOn: boolean | null;
+  readonly sound: KeySoundLevel | null;
+  readonly text: string | null;
+  readonly paper: PaperSize | null;
+}
+
+export type PrinterSettingClass = 'comfort' | 'control' | 'pageOnly';
+
+export type PrinterSettingKind = 'defaultPaper' | 'sleep' | 'autoOff' | 'keySound' | 'screenLanguage' | 'updateCheck' | 'automaticUpdates' | 'onlineServices' | 'softwareVersion' | 'adminPassword';
+
+export interface PrinterSettingList {
+  readonly isComplete: boolean;
+  readonly items: readonly (PrinterSetting)[];
+}
+
+export type PrinterSettingSource = 'standard' | 'maker';
 
 export interface PrinterSupply {
   readonly name: string;
@@ -857,6 +881,7 @@ export interface Commands {
   'printers.addFound': { request: PrinterReference; response: PrinterReference };
   'printers.addAt': { request: TypedAddress; response: PrinterReference };
   'printers.sent': { request: PrinterReference; response: SentActions };
+  'printers.settings': { request: PrinterReference; response: PrinterSettingList };
   'printers.inkUse': { request: PrinterReference; response: InkUse };
   'printers.inkOfPrints': { request: PrinterReference; response: InkOfPrints };
   'printers.markPauseRead': { request: PrinterReference; response: Record<string, never> };

@@ -476,6 +476,43 @@ test('a printer is renamed, then removed', async ({ page }) => {
   await expect(title(page)).toHaveText('Which printer is yours?');
 });
 
+test('the printer tells how it is set', async ({ page }) => {
+  await page.goto('/');
+  await button(page, 'Printer settings').click();
+  const row = (name: string) => page.getByRole('listitem').filter({ hasText: name });
+  await expect(row('Usual paper')).toContainText('A4');
+  await expect(row('Goes to sleep')).toContainText('After 5 minutes');
+  await expect(row('Turns itself off')).toContainText('After 2 hours');
+  await expect(row('Language of its screen')).toContainText('French');
+  await expect(row('Installs its updates by itself')).toContainText('Yes');
+  await expect(row('Password of its page')).toContainText('None');
+  await row('Password of its page').scrollIntoViewIfNeeded();
+  await expectNothingCut(page);
+  await expectAccessible(page);
+  await capture(page, 'device-settings');
+});
+
+test('settings that cannot be read are asked for again', async ({ page }) => {
+  await page.goto('/?printers=settingsSilent');
+  await button(page, 'Printer settings').click();
+  await expect(page.getByText('Its settings could not be read')).toBeVisible();
+  await expectAccessible(page);
+  await button(page, 'Try again').click();
+  await expect(page.getByText('Its settings could not be read')).toBeVisible();
+});
+
+test('a printer that tells little is not said to have no setting', async ({ page }) => {
+  await page.goto('/?printers=settingsUntold');
+  await button(page, 'Printer settings').click();
+  await expect(page.getByText('does not tell its settings here')).toBeVisible();
+  for (const scenario of ['settingsCut', 'settingsBusy']) {
+    await page.goto(`/?printers=${scenario}`);
+    await button(page, 'Printer settings').click();
+    await expect(page.getByText('Some settings may be missing')).toBeVisible();
+    await expect(button(page, 'Try again')).toBeVisible();
+  }
+});
+
 test('the printer tab always leads back to the printer', async ({ page }) => {
   await page.goto('/');
   await button(page, 'It won’t print').click();

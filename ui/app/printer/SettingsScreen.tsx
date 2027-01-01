@@ -8,6 +8,7 @@ import { Page, PageGroup } from '../../design-system/components/Page';
 import { TextField } from '../../design-system/components/TextField';
 import type { TextKey } from '../../locales/translate';
 import { usePreferences } from '../preferences/preferences';
+import { DeviceSettings } from './DeviceSettings';
 import type { PrinterPage } from './pages';
 import { usePrinters } from '../printers/printers';
 import { useAction } from '../printers/useAction';
@@ -95,6 +96,7 @@ export function SettingsScreen({ printer, onBack, onOpen }: { printer: PrinterCa
           </Button>
         </div>
       </PageGroup>
+      <DeviceSettings key={id} printerId={id} />
       <List label={t('settings.other')}>
         <Row icon={Globe} title={t('settings.other')} note={t('settings.other.note')} onPress={() => onOpen('device-page')} />
       </List>

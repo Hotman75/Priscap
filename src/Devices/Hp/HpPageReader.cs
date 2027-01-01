@@ -19,7 +19,7 @@ internal sealed class HpPageReader(string host, IReadOnlyList<DiscoveredService>
     public async Task<HpAnswer> ReadAsync(string path, CancellationToken cancellationToken)
     {
         // A port that did not say whether it has the page may have it.
-        bool hasAnswered = false, isUnsure = false;
+        bool hasAnswered = false, isUnsure = false, isSilent = true;
         using var client = new HttpClient(new DeviceHttp(options.ConnectTimeout, options.AcceptCertificate).CreateHandler(host)) { Timeout = Timeout.InfiniteTimeSpan };
         // The same small server gives the scanner and these pages.
         foreach (var port in services.Where(s => s.Type == ServiceType.Escl).Select(s => s.Port).Append(WebPort).Distinct())
@@ -30,6 +30,7 @@ internal sealed class HpPageReader(string host, IReadOnlyList<DiscoveredService>
             try
             {
                 using var response = await client.GetAsync(new Uri($"http://{host}:{port}{path}"), HttpCompletionOption.ResponseHeadersRead, deadline.Token);
+                isSilent = false;
                 if (response.StatusCode == HttpStatusCode.OK && await BoundedContent.ReadAsync(response.Content, MaximumLength, deadline.Token) is { } page)
                     return new(page, HasAnswered: true, port);
                 // Busy, it says nothing of what it knows.
@@ -42,7 +43,7 @@ internal sealed class HpPageReader(string host, IReadOnlyList<DiscoveredService>
                 isUnsure |= !IsRefused(ex);
             }
         }
-        return new(null, hasAnswered && !isUnsure);
+        return new(null, hasAnswered && !isUnsure, IsSilent: isSilent);
     }
 
     /// <summary>Nothing listens on that port, which is sure.</summary>

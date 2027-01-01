@@ -1,0 +1,22 @@
+namespace PrinterApp.Devices.Settings;
+
+/// <summary>A setting and its value, in the one property that suits its kind.</summary>
+public sealed record DeviceSetting(SettingKind Kind, SettingSource Source)
+{
+    public SettingClass Class => Kind switch
+    {
+        SettingKind.DefaultPaper or SettingKind.Sleep or SettingKind.AutoOff or SettingKind.KeySound or SettingKind.ScreenLanguage => SettingClass.Comfort,
+        SettingKind.AdminPassword => SettingClass.PageOnly,
+        _ => SettingClass.Control,
+    };
+
+    /// <summary>A delay; zero means never.</summary>
+    public int? Minutes { get; init; }
+
+    public bool? IsOn { get; init; }
+
+    public SoundLevel? Sound { get; init; }
+
+    /// <summary>A version, the code of a language or the standard name of a paper.</summary>
+    public string? Text { get; init; }
+}

@@ -1,0 +1,31 @@
+import { BridgeError } from './client';
+import type { PrinterSetting, PrinterSettingClass, PrinterSettingKind, PrinterSettingList } from './contract.generated';
+
+const setting = (kind: PrinterSettingKind, group: PrinterSettingClass, value: Partial<PrinterSetting>): PrinterSetting => ({
+  kind, class: group, source: 'maker', minutes: null, isOn: null, sound: null, text: null, paper: null, ...value,
+});
+
+const standard: readonly PrinterSetting[] = [
+  setting('defaultPaper', 'comfort', { source: 'standard', paper: { id: 'iso_a4_210x297mm', width: 210, height: 297 } }),
+  setting('softwareVersion', 'control', { source: 'standard', text: 'NPM5CN2022AR' }),
+];
+
+const maker: readonly PrinterSetting[] = [
+  setting('sleep', 'comfort', { minutes: 5 }),
+  setting('autoOff', 'comfort', { minutes: 120 }),
+  setting('keySound', 'comfort', { sound: 'soft' }),
+  setting('screenLanguage', 'comfort', { text: 'fr' }),
+  setting('adminPassword', 'pageOnly', { isOn: false }),
+  setting('updateCheck', 'control', { isOn: true }),
+  setting('automaticUpdates', 'control', { isOn: true }),
+  setting('onlineServices', 'control', { isOn: true }),
+];
+
+/** @param hasMakerPages Only some makers have pages that the app can read. */
+export function fakeDeviceSettings(scenario: string | null, hasMakerPages: boolean): PrinterSettingList {
+  if (scenario === 'settingsSilent') throw new BridgeError('error.noAnswer');
+  if (scenario === 'settingsUntold') return { isComplete: true, items: [] };
+  if (scenario === 'settingsBusy') return { isComplete: false, items: [] };
+  if (scenario === 'settingsCut') return { isComplete: false, items: [...standard] };
+  return { isComplete: true, items: hasMakerPages ? [...standard, ...maker] : [...standard] };
+}

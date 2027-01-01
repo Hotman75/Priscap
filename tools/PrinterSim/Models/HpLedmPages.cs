@@ -23,14 +23,14 @@ internal static class HpLedmPages
         ["/DevMgmt/ProductStatusCap.xml"] = "ProductStatusCap.xml",
         ["/DevMgmt/ProductUsageDyn.xml"] = "ProductUsageDyn.xml",
         ["/IoMgmt/Adapters"] = "Adapters.xml",
+        ["/FirmwareUpdate/WebFWUpdate/Config"] = "WebFWUpdateConfig.xml",
+        ["/ePrint/ePrintConfigDyn.xml"] = "ePrintConfigDyn.xml",
         // Assumed: the recordings kept the name of these files, not the address they came from.
         ["/Copy/CopyCap.xml"] = "CopyCap.xml",
         ["/DevMgmt/InternalPrintCap.xml"] = "InternalPrintCap.xml",
-        ["/FirmwareUpdate/WebFWUpdate/Config"] = "WebFWUpdateConfig.xml",
         ["/FirmwareUpdate/WebFWUpdate/State"] = "WebFWUpdateState.xml",
         ["/WalkupScanToComp/WalkupScanToCompCaps"] = "WalkupScanToCompCaps.xml",
         ["/WalkupScanToComp/WalkupScanToCompDestinations"] = "WalkupScanToCompDestinations.xml",
-        ["/ePrint/ePrintConfigDyn.xml"] = "ePrintConfigDyn.xml",
     };
 
     public static IReadOnlyCollection<string> Paths => Files.Keys;
