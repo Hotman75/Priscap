@@ -5,19 +5,27 @@ import { type Browser, chromium, expect, type Page, test } from '@playwright/tes
 import { RealApp } from './realApp';
 import { SimulatedPrinter } from './simulatedPrinter';
 
-/** The page of the printer has a browser of its own, with a port of its own. */
+/**
+ * The page of the printer has a browser of its own, with a port of its own. Accepting a certificate opens another one,
+ * while the folder of the first is still being deleted: only the one that answers counts.
+ */
 async function devicePage(app: RealApp): Promise<{ browser: Browser; page: Page }> {
   const root = join(app.folder, 'device-page');
-  const port = async () => {
+  const shown = await app.page.locator('.device-page-address').textContent();
+  const connect = async () => {
     for (const name of await readdir(root).catch(() => [])) {
-      const [found] = (await readFile(join(root, name, 'EBWebView', 'DevToolsActivePort'), 'utf8').catch(() => '')).split('\n');
-      if (found) return Number(found);
+      const [port] = (await readFile(join(root, name, 'EBWebView', 'DevToolsActivePort'), 'utf8').catch(() => '')).split('\n');
+      const browser = port ? await chromium.connectOverCDP(`http://127.0.0.1:${port}`, { timeout: 2_000 }).catch(() => null) : null;
+      const page = browser?.contexts()[0]?.pages()[0];
+      // An error page is at the address it stands for, except in its own eyes.
+      if (browser && page && (await page.evaluate(() => location.href).catch(() => '')) === shown) return { browser, page };
+      await browser?.close();
     }
-    return 0;
+    return null;
   };
-  await expect.poll(port, { timeout: 30_000 }).toBeGreaterThan(0);
-  const browser = await chromium.connectOverCDP(`http://127.0.0.1:${await port()}`);
-  return { browser, page: browser.contexts()[0]!.pages()[0]! };
+  let inside: Awaited<ReturnType<typeof connect>> = null;
+  await expect.poll(async () => (inside = await connect()) !== null, { timeout: 30_000 }).toBe(true);
+  return inside!;
 }
 
 /** Counts who comes: nobody may. Only heard on this machine. */

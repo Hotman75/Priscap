@@ -1,3 +1,6 @@
+using System.ComponentModel;
+using System.Diagnostics;
+
 namespace PrinterApp.WindowsShell.DevicePages;
 
 /// <summary>A new folder for each page shown, so that nothing of one is found by the next.</summary>
@@ -18,9 +21,21 @@ internal sealed class DevicePageFolders(string root)
         }
     }
 
-    /// <summary>The browser lets go of its files a little after it said it was gone, and may write one more on its way out.</summary>
-    public static async Task DeleteSoonAsync(string folder)
+    /// <summary>The browser lets go of its files a little after its end, and the processes it started may write one more on their way out.</summary>
+    /// <param name="browser">Null when there is none to wait for.</param>
+    public static async Task DeleteAfterAsync(Process? browser, string folder)
     {
+        using (browser)
+        {
+            try
+            {
+                if (browser is not null) await browser.WaitForExitAsync();
+            }
+            catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
+            {
+                // It cannot be watched: the attempts below are all there is.
+            }
+        }
         for (var attempt = 0; attempt < 40; attempt++)
         {
             await Task.Run(() => Delete(folder));

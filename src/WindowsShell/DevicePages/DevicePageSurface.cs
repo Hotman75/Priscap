@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
@@ -21,7 +23,7 @@ internal sealed class DevicePageSurface : IDisposable
     private string _next = "";
     /// <summary>The one under way, 0 once it was given up.</summary>
     private ulong _navigation;
-    private bool _isShown, _isTold, _isUnverified, _hasReturned, _isPlaced, _isStarting, _isDisposed;
+    private bool _isShown, _isTold, _isUnverified, _hasReturned, _isPlaced, _isStarting, _isDisposed, _isEnded;
 
     public DevicePageSurface(Control window, DevicePageTarget target, string folder, Action<Exception> report)
     {
@@ -42,7 +44,6 @@ internal sealed class DevicePageSurface : IDisposable
                 IsCustomCrashReportingEnabled = true,
                 AdditionalBrowserArguments = _reach.BrowserArguments,
             });
-            environment.BrowserProcessExited += (_, _) => _ = DevicePageFolders.DeleteSoonAsync(_folder);
             if (_isDisposed) return;
             var options = environment.CreateCoreWebView2ControllerOptions();
             options.IsInPrivateModeEnabled = true;
@@ -67,12 +68,7 @@ internal sealed class DevicePageSurface : IDisposable
         finally
         {
             _isStarting = false;
-            if (_isDisposed)
-            {
-                _view.Dispose();
-                // The end of the browser may have come before anybody listened.
-                _ = DevicePageFolders.DeleteSoonAsync(_folder);
-            }
+            if (_isDisposed) End();
         }
     }
 
@@ -89,7 +85,30 @@ internal sealed class DevicePageSurface : IDisposable
         _isDisposed = true;
         // Taken away while it starts, its browser would stay behind with nobody to close it.
         if (_isStarting) _view.Visible = false;
-        else _view.Dispose();
+        else End();
+    }
+
+    private void End()
+    {
+        if (_isEnded) return;
+        _isEnded = true;
+        // Looked for while the browser is surely there: its end is waited for, no event tells it once the view is gone.
+        var browser = BrowserOf(_view);
+        _view.Dispose();
+        _ = DevicePageFolders.DeleteAfterAsync(browser, _folder);
+    }
+
+    /// <returns>Null when it never started, or is already gone.</returns>
+    private static Process? BrowserOf(WebView2 view)
+    {
+        try
+        {
+            return view.CoreWebView2 is { } web ? Process.GetProcessById((int)web.BrowserProcessId) : null;
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or COMException)
+        {
+            return null;
+        }
     }
 
     private static void Configure(CoreWebView2 web)

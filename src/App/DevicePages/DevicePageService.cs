@@ -123,14 +123,10 @@ public sealed class DevicePageService : IDisposable
             var printer = await _printers.RecognizeAsync(printerId, cancellationToken);
             // An address that only means something on one of the network cards cannot be written in a browser.
             IReadOnlyList<string> hosts = [.. printer.Hosts.Where(h => !h.Contains('%'))];
-            Uri? address = null;
             // They come first. The name was announced by anybody, and leads to one of them: it is of use when there is none.
             var addresses = printer.Addresses.Count;
-            foreach (var host in hosts.Take(addresses > 0 ? Math.Min(addresses, MostHosts) : 1))
-            {
-                address = await new DevicePageFinder(host, printer.Services).FindAsync(cancellationToken);
-                if (address is not null) break;
-            }
+            IReadOnlyList<string> asked = [.. hosts.Take(addresses > 0 ? Math.Min(addresses, MostHosts) : 1)];
+            var address = await new DevicePageSearch(asked, printer.Services).FindAsync(cancellationToken);
             lock (_gate)
             {
                 if (_current != opened) return;

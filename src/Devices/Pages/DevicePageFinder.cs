@@ -17,16 +17,20 @@ public sealed class DevicePageFinder(string host, IReadOnlyList<DiscoveredServic
 
     private readonly ProbeOptions _options = options ?? new();
 
-    /// <returns>Null when the device shows no page.</returns>
-    public async Task<Uri?> FindAsync(CancellationToken cancellationToken)
+    public async Task<DevicePageAnswer> FindAsync(CancellationToken cancellationToken)
     {
         // Any certificate will do: nothing is sent but the question, and the page itself is checked when it is shown.
         using var client = new HttpClient(new DeviceHttp(_options.ConnectTimeout, _ => true).CreateHandler(host)) { Timeout = Timeout.InfiniteTimeSpan };
+        var isSilent = false;
         foreach (var address in (await AnnouncedAsync(cancellationToken)).Concat(Usual()).Distinct())
         {
-            if (await AnswersAsync(client, address, cancellationToken)) return address;
+            switch (await AnswersAsync(client, address, cancellationToken))
+            {
+                case true: return new(address, false);
+                case null: isSilent = true; break;
+            }
         }
-        return null;
+        return new(null, isSilent);
     }
 
     private IEnumerable<Uri> Usual()
@@ -52,7 +56,8 @@ public sealed class DevicePageFinder(string host, IReadOnlyList<DiscoveredServic
         }
     }
 
-    private async Task<bool> AnswersAsync(HttpClient client, Uri address, CancellationToken cancellationToken)
+    /// <returns>Null when there was no answer in time.</returns>
+    private async Task<bool?> AnswersAsync(HttpClient client, Uri address, CancellationToken cancellationToken)
     {
         using var deadline = Deadline(cancellationToken);
         try
@@ -64,7 +69,8 @@ public sealed class DevicePageFinder(string host, IReadOnlyList<DiscoveredServic
         catch (Exception ex) when (ex is OperationCanceledException or HttpRequestException or IOException)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            return false;
+            // A connection that was not even accepted in time also ends in a cancellation, but with a cause of its own.
+            return deadline.IsCancellationRequested ? null : false;
         }
     }
 

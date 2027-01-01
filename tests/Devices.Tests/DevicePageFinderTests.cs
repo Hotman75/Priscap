@@ -14,6 +14,6 @@ public sealed class DevicePageFinderTests : SimulatorTest
         IReadOnlyList<DiscoveredDevice> found = [];
         await foreach (var devices in new DiscoverySession([new AddressSource(new(address.Host, address.Port))], (_, _) => { }).RunAsync(Cancel)) found = devices;
         var page = await new DevicePageFinder(address.Host, Assert.Single(found).Services).FindAsync(Cancel);
-        Assert.Equal($"http://127.0.0.1:{address.Port}/", page?.AbsoluteUri);
+        Assert.Equal($"http://127.0.0.1:{address.Port}/", page.Address?.AbsoluteUri);
     }
 }
