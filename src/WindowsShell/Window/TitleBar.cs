@@ -32,6 +32,7 @@ internal sealed partial class TitleBar
         _window = window;
         _buttons = buttons;
         _buttons.Used += Run;
+        _buttons.EdgeAt = EdgeAt;
         window.Controls.Add(_buttons);
         window.Resize += (_, _) => Arrange();
         window.DpiChanged += (_, _) => Arrange();
@@ -55,7 +56,9 @@ internal sealed partial class TitleBar
         _window.Padding = new Padding(0, strip, 0, 0);
         var width = _window.LogicalToDeviceUnits(CaptionButtons.LogicalWidth);
         var height = (int)Math.Round(_window.LogicalToDeviceUnits(BarHeight - StripHeight) * _zoom);
-        _buttons.Bounds = new Rectangle(_window.ClientSize.Width - width, strip, width, height);
+        // The buttons cover the strip too: lit, they touch the top of the window.
+        _buttons.Strip = strip;
+        _buttons.Bounds = new Rectangle(_window.ClientSize.Width - width, 0, width, strip + height);
         _buttons.BringToFront();
         _buttons.Redraw();
     }
@@ -95,14 +98,18 @@ internal sealed partial class TitleBar
 
     private int Hit(Point onScreen)
     {
-        var point = _window.PointToClient(onScreen);
-        if (!IsMaximized && point.Y < _window.LogicalToDeviceUnits(StripHeight))
-        {
-            var corner = _window.LogicalToDeviceUnits(12);
-            return point.X < corner ? HitTopLeft : point.X >= _window.ClientSize.Width - corner ? HitTopRight : HitTop;
-        }
+        if (EdgeAt(onScreen) is { } edge) return edge;
         // Seen only while the interface does not cover the window yet.
-        return point.Y < _window.LogicalToDeviceUnits(BarHeight) ? HitCaption : HitClient;
+        return _window.PointToClient(onScreen).Y < _window.LogicalToDeviceUnits(BarHeight) ? HitCaption : HitClient;
+    }
+
+    /// <summary>The side of the window to resize from this place, if any.</summary>
+    private int? EdgeAt(Point onScreen)
+    {
+        var point = _window.PointToClient(onScreen);
+        if (IsMaximized || point.Y >= _window.LogicalToDeviceUnits(StripHeight)) return null;
+        var corner = _window.LogicalToDeviceUnits(12);
+        return point.X < corner ? HitTopLeft : point.X >= _window.ClientSize.Width - corner ? HitTopRight : HitTop;
     }
 
     private void Run(CaptionPlace button)

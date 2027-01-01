@@ -1,7 +1,9 @@
 # Moves the real mouse to a button of the window and clicks, as a person would: messages sent to the window would prove
 # nothing about what is really under the pointer. Prints the state of the window afterwards, or the names of its buttons,
-# or what can be seen of them: the color around the sign, and whether there is a sign.
-param([Parameter(Mandatory)][int]$ProcessId, [ValidateSet('minimize', 'maximize', 'close', 'restore', 'names', 'picture')][string]$Action)
+# or what can be seen of them: the color around the sign, and whether there is a sign; or, with the mouse on the last one,
+# its color from the very top of the window to the end of the bar, and what Windows would do from its top and its middle.
+# 'slip' presses the last one, then lets go on the edge above it.
+param([Parameter(Mandatory)][int]$ProcessId, [ValidateSet('minimize', 'maximize', 'close', 'restore', 'names', 'picture', 'lit', 'slip')][string]$Action)
 $ErrorActionPreference = 'Stop'
 Add-Type -Namespace Test -Name Native -MemberDefinition @'
 public struct Rect { public int Left, Top, Right, Bottom; }
@@ -26,6 +28,8 @@ public static nint WindowOf(int process)
 [DllImport("user32.dll")] public static extern bool GetClientRect(nint window, out Rect rect);
 [DllImport("user32.dll")] public static extern bool PrintWindow(nint window, nint graphics, uint flags);
 [DllImport("user32.dll")] public static extern bool ClientToScreen(nint window, ref System.Drawing.Point point);
+[DllImport("user32.dll")] public static extern nint WindowFromPoint(System.Drawing.Point point);
+[DllImport("user32.dll")] public static extern nint SendMessage(nint window, int message, nint first, nint second);
 [DllImport("user32.dll")] public static extern uint GetDpiForWindow(nint window);
 [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
 [DllImport("user32.dll")] public static extern void mouse_event(uint flags, int x, int y, uint data, nint extra);
@@ -79,6 +83,35 @@ if ($Action -eq 'picture') {
     return
 }
 
+if ($Action -eq 'lit') {
+    $rect = [Test.Native+Rect]::new()
+    [void][Test.Native]::GetClientRect($window, [ref]$rect)
+    $scale = [Test.Native]::GetDpiForWindow($window) / 96
+    $x = [int]($rect.Right - 23 * $scale)
+    $corner = [System.Drawing.Point]::new(0, 0)
+    [void][Test.Native]::ClientToScreen($window, [ref]$corner)
+    [void][Test.Native]::SetWindowPos($window, -1, 0, 0, 0, 0, 0x13)
+    try {
+        foreach ($height in 1, 31) {
+            $place = [System.Drawing.Point]::new($corner.X + $x, $corner.Y + $height * $scale)
+            $under = [Test.Native]::WindowFromPoint($place)
+            [Test.Native]::SendMessage($under, 0x84, 0, ($place.Y -shl 16) -bor ($place.X -band 0xFFFF)).ToString()
+        }
+        [void][Test.Native]::SetCursorPos($corner.X + $x, $corner.Y + 45 * $scale)
+        Start-Sleep -Milliseconds 400
+        $picture = [System.Drawing.Bitmap]::new($rect.Right, $rect.Bottom)
+        $graphics = [System.Drawing.Graphics]::FromImage($picture)
+        $target = $graphics.GetHdc()
+        $isDone = [Test.Native]::PrintWindow($window, $target, 3)
+        $graphics.ReleaseHdc($target)
+        if (-not $isDone) { throw 'The window gave no picture.' }
+        $colors = foreach ($y in 0..([int](57 * $scale))) { $picture.GetPixel($x - 15 * $scale, $y).Name.Substring(2) }
+        ($colors | Select-Object -Unique) -join ','
+        $picture.Dispose()
+    } finally { [void][Test.Native]::SetWindowPos($window, -2, 0, 0, 0, 0, 0x13) }
+    return
+}
+
 if ($Action -eq 'restore') { [void][Test.Native]::ShowWindow($window, 9) }
 else {
     # Above the other windows for the time of the click, never for good.
@@ -86,13 +119,17 @@ else {
     $rect = [Test.Native+Rect]::new()
     [void][Test.Native]::GetClientRect($window, [ref]$rect)
     $scale = [Test.Native]::GetDpiForWindow($window) / 96
-    $fromRight = @{ minimize = 115; maximize = 69; close = 23 }[$Action]
+    $fromRight = @{ minimize = 115; maximize = 69; close = 23; slip = 23 }[$Action]
     $point = [System.Drawing.Point]::new($rect.Right - $fromRight * $scale, 24 * $scale)
     [void][Test.Native]::ClientToScreen($window, [ref]$point)
     [void][Test.Native]::SetCursorPos($point.X, $point.Y)
     Start-Sleep -Milliseconds 150
     [Test.Native]::mouse_event(2, 0, 0, 0, 0)
     Start-Sleep -Milliseconds 60
+    if ($Action -eq 'slip') {
+        [void][Test.Native]::SetCursorPos($point.X, $point.Y - 23 * $scale)
+        Start-Sleep -Milliseconds 150
+    }
     [Test.Native]::mouse_event(4, 0, 0, 0, 0)
     Start-Sleep -Milliseconds 100
     [void][Test.Native]::SetWindowPos($window, -2, 0, 0, 0, 0, 0x13)

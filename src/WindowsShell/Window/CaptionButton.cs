@@ -23,13 +23,15 @@ internal sealed partial class CaptionButton : Button
 
     private readonly CaptionPlace _place;
     private readonly Func<string, string> _text;
+    private readonly CaptionButtons _group;
     private bool _isHovered;
     private bool _isPressed;
 
-    public CaptionButton(CaptionPlace place, Func<string, string> text)
+    public CaptionButton(CaptionPlace place, Func<string, string> text, CaptionButtons group)
     {
         _place = place;
         _text = text;
+        _group = group;
         SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer, true);
         // In dark mode, Windows itself paints a button of the standard style, over what is drawn here.
         FlatStyle = FlatStyle.Flat;
@@ -53,7 +55,15 @@ internal sealed partial class CaptionButton : Button
         switch (m.Msg)
         {
             case NcHitTest:
-                m.Result = (int)_place;
+                m.Result = _group.EdgeAt(ScreenPoint.Of(m.LParam)) ?? (int)_place;
+                return;
+            case NcMouseMove when m.WParam != (int)_place:
+                Show(isHovered: false, _isPressed && MouseButtons.HasFlag(MouseButtons.Left));
+                break;
+            case NcLeftDown or NcLeftDoubleClick when m.WParam != (int)_place:
+                // The edge of the window, not the button: the window resizes itself.
+                Show(isHovered: false, isPressed: false);
+                if (FindForm() is { } window) SendMessage(window.Handle, m.Msg, m.WParam, m.LParam);
                 return;
             case NcMouseMove:
                 // Released elsewhere, it is no longer held.
@@ -69,7 +79,7 @@ internal sealed partial class CaptionButton : Button
                 Show(_isHovered, isPressed: true);
                 return;
             case NcLeftUp:
-                var isClick = _isPressed;
+                var isClick = _isPressed && m.WParam == (int)_place;
                 Show(_isHovered, isPressed: false);
                 if (isClick) OnClick(EventArgs.Empty);
                 return;
@@ -105,7 +115,7 @@ internal sealed partial class CaptionButton : Button
     {
         var size = LogicalToDeviceUnits(10);
         var x = (Width - size) / 2;
-        var y = (Height - size) / 2;
+        var y = _group.Strip + ((Height - _group.Strip - size) / 2);
         using var pen = new Pen(color, Math.Max(1, DeviceDpi / 96));
         switch (_place)
         {
@@ -148,6 +158,9 @@ internal sealed partial class CaptionButton : Button
         public nint Window;
         public int HoverTime;
     }
+
+    [LibraryImport("user32.dll", EntryPoint = "SendMessageW")]
+    private static partial nint SendMessage(nint window, int message, nint wParam, nint lParam);
 
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
