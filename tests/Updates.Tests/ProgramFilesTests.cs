@@ -106,6 +106,21 @@ public sealed class ProgramFilesTests : IDisposable
     }
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_mark_is_replaced_but_never_added(bool isThere)
+    {
+        if (isThere) Write("mark.txt", "old mark");
+        File.WriteAllBytes(_package, ReleaseServer.PackageOf(("Sample.exe", "new program"), ("mark.txt", "new mark")));
+        var files = new ProgramFiles(_program, neverAdded: "mark.txt");
+        files.Prepare(_package);
+        Assert.True(files.TryApply());
+        Assert.Equal("new program", Read("Sample.exe"));
+        Assert.Equal(isThere, File.Exists(Path.Combine(_program, "mark.txt")));
+        if (isThere) Assert.Equal("new mark", Read("mark.txt"));
+    }
+
+    [Theory]
     [InlineData("../Sample.exe")]
     [InlineData("sub/Sample.exe")]
     [InlineData("readme.txt")]

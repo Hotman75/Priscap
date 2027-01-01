@@ -37,5 +37,6 @@ Read the files yourself before you share them.
 ## Packages
 ```powershell
 ./packaging/portable/New-PortableArchive.ps1   # runs without installation
+./packaging/installer/New-Installer.ps1 -Compiler <path of ISCC.exe>   # needs Inno Setup 7
 ./packaging/msix/New-DevPackage.ps1            # needs the Windows SDK
 ```

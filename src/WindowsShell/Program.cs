@@ -60,6 +60,12 @@ internal static class Program
             return null;
         }
 
+        var product = ProductInfo.Current;
+        var isInstalled = InstalledCopy.IsIn(AppContext.BaseDirectory);
+        // The installer looks for it, so as not to replace or remove a program that runs.
+        using var running = isInstalled ? new Mutex(false, $"{product.FileName}.installed") : null;
+        if (isInstalled) InstalledApps.NoteVersion(product.FileName, AppContext.BaseDirectory, product.Version);
+
         var journal = new LocalJournal(folder.PathOf("logs"));
         journal.Privacy.Hide(Environment.UserName, "user");
         journal.Privacy.Hide(Environment.MachineName, "computer");

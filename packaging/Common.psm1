@@ -6,7 +6,7 @@ $Shell = Join-Path $Root 'src/WindowsShell/WindowsShell.csproj'
 
 # Reads the values the build itself uses, so that a script never repeats them.
 function Get-BuildValues {
-    $names = 'ProductName', 'ProductFileName', 'ProductPublisher', 'ProductVersion', 'BuildRoot', 'TargetPlatformMinVersion'
+    $names = 'ProductName', 'ProductFileName', 'ProductPublisher', 'ProductRepository', 'ProductVersion', 'BuildRoot', 'TargetPlatformMinVersion'
     $json = dotnet msbuild $Shell "-getProperty:$($names -join ',')" | Out-String | ConvertFrom-Json
     $json.Properties
 }

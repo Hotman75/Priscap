@@ -5,7 +5,7 @@
     <ProductFileName>Priscap</ProductFileName>
     <ProductPublisher>Hotman75</ProductPublisher>
     <ProductRepository>https://github.com/Hotman75/Priscap</ProductRepository>
-    <!-- Where the copy that needs no installation looks for its new versions. -->
+    <!-- Where the installed copy and the one that needs no installation look for their new versions. -->
     <ProductUpdates>https://api.github.com/repos/Hotman75/Priscap/releases/latest</ProductUpdates>
     <!-- Public half of the key that signs the packages (packaging/signing). Without it, the app never looks for a new version. -->
     <ProductUpdateKey>MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEUcfyqqsa/+Im/kwv4HKDiQOBW6u+hnM6O7UWzOiRDM2rKZ3T/0Zg8TXgkPAoZ9a7+8qQtqtAWTBy9337cVd7lw==</ProductUpdateKey>

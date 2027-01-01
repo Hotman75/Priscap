@@ -9,7 +9,8 @@ namespace PrinterApp.Updates;
 /// </summary>
 /// <param name="folder">Where the program is. Only the files that the package holds are touched.</param>
 /// <param name="programName">What the program is called here, when it may not be the name it has in the package.</param>
-public sealed class ProgramFiles(string folder, string? programName = null)
+/// <param name="neverAdded">A file of the package that only replaces its own earlier self: where it is missing, it stays missing.</param>
+public sealed class ProgramFiles(string folder, string? programName = null, string? neverAdded = null)
 {
     private const string New = ".update-new", Old = ".update-old";
 
@@ -30,6 +31,7 @@ public sealed class ProgramFiles(string folder, string? programName = null)
                 // Everything is in one folder, named after the version.
                 if (file.FullName.Split('/', '\\').Length != 2 || file.Name != Path.GetFileName(file.Name))
                     throw new InvalidDataException($"Unexpected file in the package: {file.FullName}");
+                if (string.Equals(file.Name, neverAdded, StringComparison.OrdinalIgnoreCase) && !File.Exists(Path.Combine(folder, file.Name))) continue;
                 var target = Path.Combine(folder, IsProgram(file) ? programName ?? file.Name : file.Name);
                 Extract(file, target + New);
                 // What does not change is never missing, not even for an instant.

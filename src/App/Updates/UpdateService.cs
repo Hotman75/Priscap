@@ -96,7 +96,8 @@ public sealed class UpdateService : IDisposable
         }
     }
 
-    private ProgramFiles Files => new(_setup.ProgramFolder, _setup.ProgramName);
+    // The mark of the copy that needs no installation would move the data of an installed one.
+    private ProgramFiles Files => new(_setup.ProgramFolder, _setup.ProgramName, neverAdded: DataFolder.PortableMarker);
 
     private UpdateStage Rest => _stored.Found is null ? UpdateStage.Idle : UpdateStage.Available;
 

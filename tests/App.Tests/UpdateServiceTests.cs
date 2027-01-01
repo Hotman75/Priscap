@@ -172,6 +172,20 @@ public sealed class UpdateServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task An_installed_copy_never_gets_the_mark_that_would_move_its_data()
+    {
+        _server.Package = ReleaseServer.PackageOf(("Sample.exe", "new program"), (DataFolder.PortableMarker, ""));
+        _server.Signature = _server.Sign(_server.Name, _server.Package);
+        var service = await OpenWithUpdateAsync();
+        service.Install();
+        await WaitAsync(service, s => s.Stage == UpdateStage.Installing);
+        service.Dispose();
+        Assert.True(new PrinterApp.Updates.ProgramFiles(_program).TryApply());
+        Assert.Equal("new program", await File.ReadAllTextAsync(Path.Combine(_program, "Sample.exe"), TestContext.Current.CancellationToken));
+        Assert.DoesNotContain(Directory.GetFiles(_program), f => f.Contains(DataFolder.PortableMarker, StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void The_previous_version_stays_until_the_interface_shows()
     {
         var previous = Path.Combine(_program, "Sample.exe.update-old");
