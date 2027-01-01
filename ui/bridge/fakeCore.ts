@@ -1,6 +1,7 @@
 import iconUrl from '../../assets/app.svg?url';
 import { BridgeError } from './client';
 import type { AppSettings, Commands, Events } from './contract.generated';
+import { fakeDevicePage } from './fakeDevicePage';
 import { fakePhone } from './fakePhone';
 import { fakePrinters } from './fakePrinters';
 import { type FakeDocuments, fakePrinting } from './fakePrinting';
@@ -36,6 +37,7 @@ export function fakeCore(initial: AppSettings = { theme: 'system', language: 'sy
     ...fakeTrouble(address.get('trouble')),
     ...fakeUpdates(address.get('updates'), send),
     ...fakePhone(address.get('phone'), dropped, send),
+    ...fakeDevicePage(address.get('page'), send),
     'app.info': () => ({ name: 'Printer app', version: '0.0.0', repositoryUrl: 'https://repository.example', iconUrl }),
     'app.reportFailure': ({ details }) => {
       console.warn(details);

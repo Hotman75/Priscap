@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 using PrinterApp.App;
@@ -36,6 +37,10 @@ internal sealed class MainWindow : Form
         _title = new TitleBar(this, new CaptionButtons(key => ShellText.Get(key, _host.Settings.Current.Language)));
         _view.ZoomFactorChanged += (_, _) => _title.Follow(_view.ZoomFactor);
     }
+
+    /// <summary>The view of the interface, for what is laid over it.</summary>
+    [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+    public WebView2 Interface => _view;
 
     /// <summary>Can be called from any thread.</summary>
     public void CloseSoon() => this.Post(Close);

@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Sockets;
 using System.Text;
 
 namespace PrinterApp.PrinterSim.Http;
@@ -9,10 +8,8 @@ public delegate Task<HttpResponse> HttpHandler(HttpRequest request, Cancellation
 /// <summary>Serves one client until it leaves.</summary>
 internal static class HttpConnection
 {
-    public static async Task ServeAsync(TcpClient client, HttpHandler handler, CancellationToken cancel)
+    public static async Task ServeAsync(Stream stream, HttpHandler handler, CancellationToken cancel)
     {
-        client.NoDelay = true;
-        var stream = client.GetStream();
         var reader = new HttpRequestReader(stream);
         try
         {

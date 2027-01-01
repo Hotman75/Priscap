@@ -13,7 +13,8 @@ public sealed record SimulatorOptions
                                         8630, 8631, 8632 and 8633 by default; 0 for any free port
           --scenario <device>=<name>    what happens to a device at the start; may be repeated
                                         devices: printer, hp, scanner
-                                        scenarios: normal, tray-empty, ink-low, jam, feeder-misfeed, busy, offline
+                                        scenarios: normal, tray-empty, ink-low, jam, feeder-misfeed, busy, offline,
+                                        page-password, page-renamed, page-secure
           --output <folder>             writes the received documents, their pages, and the ports in use
           --duration <seconds>          stops after this time
 

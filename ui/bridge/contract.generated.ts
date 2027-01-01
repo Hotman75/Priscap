@@ -106,6 +106,33 @@ export interface DeskState {
   readonly document: WorkDocument | null;
 }
 
+export type DevicePagePhase = 'opening' | 'shown' | 'unverified' | 'noAnswer' | 'stopped';
+
+export interface DevicePagePlace {
+  readonly visit: string;
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
+  readonly height: number;
+  readonly scale: number;
+  readonly isCovered: boolean;
+}
+
+export type DevicePageRefusal = 'link' | 'download';
+
+export interface DevicePageState {
+  readonly visit: string;
+  readonly phase: DevicePagePhase;
+  readonly address: string | null;
+  readonly certificate: string | null;
+  readonly hasNewCertificate: boolean;
+  readonly refused: DevicePageRefusal | null;
+}
+
+export interface DevicePageVisit {
+  readonly visit: string;
+}
+
 export interface DocumentChoice {
   readonly status: DocumentChoiceStatus;
   readonly document: OpenedDocument | null;
@@ -249,6 +276,11 @@ export interface MonthlySpending {
 export interface OffersToCompare {
   readonly id: string;
   readonly offers: CostOffers;
+}
+
+export interface OpenDevicePageRequest {
+  readonly visit: string;
+  readonly printerId: string;
 }
 
 export interface OpenedDocument {
@@ -720,6 +752,11 @@ export interface TroubleReport {
 
 export type TroubleStep = 'network' | 'printer' | 'message' | 'queue' | 'windows';
 
+export interface TrustDevicePageRequest {
+  readonly visit: string;
+  readonly certificate: string;
+}
+
 export interface TypedAddress {
   readonly address: string;
 }
@@ -879,6 +916,10 @@ export interface Commands {
   'updates.install': { request: Record<string, never>; response: Record<string, never> };
   'updates.cancel': { request: Record<string, never>; response: Record<string, never> };
   'updates.dismiss': { request: Record<string, never>; response: Record<string, never> };
+  'devicePage.open': { request: OpenDevicePageRequest; response: DevicePageState };
+  'devicePage.place': { request: DevicePagePlace; response: Record<string, never> };
+  'devicePage.trust': { request: TrustDevicePageRequest; response: Record<string, never> };
+  'devicePage.close': { request: DevicePageVisit; response: Record<string, never> };
   'phone.open': { request: PhoneVisit; response: PhoneState };
   'phone.close': { request: PhoneVisit; response: Record<string, never> };
   'phone.remove': { request: ReceivedFileReference; response: Record<string, never> };
@@ -901,6 +942,7 @@ export interface Events {
   'pages.changed': DeskState;
   'updates.changed': UpdateState;
   'phone.changed': PhoneState;
+  'devicePage.changed': DevicePageState;
 }
 
 export type ErrorCode = 'error.unexpected' | 'error.unknownCommand' | 'error.invalidRequest' | 'error.canceled' | 'error.storageFailed' | 'error.addressInvalid' | 'error.noAnswer' | 'error.nameNotFound' | 'error.notAPrinter' | 'error.certificateRefused' | 'error.printerGone' | 'error.cannotIdentify' | 'error.cannotContinue' | 'error.documentGone' | 'error.documentUnsupported' | 'error.documentDamaged' | 'error.documentTooLarge' | 'error.documentEmpty' | 'error.documentUnreadable' | 'error.documentNotOnDisk' | 'error.pictureNotRead' | 'error.wrongPassword' | 'error.pagesNotUnderstood' | 'error.noSuchPage' | 'error.tooManyPages' | 'error.noPrintFormat' | 'error.alreadyPrinting' | 'error.printerBusy' | 'error.printerNotAccepting' | 'error.printNotAllowed' | 'error.printSettingsRefused' | 'error.printRefused' | 'error.alreadyScanning' | 'error.noScanner' | 'error.scanNotPossible' | 'error.pagesGone' | 'error.pageChanged' | 'error.folderUnavailable' | 'error.diskFull' | 'error.textNotRead' | 'error.noTextFound' | 'error.wordNotCorrected' | 'error.tiffTooLarge' | 'error.browserNotOpened' | 'error.settingsNotOpened';

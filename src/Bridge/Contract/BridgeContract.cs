@@ -115,6 +115,13 @@ public static class BridgeContract
     /// <summary>Forgets how the last update ended.</summary>
     public static readonly Command<Nothing, Nothing> DismissUpdateResult = new("updates.dismiss");
 
+    /// <summary>Shows the page the printer makes itself, over the interface.</summary>
+    public static readonly Command<OpenDevicePageRequest, DevicePageState> OpenDevicePage = new("devicePage.open");
+    public static readonly Command<DevicePagePlace, Nothing> PlaceDevicePage = new("devicePage.place");
+    /// <summary>Accepts the certificate of the page, for this printer.</summary>
+    public static readonly Command<TrustDevicePageRequest, Nothing> TrustDevicePage = new("devicePage.trust");
+    public static readonly Command<DevicePageVisit, Nothing> CloseDevicePage = new("devicePage.close");
+
     /// <summary>Shows a code for a phone to send files and take scans. A new one each time.</summary>
     public static readonly Command<PhoneVisit, PhoneState> OpenPhone = new("phone.open");
     /// <summary>The code stops working. The files already received stay.</summary>
@@ -146,6 +153,7 @@ public static class BridgeContract
     public static readonly Event<DeskState> PagesChanged = new("pages.changed");
     public static readonly Event<UpdateState> UpdatesChanged = new("updates.changed");
     public static readonly Event<PhoneState> PhoneChanged = new("phone.changed");
+    public static readonly Event<DevicePageState> DevicePageChanged = new("devicePage.changed");
 
     public static IReadOnlyList<CommandDescriptor> Commands { get; } =
     [
@@ -160,9 +168,10 @@ public static class BridgeContract
         ReadPages, TurnPages, CropPages, DeletePages, MovePages, UndoPages, RedoPages, ClosePages, TakeDocument, PagesToPrint, MeasurePages, ReadTextLanguages, ReadWords, CorrectWord, SavePages, ShowSaved,
         ReadSaveFolder, ChooseSaveFolder, ReadUnfinished, ResumeUnfinished, DiscardUnfinished,
         ReadUpdates, CheckUpdates, PostponeUpdate, InstallUpdate, CancelUpdate, DismissUpdateResult,
+        OpenDevicePage, PlaceDevicePage, TrustDevicePage, CloseDevicePage,
         OpenPhone, ClosePhone, RemoveReceived, TakeReceived, OpenNetworkSettings,
         CheckTrouble, RepairTrouble, UndoRepair, ReportTrouble,
     ];
 
-    public static IReadOnlyList<EventDescriptor> Events { get; } = [SettingsChanged, PrintersChanged, PrinterFoundAgain, PageCostsChanged, SearchChanged, PrintChanged, ScanChanged, PagesChanged, UpdatesChanged, PhoneChanged];
+    public static IReadOnlyList<EventDescriptor> Events { get; } = [SettingsChanged, PrintersChanged, PrinterFoundAgain, PageCostsChanged, SearchChanged, PrintChanged, ScanChanged, PagesChanged, UpdatesChanged, PhoneChanged, DevicePageChanged];
 }

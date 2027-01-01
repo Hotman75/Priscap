@@ -41,6 +41,21 @@ public sealed class ScenarioTests : SimulatorTest
         await client.WaitAsync(job, IppAnswers.Completed);
     }
 
+    [Theory]
+    [InlineData("page-password", HttpStatusCode.Unauthorized)]
+    [InlineData("page-renamed", HttpStatusCode.Redirect)]
+    [InlineData("page-secure", HttpStatusCode.Redirect)]
+    public async Task The_page_of_a_printer_can_be_hard_to_open(string scenario, HttpStatusCode expected)
+    {
+        await ChangeAsync("hp", scenario);
+        using var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, ServerCertificateCustomValidationCallback = (_, _, _, _) => true });
+        using var answer = await client.GetAsync(Device("hp").Address, Cancel);
+        Assert.Equal(expected, answer.StatusCode);
+        if (scenario == "page-secure") Assert.Contains("Simulated printer", await client.GetStringAsync(answer.Headers.Location, Cancel));
+
+        Assert.Equal(["3"], (await Client("hp").PrinterAsync()).Texts("printer-state"));
+    }
+
     [Fact]
     public async Task Low_ink_is_only_a_warning_on_the_generic_printer()
     {

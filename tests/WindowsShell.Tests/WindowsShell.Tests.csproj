@@ -4,6 +4,7 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- The window itself is a program, tested as such. -->
+    <Compile Include="../../src/WindowsShell/DevicePages/DevicePageReach.cs" LinkBase="DevicePages" />
     <Compile Include="../../src/WindowsShell/Photos/WindowsPictureConverter.cs" LinkBase="Photos" />
     <ProjectReference Include="../../src/App/App.csproj" />
   </ItemGroup>

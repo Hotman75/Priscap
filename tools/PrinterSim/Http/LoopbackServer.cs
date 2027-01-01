@@ -1,7 +1,10 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Net;
+using System.Net.Security;
 using System.Net.Sockets;
+using System.Security.Authentication;
+using System.Security.Cryptography.X509Certificates;
 
 namespace PrinterApp.PrinterSim.Http;
 
@@ -10,7 +13,8 @@ namespace PrinterApp.PrinterSim.Http;
 /// again on the same port, as when a printer is switched off and on.
 /// </summary>
 /// <param name="port">0 lets the system choose; the choice is then kept.</param>
-public sealed class LoopbackServer(int port, HttpHandler handler) : IDisposable
+/// <param name="certificate">Encrypts every connection; null for none. It stays with the caller.</param>
+public sealed class LoopbackServer(int port, HttpHandler handler, X509Certificate2? certificate = null) : IDisposable
 {
     private sealed record Session(TcpListener Listener, CancellationTokenSource Closed, ConcurrentDictionary<TcpClient, bool> Clients);
 
@@ -21,7 +25,7 @@ public sealed class LoopbackServer(int port, HttpHandler handler) : IDisposable
 
     public bool IsListening => _session is not null;
 
-    public Uri BaseAddress => new($"http://{IPAddress.Loopback}:{Port}/");
+    public Uri BaseAddress => new($"{(certificate is null ? "http" : "https")}://{IPAddress.Loopback}:{Port}/");
 
     public void Start()
     {
@@ -110,9 +114,17 @@ public sealed class LoopbackServer(int port, HttpHandler handler) : IDisposable
         try
         {
             await Task.Yield();
-            await HttpConnection.ServeAsync(client, handler, session.Closed.Token);
+            client.NoDelay = true;
+            if (certificate is null)
+            {
+                await HttpConnection.ServeAsync(client.GetStream(), handler, session.Closed.Token);
+                return;
+            }
+            await using var encrypted = new SslStream(client.GetStream());
+            await encrypted.AuthenticateAsServerAsync(new SslServerAuthenticationOptions { ServerCertificate = certificate }, session.Closed.Token);
+            await HttpConnection.ServeAsync(encrypted, handler, session.Closed.Token);
         }
-        catch (Exception ex) when (ex is IOException or OperationCanceledException or ObjectDisposedException or InvalidOperationException)
+        catch (Exception ex) when (ex is IOException or AuthenticationException or OperationCanceledException or ObjectDisposedException or InvalidOperationException)
         {
             // The client left, stayed silent too long, or the port was closed.
         }

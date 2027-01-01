@@ -1,0 +1,57 @@
+.device-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  box-sizing: border-box;
+  min-height: 100%;
+  padding: var(--space-4);
+}
+
+/* The address of what is shown stays in sight, however small the window is. */
+.device-page-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  background: var(--background);
+}
+
+.device-page-head h1 {
+  margin: 0;
+  font-size: var(--size-strong);
+}
+
+.device-page-head p {
+  margin: 0;
+}
+
+.device-page-address {
+  margin-inline-start: auto;
+  overflow-wrap: anywhere;
+  color: var(--text-muted);
+  font-size: var(--size-note);
+  user-select: text;
+}
+
+/* The page of the printer is laid over this place, which has square corners for that reason. */
+.device-page-place {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-height: 240px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  background: var(--sunken);
+}
+
+.device-page-place .message {
+  max-width: 60ch;
+  margin: var(--space-4);
+}
+
+.device-page-waiting {
+  color: var(--text-muted);
+}

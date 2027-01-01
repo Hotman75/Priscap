@@ -19,6 +19,7 @@ public sealed class SimulatedDevice : IDisposable
     private readonly List<IdentifyRequest> _identifications = [];
     private readonly IReadOnlyList<Scenario> _scenarios;
     private readonly TimeSpan _reopeningPatience;
+    private readonly SecurePages _securePages = new();
     private readonly SemaphoreSlim _oneChange = new(1, 1);
     private volatile Scenario _scenario = Scenario.Normal;
 
@@ -95,7 +96,7 @@ public sealed class SimulatedDevice : IDisposable
     /// <summary>A scanner with three sheets in its feeder. It has no ink.</summary>
     public static SimulatedDevice GenericScanner(int port, SimulatorTiming timing)
     {
-        var device = new SimulatedDevice("scanner", port, [.. Scenario.All.Where(s => s != Scenario.InkLow && s != Scenario.FeederMisfeed && s != Scenario.Unfamiliar)], timing.ReopenedPort);
+        var device = new SimulatedDevice("scanner", port, [.. Scenario.All.Where(s => s != Scenario.InkLow && s != Scenario.FeederMisfeed && s != Scenario.Unfamiliar && !s.IsAboutPage)], timing.ReopenedPort);
         device.AddScanner(ScannerModel.Generic(), timing, () => null);
         return device;
     }
@@ -132,6 +133,7 @@ public sealed class SimulatedDevice : IDisposable
     public void Dispose()
     {
         _server.Dispose();
+        _securePages.Dispose();
         PrintQueue?.Dispose();
         _oneChange.Dispose();
     }
@@ -144,6 +146,8 @@ public sealed class SimulatedDevice : IDisposable
         {
             if (scenario.IsOffline) _server.Stop();
             else await _server.RestartAsync(_reopeningPatience);
+            if (scenario == Scenario.PageSecure) await _securePages.OpenAsync(_reopeningPatience);
+            else _securePages.Close();
         }
         catch
         {
@@ -159,6 +163,7 @@ public sealed class SimulatedDevice : IDisposable
         var context = new PrinterContext(model, PrintQueue, () => _scenario, () => Port);
         var endpoint = new IppEndpoint(context, new(context, Record), new(context), new(context));
         _routes.Add((request, _) => Task.FromResult(request.Path == IppEndpoint.Path ? endpoint.Answer(request) : null));
+        _routes.Add((request, _) => Task.FromResult(DevicePages.Answer(request, _scenario, Port, _securePages.Address)));
         _services.Add(() => PrinterAnnouncement.Describe(context.Attributes(), Port));
     }
 

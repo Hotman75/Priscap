@@ -13,6 +13,7 @@ using PrinterApp.WindowsOcr;
 using PrinterApp.WindowsPlatform.Network;
 using PrinterApp.WindowsPlatform.Packaging;
 using PrinterApp.WindowsPlatform.Printing;
+using PrinterApp.WindowsShell.DevicePages;
 using PrinterApp.WindowsShell.Photos;
 using PrinterApp.WindowsShell.Web;
 using PrinterApp.WindowsShell.Window;
@@ -66,15 +67,17 @@ internal static class Program
 
         var files = new FilePicker();
         var folders = new SystemFolders();
+        using var devicePages = new DevicePageView(folder.PathOf("device-page"), journal.Failure);
         var updates = UpdateSetup.For(AppContext.BaseDirectory, StorePackage.IsCurrent, ProductInfo.Current) with
         {
             ProgramName = Path.GetFileName(Environment.ProcessPath),
         };
         using var host = new AppHost(folder, journal, new ContentItem("image/svg+xml", () => Resources.Open("app.svg")!),
-            DeviceNetwork.Local(new ArpMacAddressReader(), InstalledPrinterHosts.Read), new WindowsPrintQueues(), files, folders, new SystemBrowser(), new WindowsTextRecognizer(), updates, PhoneExchange());
+            DeviceNetwork.Local(new ArpMacAddressReader(), InstalledPrinterHosts.Read), new WindowsPrintQueues(), files, folders, new SystemBrowser(), new WindowsTextRecognizer(), updates, PhoneExchange(), devicePages);
         using var window = new MainWindow(host, folder);
         files.Attach(window, () => host.Settings.Current.Language);
         folders.Attach(window, () => host.Settings.Current.Language);
+        devicePages.Attach(window, window.Interface);
         instance.WhenAsked(window.ComeForward);
         host.Updates.ReadyToInstall += window.CloseSoon;
         Application.Run(window);

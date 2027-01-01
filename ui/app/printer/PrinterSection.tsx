@@ -5,6 +5,7 @@ import { TroubleScreen } from '../trouble/TroubleScreen';
 import { AddScreen } from './AddScreen';
 import { CartridgeLogScreen } from './CartridgeLogScreen';
 import { CompareCostsScreen } from './CompareCostsScreen';
+import { DevicePageScreen } from './DevicePageScreen';
 import { HomeScreen } from './HomeScreen';
 import { InkPrintsScreen } from './InkPrintsScreen';
 import { MaintenanceScreen } from './MaintenanceScreen';
@@ -33,7 +34,9 @@ export function PrinterSection({ app, page, goingAgain, onOpen, onNavigate, onPh
     case 'home':
       return <HomeScreen key={selected.id} printer={selected} isGoingAgain={goingAgain === selected.id} onNavigate={onNavigate} onOpen={onOpen} onPhone={onPhone} onGuide={onGuide} />;
     case 'settings':
-      return <SettingsScreen key={selected.id} printer={selected} onBack={goHome} />;
+      return <SettingsScreen key={selected.id} printer={selected} onBack={goHome} onOpen={onOpen} />;
+    case 'device-page':
+      return <DevicePageScreen key={selected.id} app={app} printer={selected} onBack={() => onOpen('settings')} />;
     case 'maintenance':
       return <MaintenanceScreen key={selected.id} printer={selected} onBack={goHome} onOpen={onOpen} />;
     case 'ink-prints':

@@ -1,4 +1,4 @@
-import { BellRing, Check, Trash2 } from 'lucide-react';
+import { BellRing, Check, Globe, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { PrinterCard } from '../../bridge';
 import { Button } from '../../design-system/components/Button';
@@ -8,10 +8,11 @@ import { Page, PageGroup } from '../../design-system/components/Page';
 import { TextField } from '../../design-system/components/TextField';
 import type { TextKey } from '../../locales/translate';
 import { usePreferences } from '../preferences/preferences';
+import type { PrinterPage } from './pages';
 import { usePrinters } from '../printers/printers';
 import { useAction } from '../printers/useAction';
 
-export function SettingsScreen({ printer, onBack }: { printer: PrinterCard; onBack(): void }) {
+export function SettingsScreen({ printer, onBack, onOpen }: { printer: PrinterCard; onBack(): void; onOpen(page: PrinterPage): void }) {
   const { t } = usePreferences();
   const { bridge } = usePrinters();
   const [name, setName] = useState(printer.name);
@@ -94,6 +95,9 @@ export function SettingsScreen({ printer, onBack }: { printer: PrinterCard; onBa
           </Button>
         </div>
       </PageGroup>
+      <List label={t('settings.other')}>
+        <Row icon={Globe} title={t('settings.other')} note={t('settings.other.note')} onPress={() => onOpen('device-page')} />
+      </List>
       {isLeaving ? (
         <Message title={t('settings.remove.ask', { name: printer.name })} text={t('settings.remove.text')}>
           <Button disabled={isRunning} onClick={remove}>
