@@ -590,6 +590,31 @@ export interface ReferencesNoted {
   readonly references: readonly (ReferenceNoted)[];
 }
 
+export interface RefillEstimate {
+  readonly at: number;
+  readonly pagesSince: number | null;
+  readonly pagesLeft: number | null;
+  readonly isEnding: boolean;
+}
+
+export interface RefillGuide {
+  readonly cartridges: readonly (RefillableCartridge)[];
+  readonly canCount: boolean;
+}
+
+export interface RefillNoted {
+  readonly id: string;
+  readonly key: string;
+  readonly isRefilled: boolean;
+}
+
+export interface RefillableCartridge {
+  readonly supply: PrinterSupply;
+  readonly key: string;
+  readonly fullPages: number | null;
+  readonly estimate: RefillEstimate | null;
+}
+
 export interface SaveFolder {
   readonly name: string;
 }
@@ -920,6 +945,9 @@ export interface Commands {
   'printers.buyingGuide': { request: PrinterReference; response: BuyingGuide };
   'printers.noteReferences': { request: ReferencesNoted; response: Record<string, never> };
   'printers.openMakerSite': { request: PrinterReference; response: Record<string, never> };
+  'printers.refills': { request: PrinterReference; response: RefillGuide };
+  'printers.endingRefills': { request: PrinterReference; response: RefillGuide };
+  'printers.noteRefill': { request: RefillNoted; response: Record<string, never> };
   'printers.pageCosts': { request: PrinterReference; response: PageCosts };
   'printers.setCartridgePrice': { request: CartridgePricing; response: PageCosts };
   'printers.cartridgeLog': { request: PrinterReference; response: CartridgeLog };

@@ -1,6 +1,7 @@
 import { BridgeError } from './client';
 import type { FoundPrinter, InkEstimate, InkWatch, HealthCause, PrinterCard, PrinterHealth } from './contract.generated';
 import { fakeBuyingGuide } from './fakeBuyingGuide';
+import { fakeRefills } from './fakeRefills';
 import { fakeCartridgeLog } from './fakeCartridgeLog';
 import { fakeCostComparison } from './fakeCostComparison';
 import { fakeDeviceSettings } from './fakeDeviceSettings';
@@ -95,6 +96,17 @@ const scenarios: Readonly<Record<string, () => PrinterCard[]>> = {
   levelsEarly: () => one(health('ready')),
   levelsCompared: () => one(health('ready')),
   countersSilent: () => one(health('ready')),
+  refillUnknown: () => one(health('ready', [], [{ ...ink(70, 90)[0]!, percent: null, state: 'unknown' }, ink(70, 90)[1]!])),
+  refillFollowed: () => one(health('ready', [], [{ ...ink(70, 90)[0]!, percent: null, state: 'unknown' }, ink(70, 90)[1]!])),
+  refillEnding: () => one(health('ready', [], [{ ...ink(70, 90)[0]!, percent: null, state: 'unknown' }, ink(70, 90)[1]!])),
+  refillLost: () => one(health('ready', [], [{ ...ink(70, 90)[0]!, percent: null, state: 'unknown' }, ink(70, 90)[1]!])),
+  refillNew: () => one(health('ready', [], [{ ...ink(70, 90)[0]!, percent: null, state: 'unknown' }, ink(70, 90)[1]!])),
+  refillUncounted: () => one(health('ready', [], [{ ...ink(70, 90)[0]!, percent: null, state: 'unknown' }, ink(70, 90)[1]!])),
+  refillSilent: () => one(health('ready', [], [{ ...ink(70, 90)[0]!, percent: null, state: 'unknown' }, ink(70, 90)[1]!])),
+  cartridgeRefused: () => one(health('stopped', [{ kind: 'supplyMissing', severity: 'blocking', isCertain: true, subjects: [], canContinue: false, message: null }])),
+  colorEmpty: () => one(health('ready', [{ kind: 'supplyEmpty', severity: 'attention', isCertain: true, subjects: [1], canContinue: false, message: null }], [ink(70, 90)[0]!, { ...ink(70, 90)[1]!, percent: 0, state: 'empty' }])),
+  tonerEmpty: () => [{ ...laser, health: { ...health('stopped', [{ kind: 'supplyEmpty', severity: 'blocking', isCertain: true, subjects: [0], canContinue: false, message: null }]), supplies: [{ ...laser.health.supplies[0]!, state: 'empty' }] } }],
+  tonerLow: () => [{ ...laser, model: 'Example Laser 200', health: { ...health('ready'), supplies: [{ ...laser.health.supplies[0]!, state: 'low' }] } }],
   fourInks: () => [
     {
       ...laser,
@@ -138,6 +150,7 @@ export function fakePrinters(scenario: string | null, send: Send): PrinterHandle
   let watch: InkWatch = watches[scenario ?? ''] ?? { days: 9, daysLeft: 21, pages: 4, causes: [], tip: null, reminderDays: null };
   const costs = fakePageCosts(scenario);
   const buying = fakeBuyingGuide(scenario);
+  const refills = fakeRefills(scenario);
   const log = fakeCartridgeLog(scenario);
   const comparison = fakeCostComparison(scenario);
   const sent = fakeSentActions(scenario);
@@ -217,6 +230,9 @@ export function fakePrinters(scenario: string | null, send: Send): PrinterHandle
     },
     'printers.buyingGuide': ({ id }) => buying.read(printers.find((printer) => printer.id === id)!),
     'printers.noteReferences': ({ references }) => buying.note(references),
+    'printers.refills': ({ id }) => refills.read(printers.find((printer) => printer.id === id)!),
+    'printers.endingRefills': ({ id }) => refills.ending(printers.find((printer) => printer.id === id)!),
+    'printers.noteRefill': ({ id, key, isRefilled }) => refills.note(printers.find((printer) => printer.id === id)!, key, isRefilled),
     'printers.openMakerSite': buying.openSite,
     'printers.pageCosts': costs.read,
     'printers.setCartridgePrice': ({ cartridge, amount }) => costs.setPrice(cartridge, amount),

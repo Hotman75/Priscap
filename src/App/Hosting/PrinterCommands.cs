@@ -26,6 +26,9 @@ internal static class PrinterCommands
         bridge.Handle(BridgeContract.RemindOfPauses, (reminder, _) => Done(() => printers.RemindOfPauses(reminder.Id, reminder.Days)));
         bridge.Handle(BridgeContract.ReadSupplyReferences, (printer, token) => printers.ReadSupplyReferencesAsync(printer.Id, token));
         bridge.Handle(BridgeContract.ReadBuyingGuide, (printer, token) => printers.ReadBuyingGuideAsync(printer.Id, token));
+        bridge.Handle(BridgeContract.ReadRefills, (printer, token) => printers.ReadRefillsAsync(printer.Id, token));
+        bridge.Handle(BridgeContract.ReadEndingRefills, (printer, token) => printers.ReadEndingRefillsAsync(printer.Id, token));
+        bridge.Handle(BridgeContract.NoteRefill, printers.NoteRefillAsync);
         bridge.Handle(BridgeContract.NoteReferences, (noted, _) => Task.FromResult(printers.NoteReferences(noted.Id, noted.References)));
         bridge.Handle(BridgeContract.OpenMakerSite, (printer, token) => sites.OpenAsync(printers.ModelOf(printer.Id), token));
         bridge.Handle(BridgeContract.ReadPageCosts, (printer, _) => Task.FromResult(printers.ReadPageCosts(printer.Id)));

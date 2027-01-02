@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using PrinterApp.App.Buying;
 using PrinterApp.App.Ink;
+using PrinterApp.App.Refills;
 using PrinterApp.Bridge.Content;
 using PrinterApp.Bridge.Contract;
 using PrinterApp.Bridge.Messaging;
@@ -39,6 +40,8 @@ public sealed class PrintersService : IDisposable
     private readonly OfferStore _offers;
     private readonly NotedReferences _noted;
     private readonly BuyingGuides _buying;
+    private readonly RefillStore _refilled;
+    private readonly RefillEstimates _refills;
     private readonly SentLog _sent;
 
     /// <summary>The printers that were asked for their number of pages, and did not tell it.</summary>
@@ -83,6 +86,8 @@ public sealed class PrintersService : IDisposable
         _offers = new(folder, report);
         _noted = new(folder, report);
         _buying = new(_noted, _clock);
+        _refilled = new(folder, report);
+        _refills = new(_refilled, _levels, _clock);
         _sent = new(folder, _clock, id => _registry.Find(id) is not null, report);
         Costs = new(_levels, _prices);
         Cartridges = new(_levels, _prices, Costs);
@@ -98,6 +103,7 @@ public sealed class PrintersService : IDisposable
             _prices.KeepOnly(_registry.Printers.Select(p => p.Id));
             _offers.KeepOnly(_registry.Printers.Select(p => p.Id));
             _noted.KeepOnly(_registry.Printers.Select(p => p.Id));
+            _refilled.KeepOnly(_registry.Printers.Select(p => p.Id));
             _sent.KeepOnly([.. _registry.Printers.Select(p => p.Id)]);
         }
         var finder = network.Finder(report);
@@ -226,6 +232,50 @@ public sealed class PrintersService : IDisposable
         return new Nothing();
     }
 
+    /// <summary>What may be left in the cartridges that the user refilled.</summary>
+    public async Task<RefillGuide> ReadRefillsAsync(string id, CancellationToken cancellationToken)
+    {
+        var printer = await RecognizeAsync(id, cancellationToken);
+        var pages = await CountedPagesOf(printer, cancellationToken);
+        if (_monitor.HealthOf(printer.Id).Supplies.Count == 0) await _monitor.RefreshAsync(printer.Id).WaitAsync(cancellationToken);
+        return _refills.Read(printer.Id, _monitor.HealthOf(printer.Id).Supplies, pages);
+    }
+
+    /// <summary>The refilled cartridges that are almost empty. The printer is not asked when there is none to follow.</summary>
+    public async Task<RefillGuide> ReadEndingRefillsAsync(string id, CancellationToken cancellationToken)
+    {
+        if (!_refills.HasAny(Get(id).Id)) return new([], CanCount: true);
+        var guide = await ReadRefillsAsync(id, cancellationToken);
+        return guide with { Cartridges = [.. guide.Cartridges.Where(c => c.Estimate is { IsEnding: true })] };
+    }
+
+    /// <summary>Starts counting from now for a cartridge that was just refilled, or stops.</summary>
+    public async Task<Nothing> NoteRefillAsync(RefillNoted noted, CancellationToken cancellationToken)
+    {
+        if (!noted.IsRefilled)
+        {
+            var id = Get(noted.Id).Id;
+            Saving(() => _refills.Stop(id, noted.Key));
+            return new Nothing();
+        }
+        var printer = await RecognizeAsync(noted.Id, cancellationToken);
+        var pages = await CountedPagesOf(printer, cancellationToken);
+        // What is known may date from before the cartridge was put back.
+        await _monitor.RefreshAsync(printer.Id).WaitAsync(cancellationToken);
+        var supplies = _monitor.HealthOf(printer.Id).Supplies;
+        if (supplies.Count == 0) throw new BridgeException(BridgeErrorCodes.NoAnswer);
+        Saving(() => _refills.Note(printer.Id, noted.Key, supplies, pages));
+        // Removed meanwhile: it was forgotten before this was written.
+        if (!IsKnown(printer.Id)) _refilled.Forget(printer.Id);
+        return new Nothing();
+    }
+
+    private async Task<PageCount?> CountedPagesOf(RegisteredPrinter printer, CancellationToken cancellationToken)
+    {
+        var usage = await UsageOf(printer, cancellationToken);
+        return usage.HasAnswered ? usage.Pages : throw new BridgeException(BridgeErrorCodes.NoAnswer);
+    }
+
     internal string? ModelOf(string id) => Get(id).Identity.Model;
 
     private async Task<CartridgeReferences> ReadMakerReferencesAsync(string id, CancellationToken cancellationToken)
@@ -351,6 +401,7 @@ public sealed class PrintersService : IDisposable
         _prices.Forget(printer.Id);
         _offers.Forget(printer.Id);
         _noted.Forget(printer.Id);
+        _refilled.Forget(printer.Id);
         _sent.Forget(printer.Id);
         _withoutCounter.TryRemove(printer.Id, out _);
         _pictures.Forget(printer.Id);

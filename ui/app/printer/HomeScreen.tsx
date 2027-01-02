@@ -13,6 +13,8 @@ import { usePaperBack } from '../printers/usePaperBack';
 import { blockingCause, describePrinter, mainCause, needsHelp, otherNotes, unknownMessage } from '../printers/wording';
 import '../../design-system/components/page.css';
 import './home-screen.css';
+import { pageFor } from './cartridgeTrouble';
+import { EndingRefills } from './EndingRefills';
 import type { PrinterPage } from './pages';
 import { PrinterPicture } from './PrinterPicture';
 import { SupplyLevels } from './SupplyLevels';
@@ -44,7 +46,9 @@ export function HomeScreen({ printer, isGoingAgain, onNavigate, onOpen, onPhone,
   const mainGuide = main && guideOf(main);
   const showHow = (cause: HealthCause | undefined, about: string) => {
     const guide = cause && guideOf(cause);
-    return guide && <Button aria-description={about} onClick={() => onGuide(guide, printer.id)}>{t('guide.open')}</Button>;
+    const page = cause && pageFor(cause, printer);
+    if (!guide && !page) return undefined;
+    return <Button aria-description={about} onClick={() => (guide ? onGuide(guide, printer.id) : onOpen(page!))}>{t('guide.open')}</Button>;
   };
   // It stopped again: the next good news will be another one.
   if (resumed === printer.id && !resuming.isRunning && needsHelp(health)) setResumed(null);
@@ -81,10 +85,11 @@ export function HomeScreen({ printer, isGoingAgain, onNavigate, onOpen, onPhone,
       {resuming.failure && <Message isBanner text={t(resuming.failure.code, resuming.failure.parameters)} />}
       {notes.map(({ cause, title, text }) => (
         <Message key={title} tone={tones[cause.severity]} isBanner title={title} text={text}>
-          {guideOf(cause) !== mainGuide && showHow(cause, title)}
+          {(!mainGuide || guideOf(cause) !== mainGuide) && showHow(cause, title)}
           {cause.severity !== 'blocking' && <Button onClick={() => markRead(cause)}>{t('common.gotIt')}</Button>}
         </Message>
       ))}
+      <EndingRefills key={printer.id} printer={printer} onOpen={() => onOpen('cartridge-refilled')} />
       {printer.pause && !printer.pause.isRead && (
         <Message isBanner tone="info" title={t('printer.pauseTitle', { days: `${printer.pause.days}` })} text={t('printer.pause.do')}>
           <Button onClick={() => checking.run(() => bridge.call('printers.markPauseRead', { id: printer.id }))}>{t('common.gotIt')}</Button>

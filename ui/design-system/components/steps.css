@@ -1,0 +1,7 @@
+.steps-number {
+  flex: none;
+  width: 1.5em;
+  color: var(--accent);
+  font-weight: 600;
+  text-align: center;
+}

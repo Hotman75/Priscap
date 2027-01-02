@@ -18,12 +18,13 @@ import { useBuyingGuide } from './useBuyingGuide';
 interface Props {
   app: { name: string };
   printer: PrinterCard;
+  backText: string;
   onBack(): void;
   onOtherBrand(): void;
 }
 
 /** Which cartridges to ask for: what the printer says, otherwise what the user read on them. Never a guess. */
-export function SuppliesToBuyScreen({ app, printer, onBack, onOtherBrand }: Props) {
+export function SuppliesToBuyScreen({ app, printer, backText, onBack, onOtherBrand }: Props) {
   const { t } = usePreferences();
   const { dayOfYear } = useFormats();
   const { bridge } = usePrinters();
@@ -53,7 +54,7 @@ export function SuppliesToBuyScreen({ app, printer, onBack, onOtherBrand }: Prop
   };
 
   return (
-    <Page title={t(isToner ? 'buying.title.toner' : 'buying.title')} back={{ text: t('printer.maintenance'), onPress: onBack }}>
+    <Page title={t(isToner ? 'buying.title.toner' : 'buying.title')} back={{ text: backText, onPress: onBack }}>
       {!guide && !failure && <p role="status">{t('buying.reading')}</p>}
       {failure && <Message text={t(failure.code, failure.parameters)}>{again}</Message>}
       {guide && !guide.hasAnswered && (missing.length > 0 || all.length === 0) && (

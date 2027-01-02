@@ -6,16 +6,21 @@ import { usePrinters } from '../printers/printers';
 import { TroubleScreen } from '../trouble/TroubleScreen';
 import { AddScreen } from './AddScreen';
 import { CartridgeChoiceScreen } from './CartridgeChoiceScreen';
+import { CartridgeFlaggedScreen } from './CartridgeFlaggedScreen';
 import { CartridgeLogScreen } from './CartridgeLogScreen';
+import { CartridgeRefusedScreen } from './CartridgeRefusedScreen';
 import { CompareCostsScreen } from './CompareCostsScreen';
 import { DevicePageScreen } from './DevicePageScreen';
 import { HomeScreen } from './HomeScreen';
 import { InkPrintsScreen } from './InkPrintsScreen';
 import { MaintenanceScreen } from './MaintenanceScreen';
+import { OneCartridgeScreen } from './OneCartridgeScreen';
 import type { PrinterPage } from './pages';
+import { RefilledScreen } from './RefilledScreen';
 import { SentScreen } from './SentScreen';
 import { SettingsScreen } from './SettingsScreen';
 import { SuppliesToBuyScreen } from './SuppliesToBuyScreen';
+import { TonerLeftScreen } from './TonerLeftScreen';
 import { UnknownMessageScreen } from './UnknownMessageScreen';
 
 interface Props {
@@ -32,11 +37,16 @@ interface Props {
 export function PrinterSection({ app, page, goingAgain, onOpen, onNavigate, onPhone, onGuide }: Props) {
   const { t } = usePreferences();
   const { selected } = usePrinters();
-  /** Two screens lead to the choice of cartridges: it goes back to the right one. */
-  const [isBuying, setBuying] = useState(false);
-  const openChoice = (isFromBuying: boolean) => {
-    setBuying(isFromBuying);
+  /** Several screens lead to the choice of cartridges, and to what to buy: each goes back to the right one. */
+  const [choiceFrom, setChoiceFrom] = useState<PrinterPage>('settings');
+  const openChoice = (from: PrinterPage) => {
+    setChoiceFrom(from);
     onOpen('cartridge-choice');
+  };
+  const [buyingFrom, setBuyingFrom] = useState<PrinterPage>('maintenance');
+  const openBuying = (from: PrinterPage) => {
+    setBuyingFrom(from);
+    onOpen('supplies-to-buy');
   };
   const goHome = () => onOpen('home');
   // The same element in both cases: a search under way goes on.
@@ -45,17 +55,27 @@ export function PrinterSection({ app, page, goingAgain, onOpen, onNavigate, onPh
     case 'home':
       return <HomeScreen key={selected.id} printer={selected} isGoingAgain={goingAgain === selected.id} onNavigate={onNavigate} onOpen={onOpen} onPhone={onPhone} onGuide={onGuide} />;
     case 'settings':
-      return <SettingsScreen key={selected.id} printer={selected} onBack={goHome} onOpen={(next) => (next === 'cartridge-choice' ? openChoice(false) : onOpen(next))} />;
+      return <SettingsScreen key={selected.id} printer={selected} onBack={goHome} onOpen={(next) => (next === 'cartridge-choice' ? openChoice('settings') : onOpen(next))} />;
     case 'device-page':
       return <DevicePageScreen key={selected.id} app={app} printer={selected} onBack={() => onOpen('settings')} />;
     case 'cartridge-choice':
-      return <CartridgeChoiceScreen key={selected.id} app={app} printer={selected} backText={t(isBuying ? 'common.back' : 'devicePage.back')} onBack={() => onOpen(isBuying ? 'supplies-to-buy' : 'settings')} onOpenPage={() => onOpen('updates-page')} />;
+      return <CartridgeChoiceScreen key={selected.id} app={app} printer={selected} backText={t(choiceFrom === 'settings' ? 'devicePage.back' : 'common.back')} onBack={() => onOpen(choiceFrom)} onOpenPage={() => onOpen('updates-page')} />;
     case 'updates-page':
       return <DevicePageScreen key={selected.id} app={app} printer={selected} backText={t('common.back')} onBack={() => onOpen('cartridge-choice')} />;
     case 'maintenance':
-      return <MaintenanceScreen key={selected.id} printer={selected} onBack={goHome} onOpen={onOpen} />;
+      return <MaintenanceScreen key={selected.id} printer={selected} onBack={goHome} onOpen={(next) => (next === 'supplies-to-buy' ? openBuying('maintenance') : onOpen(next))} />;
     case 'supplies-to-buy':
-      return <SuppliesToBuyScreen key={selected.id} app={app} printer={selected} onBack={() => onOpen('maintenance')} onOtherBrand={() => openChoice(true)} />;
+      return <SuppliesToBuyScreen key={selected.id} app={app} printer={selected} backText={t(buyingFrom === 'maintenance' ? 'printer.maintenance' : 'common.back')} onBack={() => onOpen(buyingFrom)} onOtherBrand={() => openChoice('supplies-to-buy')} />;
+    case 'cartridge-flagged':
+      return <CartridgeFlaggedScreen key={selected.id} onBack={() => onOpen('maintenance')} onOpen={(next) => (next === 'cartridge-choice' ? openChoice('cartridge-flagged') : onOpen(next))} />;
+    case 'cartridge-refused':
+      return <CartridgeRefusedScreen key={selected.id} app={app} printer={selected} onBack={() => onOpen('maintenance')} onBuy={() => openBuying('cartridge-refused')} />;
+    case 'cartridge-refilled':
+      return <RefilledScreen key={selected.id} app={app} printer={selected} onBack={() => onOpen('maintenance')} />;
+    case 'one-cartridge':
+      return <OneCartridgeScreen key={selected.id} printer={selected} onBack={() => onOpen('maintenance')} onBuy={() => openBuying('one-cartridge')} />;
+    case 'toner-continue':
+      return <TonerLeftScreen key={selected.id} printer={selected} onBack={() => onOpen('maintenance')} onBuy={() => openBuying('toner-continue')} />;
     case 'ink-prints':
       return <InkPrintsScreen key={selected.id} printerId={selected.id} onBack={() => onOpen('maintenance')} />;
     case 'cartridge-log':

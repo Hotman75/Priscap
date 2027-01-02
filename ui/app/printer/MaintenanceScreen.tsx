@@ -1,9 +1,10 @@
 import type { PrinterCard } from '../../bridge';
-import { List, Row } from '../../design-system/components/List';
 import { Message } from '../../design-system/components/Message';
 import { Page } from '../../design-system/components/Page';
 import { usePreferences } from '../preferences/preferences';
 import { describePrinter, hasSupplyLevel } from '../printers/wording';
+import { BuyLink } from './BuyLink';
+import { CartridgeTroubleLinks } from './CartridgeTroubleLinks';
 import { FollowLinks } from './FollowLinks';
 import { InkAdvice } from './InkAdvice';
 import { InkPrintsLink } from './InkPrintsLink';
@@ -40,9 +41,8 @@ export function MaintenanceScreen({ printer, onBack, onOpen }: Props) {
         <Message tone="info" title={t('ink.unknownTitle')} text={t('ink.unknown')} />
       )}
       {isAnswering && <PlanCartridge printer={printer} />}
-      <List>
-        <Row title={t(printer.hasInk === false ? 'buying.title.toner' : 'buying.title')} note={t('buying.link.note')} onPress={() => onOpen('supplies-to-buy')} />
-      </List>
+      <BuyLink printer={printer} onPress={() => onOpen('supplies-to-buy')} />
+      <CartridgeTroubleLinks printer={printer} onOpen={onOpen} />
       <FollowLinks printer={printer} onOpen={onOpen} />
       <PageCostGroup printer={printer} />
       {printer.hasInk && (

@@ -12,6 +12,9 @@ export interface Printers {
   /** What the user has read about the selected printer. Comes back if it goes away and happens again. */
   isRead(cause: HealthCause): boolean;
   markRead(cause: HealthCause): void;
+  /** The warnings about refilled cartridges that the user has read. */
+  readRefills: ReadonlySet<string>;
+  markRefillsRead(keys: readonly string[]): void;
 }
 
 export const PrintersContext = createContext<Printers | null>(null);

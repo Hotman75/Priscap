@@ -295,6 +295,28 @@ public sealed class PrintersServiceTests : SimulatorTest
     }
 
     [Fact]
+    public async Task A_refilled_cartridge_is_followed_until_told_otherwise()
+    {
+        var service = Open();
+        var id = await service.AddAtAsync(AddressOf("hp"), Cancel);
+        await UntilAsync(service, c => c.Health.Supplies.Count > 0);
+        var guide = await service.ReadRefillsAsync(id, Cancel);
+        Assert.True(guide.CanCount);
+        Assert.All(guide.Cartridges, c => Assert.Null(c.Estimate));
+
+        var key = guide.Cartridges[0].Key;
+        await service.NoteRefillAsync(new(id, key, IsRefilled: true), Cancel);
+        Assert.Equal(0, (await service.ReadRefillsAsync(id, Cancel)).Cartridges[0].Estimate?.PagesSince);
+        Assert.Empty((await service.ReadEndingRefillsAsync(id, Cancel)).Cartridges);
+        await service.NoteRefillAsync(new(id, key, IsRefilled: false), Cancel);
+        Assert.Null((await service.ReadRefillsAsync(id, Cancel)).Cartridges[0].Estimate);
+
+        await service.NoteRefillAsync(new(id, key, IsRefilled: true), Cancel);
+        service.Remove(id);
+        Assert.DoesNotContain(id, await File.ReadAllTextAsync(_folder["refilled-cartridges.json"], Cancel), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_price_that_was_given_is_told_to_every_screen()
     {
         var service = Open();

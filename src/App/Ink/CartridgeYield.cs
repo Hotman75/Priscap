@@ -47,8 +47,9 @@ internal static class CartridgeYield
     internal static int Unseen(PrinterSupplyKind kind) => kind == PrinterSupplyKind.Toner ? 500 : 100;
 
     /// <summary>To two digits: the levels are not more precise.</summary>
-    private static int Rounded(double pages)
+    internal static int Rounded(double pages)
     {
+        if (pages < 1) return 0;
         var unit = Math.Pow(10, Math.Max(0, Math.Floor(Math.Log10(pages)) - 1));
         return (int)Math.Min(int.MaxValue, Math.Round(pages / unit) * unit);
     }

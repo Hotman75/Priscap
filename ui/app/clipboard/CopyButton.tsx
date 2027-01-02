@@ -4,12 +4,12 @@ import { usePreferences } from '../preferences/preferences';
 import { useClipboard } from './useClipboard';
 
 /** Copies a text that is shown next to it. */
-export function CopyButton({ label, text }: { label: string; text: string }) {
+export function CopyButton({ label, text, kind }: { label: string; text: string; kind?: 'main' | 'plain' }) {
   const { t } = usePreferences();
   const { state, put } = useClipboard();
   return (
     <>
-      <Button onClick={() => void put(text)}>
+      <Button kind={kind} onClick={() => void put(text)}>
         <Copy size={18} aria-hidden />
         {state === 'done' ? t('common.copied') : label}
       </Button>

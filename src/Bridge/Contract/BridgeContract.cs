@@ -39,6 +39,14 @@ public static class BridgeContract
     public static readonly Command<PrinterReference, BuyingGuide> ReadBuyingGuide = new("printers.buyingGuide");
     /// <summary>The references that the user read on the cartridges.</summary>
     public static readonly Command<ReferencesNoted, Nothing> NoteReferences = new("printers.noteReferences");
+
+    /// <summary>What may be left in the cartridges that the user refills.</summary>
+    public static readonly Command<PrinterReference, RefillGuide> ReadRefills = new("printers.refills");
+
+    /// <summary>Only those that were refilled and are almost empty. The printer is not asked when there is none to follow.</summary>
+    public static readonly Command<PrinterReference, RefillGuide> ReadEndingRefills = new("printers.endingRefills");
+
+    public static readonly Command<RefillNoted, Nothing> NoteRefill = new("printers.noteRefill");
     /// <summary>Opens the page of the maker in the browser. Nothing of the printer is sent there.</summary>
     public static readonly Command<PrinterReference, Nothing> OpenMakerSite = new("printers.openMakerSite");
     /// <summary>What a page costs, from the levels seen until now: the printer is not asked.</summary>
@@ -169,7 +177,7 @@ public static class BridgeContract
     [
         AppInfo, ReportFailure, ReadSettings, SaveSettings,
         ReadPrinters, SelectPrinter, RefreshPrinter, ExaminePrinter, IdentifyPrinter, ContinuePrinter, RenamePrinter, RemovePrinter, AddFoundPrinter, AddPrinterAt,
-        ReadSent, ReadPrinterSettings, ReadInkUse, ReadInkOfPrints, MarkPauseRead, RemindOfPauses, ReadSupplyReferences, ReadBuyingGuide, NoteReferences, OpenMakerSite, ReadPageCosts, SetCartridgePrice,
+        ReadSent, ReadPrinterSettings, ReadInkUse, ReadInkOfPrints, MarkPauseRead, RemindOfPauses, ReadSupplyReferences, ReadBuyingGuide, NoteReferences, OpenMakerSite, ReadRefills, ReadEndingRefills, NoteRefill, ReadPageCosts, SetCartridgePrice,
         ReadCartridgeLog, SetStayPrice, ReadCostComparison, SetCostOffers,
         StartSearch, StopSearch, ReadSearch,
         ChooseDocument, OpenDropped, UnlockDocument, JoinDocuments, CloseDocument,

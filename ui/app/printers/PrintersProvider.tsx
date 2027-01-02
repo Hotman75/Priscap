@@ -36,6 +36,7 @@ export function PrintersProvider({ bridge, initial, children }: Props) {
   const [list, setList] = useState(initial);
   const [moved, setMoved] = useState<ReadonlySet<string>>(new Set());
   const [read, setRead] = useState<ReadCauses>(new Map());
+  const [readRefills, setReadRefills] = useState(none);
   const selected = list.printers.find(({ id }) => id === list.selectedId) ?? null;
   const selectedId = selected?.id;
   const isUnreachable = selected?.health.state === 'unreachable';
@@ -86,8 +87,10 @@ export function PrintersProvider({ bridge, initial, children }: Props) {
       markRead: (cause) => {
         if (selectedId) setRead((all) => new Map(all).set(selectedId, new Set([...(all.get(selectedId) ?? none), ...keysOf(cause)])));
       },
+      readRefills,
+      markRefillsRead: (keys) => setReadRefills((all) => new Set([...all, ...keys])),
     }),
-    [bridge, list, moved, read, selected, selectedId],
+    [bridge, list, moved, read, readRefills, selected, selectedId],
   );
 
   return <PrintersContext value={printers}>{children}</PrintersContext>;
