@@ -1,8 +1,8 @@
 import { BridgeError } from './client';
-import type { PrinterSetting, PrinterSettingClass, PrinterSettingKind, PrinterSettingList, SettingChange } from './contract.generated';
+import type { KeySoundChange, KeySoundLevel, PrinterSetting, PrinterSettingClass, PrinterSettingKind, PrinterSettingList, SettingChange, SettingChangeResult } from './contract.generated';
 
 const setting = (kind: PrinterSettingKind, group: PrinterSettingClass, value: Partial<PrinterSetting>): PrinterSetting => ({
-  kind, class: group, source: 'maker', minutes: null, choices: [], isOn: null, sound: null, text: null, paper: null, ...value,
+  kind, class: group, source: 'maker', minutes: null, choices: [], isOn: null, sound: null, soundChoices: [], text: null, paper: null, ...value,
 });
 
 const standard: readonly PrinterSetting[] = [
@@ -13,7 +13,7 @@ const standard: readonly PrinterSetting[] = [
 const maker: readonly PrinterSetting[] = [
   setting('sleep', 'comfort', { minutes: 5, choices: [5, 10, 15] }),
   setting('autoOff', 'comfort', { minutes: 120 }),
-  setting('keySound', 'comfort', { sound: 'soft' }),
+  setting('keySound', 'comfort', { sound: 'soft', soundChoices: ['off', 'soft', 'medium', 'loud'] }),
   setting('screenLanguage', 'comfort', { text: 'fr' }),
   setting('adminPassword', 'pageOnly', { isOn: false }),
   setting('updateCheck', 'control', { isOn: true }),
@@ -21,23 +21,41 @@ const maker: readonly PrinterSetting[] = [
   setting('onlineServices', 'control', { isOn: true }),
 ];
 
-/** The settings of the stand-in printer, which takes another delay before sleep. */
+/** What comes of a change, by the end of the name of the scenario: "sleepNotTaken", "soundOthers"… */
+const outcomes: Record<string, SettingChangeResult> = { NotTaken: 'notTaken', NotOffered: 'notOffered', Unverified: 'unverified', Others: 'changedWithOthers' };
+
+/** One value that the stand-in printer lets change. @param name how its scenarios begin. */
+function changeable<T>(name: string, scenario: string | null, first: T) {
+  let value = first;
+  return {
+    get value() {
+      return value;
+    },
+    set(to: T): { result: SettingChangeResult; before: T; now: T | null } {
+      if (scenario === `${name}Silent`) throw new BridgeError('error.noAnswer');
+      const result = (scenario?.startsWith(name) && outcomes[scenario.slice(name.length)]) || 'changed';
+      const before = value;
+      if (result === 'changed' || result === 'changedWithOthers') value = to;
+      return { result, before, now: result === 'unverified' ? null : value };
+    },
+  };
+}
+
+/** The settings of the stand-in printer, which takes another delay before sleep and another sound of the keys. */
 export function fakeDeviceSettings(scenario: string | null) {
-  let sleep = 5;
+  const sleep = changeable('sleep', scenario, 5);
+  const keySound = changeable<KeySoundLevel>('sound', scenario, 'soft');
+  const current = (item: PrinterSetting): PrinterSetting => {
+    if (item.kind === 'sleep') return { ...item, minutes: sleep.value };
+    return item.kind === 'keySound' ? { ...item, sound: keySound.value } : item;
+  };
   return {
     read(hasMakerPages: boolean): PrinterSettingList {
       const { items, ...list } = settingsOf(scenario, hasMakerPages);
-      return { ...list, items: items.map((item) => (item.kind === 'sleep' ? { ...item, minutes: sleep } : item)) };
+      return { ...list, items: items.map(current) };
     },
-    setSleep(minutes: number): SettingChange {
-      if (scenario === 'sleepSilent') throw new BridgeError('error.noAnswer');
-      if (scenario === 'sleepNotTaken') return { result: 'notTaken', before: sleep, now: sleep };
-      if (scenario === 'sleepNotOffered') return { result: 'notOffered', before: sleep, now: sleep };
-      if (scenario === 'sleepUnverified') return { result: 'unverified', before: sleep, now: null };
-      const before = sleep;
-      sleep = minutes;
-      return { result: scenario === 'sleepOthers' ? 'changedWithOthers' : 'changed', before, now: minutes };
-    },
+    setSleep: (minutes: number): SettingChange => sleep.set(minutes),
+    setKeySound: (level: KeySoundLevel): KeySoundChange => keySound.set(level),
   };
 }
 

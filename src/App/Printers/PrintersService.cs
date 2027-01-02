@@ -179,6 +179,10 @@ public sealed class PrintersService : IDisposable
     public Task<SettingChange> SetSleepAsync(string id, int minutes, CancellationToken cancellationToken) =>
         _changer.SleepAfterAsync(Get(id).Id, minutes, cancellationToken);
 
+    /// <summary>Sets how loud the keys of the printer are, among the levels it offers.</summary>
+    public Task<KeySoundChange> SetKeySoundAsync(string id, KeySoundLevel level, CancellationToken cancellationToken) =>
+        _changer.KeySoundAtAsync(Get(id).Id, level, cancellationToken);
+
     /// <summary>What was sent to the printer to change something in it.</summary>
     public SentActions ReadSent(string id) => _sent.Of(Get(id).Id);
 

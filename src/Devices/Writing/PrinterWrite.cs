@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using PrinterApp.Devices.Hp;
+using PrinterApp.Devices.Settings;
 
 namespace PrinterApp.Devices.Writing;
 
@@ -23,6 +24,9 @@ internal sealed class PrinterWrite
 
     /// <summary>The delay it sets; null for anything else.</summary>
     public int? Minutes { get; private init; }
+
+    /// <summary>The level it sets; null for anything else.</summary>
+    public SoundLevel? Sound { get; private init; }
 
     public string Path { get; }
 
@@ -72,11 +76,26 @@ internal sealed class PrinterWrite
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(minutes, 1);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(minutes, LongestSleep);
-        return new(PrinterWriteKind.Sleep, string.Create(CultureInfo.InvariantCulture, $"sleep after {minutes} minutes"), HpSleepPage.Path, string.Create(CultureInfo.InvariantCulture, $"""
+        return new(PrinterWriteKind.Sleep, string.Create(CultureInfo.InvariantCulture, $"sleep after {minutes} minutes"), HpConfigPage.Path, string.Create(CultureInfo.InvariantCulture, $"""
             <prdcfgdyn2:ProductConfigDyn xmlns:dd="http://www.hp.com/schemas/imaging/con/dictionaries/1.0/" xmlns:prdcfgdyn2="http://www.hp.com/schemas/imaging/con/ledm/productconfigdyn/2009/03/16"><prdcfgdyn2:ProductSettings><dd:PowerSaveTimeout>{minutes}minutes</dd:PowerSaveTimeout></prdcfgdyn2:ProductSettings></prdcfgdyn2:ProductConfigDyn>
             """),
             page => HpSleepPage.MinutesOf(page) is { } now && now != minutes,
             page => HpSleepPage.MinutesOf(page) is not null,
             HpSleepPage.IsSameApartFrom) { Minutes = minutes };
+    }
+
+    /// <summary>Sets how loud the keys of an HP printer are.</summary>
+    /// <exception cref="ArgumentOutOfRangeException">This is not a level.</exception>
+    public static PrinterWrite KeySoundAt(SoundLevel level)
+    {
+        var word = HpKeySoundPage.Write(level);
+        return new(PrinterWriteKind.KeySound, $"key sound {word}", HpConfigPage.Path, $"""
+            <?xml version="1.0" encoding="UTF-8"?>
+            <prdcfgdyn2:ProductConfigDyn xmlns:dd="http://www.hp.com/schemas/imaging/con/dictionaries/1.0/" xmlns:prdcfgdyn2="http://www.hp.com/schemas/imaging/con/ledm/productconfigdyn/2009/03/16"><prdcfgdyn2:ProductSettings><dd:KeyPressVolume>{word}</dd:KeyPressVolume></prdcfgdyn2:ProductSettings></prdcfgdyn2:ProductConfigDyn>
+
+            """.ReplaceLineEndings("\n"),
+            page => HpKeySoundPage.LevelOf(page) is { } now && now != level,
+            page => HpKeySoundPage.LevelOf(page) is not null,
+            HpKeySoundPage.IsSameApartFrom) { Sound = level };
     }
 }

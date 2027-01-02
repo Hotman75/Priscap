@@ -1,8 +1,8 @@
-import type { SentAction, SentResult } from './contract.generated';
+import type { KeySoundLevel, SentAction, SentResult } from './contract.generated';
 
 const color = ['#00FFFF', '#FF00FF', '#FFFF00'];
 
-const ago = (hours: number, colors: string[], result: SentResult): SentAction => ({ at: Date.now() - hours * 3_600_000, kind: 'continueWithCartridge', colors, minutes: null, result });
+const ago = (hours: number, colors: string[], result: SentResult): SentAction => ({ at: Date.now() - hours * 3_600_000, kind: 'continueWithCartridge', colors, minutes: null, sound: null, result });
 
 /** What the stand-in core sent to its printer. */
 export function fakeSentActions(scenario: string | null) {
@@ -14,5 +14,6 @@ export function fakeSentActions(scenario: string | null) {
     read: () => ({ actions }),
     add: (result: SentResult) => void (actions = [ago(0, color, result), ...actions]),
     addSleep: (minutes: number, result: SentResult) => void (actions = [{ ...ago(0, [], result), kind: 'sleep', minutes }, ...actions]),
+    addKeySound: (sound: KeySoundLevel, result: SentResult) => void (actions = [{ ...ago(0, [], result), kind: 'keySound', sound }, ...actions]),
   };
 }

@@ -291,12 +291,38 @@ public sealed class PrintersServiceTests : SimulatorTest
     }
 
     [Fact]
+    public async Task The_sound_of_the_keys_is_changed_checked_and_put_back()
+    {
+        var service = Open();
+        var id = await service.AddAtAsync(AddressOf("hp"), Cancel);
+        var first = await SoundAsync();
+        Assert.Equal(KeySoundLevel.Soft, first.Sound);
+        Assert.Equal([KeySoundLevel.Off, KeySoundLevel.Soft, KeySoundLevel.Medium, KeySoundLevel.Loud], first.SoundChoices);
+
+        Assert.Equal(new(SettingChangeResult.Changed, KeySoundLevel.Soft, KeySoundLevel.Medium), await service.SetKeySoundAsync(id, KeySoundLevel.Medium, Cancel));
+        Assert.Equal(KeySoundLevel.Medium, (await SoundAsync()).Sound);
+        // Both are on the same page: whichever goes first, neither undoes the other.
+        var delay = service.SetSleepAsync(id, 10, Cancel);
+        Assert.Equal(SettingChangeResult.Changed, (await service.SetKeySoundAsync(id, KeySoundLevel.Soft, Cancel)).Result);
+        Assert.Equal(SettingChangeResult.Changed, (await delay).Result);
+        Assert.Equal(KeySoundLevel.Soft, (await SoundAsync()).Sound);
+        Assert.Equal(10, (await service.ReadSettingsAsync(id, Cancel)).Items.Single(i => i.Kind == PrinterSettingKind.Sleep).Minutes);
+
+        var sent = Open().ReadSent(id).Actions.Where(a => a.Kind == SentActionKind.KeySound).ToList();
+        Assert.Equal([KeySoundLevel.Soft, KeySoundLevel.Medium], sent.Select(a => a.Sound ?? KeySoundLevel.Off).Order());
+        Assert.All(sent, a => Assert.Equal((SentResult.Accepted, null), (a.Result, a.Minutes)));
+
+        async Task<PrinterSetting> SoundAsync() => (await service.ReadSettingsAsync(id, Cancel)).Items.Single(i => i.Kind == PrinterSettingKind.KeySound);
+    }
+
+    [Fact]
     public async Task The_delay_of_a_printer_where_it_was_never_checked_is_left_alone()
     {
         var notes = new System.Collections.Concurrent.ConcurrentQueue<string>();
         var service = Open(note: notes.Enqueue);
         var id = await service.AddAtAsync(AddressOf("printer"), Cancel);
         Assert.Equal(new(SettingChangeResult.NotOffered, null, null), await service.SetSleepAsync(id, 10, Cancel));
+        Assert.Equal(new(SettingChangeResult.NotOffered, null, null), await service.SetKeySoundAsync(id, KeySoundLevel.Off, Cancel));
         Assert.Empty(notes);
         Assert.Empty(service.ReadSent(id).Actions);
 

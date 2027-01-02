@@ -21,6 +21,7 @@ internal static class PrinterCommands
         bridge.Handle(BridgeContract.RemovePrinter, (printer, _) => Done(() => printers.Remove(printer.Id)));
         bridge.Handle(BridgeContract.ReadPrinterSettings, (printer, cancel) => printers.ReadSettingsAsync(printer.Id, cancel));
         bridge.Handle(BridgeContract.SetPrinterSleep, (choice, cancel) => printers.SetSleepAsync(choice.Id, choice.Minutes, cancel));
+        bridge.Handle(BridgeContract.SetPrinterKeySound, (choice, cancel) => printers.SetKeySoundAsync(choice.Id, choice.Level, cancel));
         bridge.Handle(BridgeContract.ReadInkUse, (printer, cancel) => printers.ReadInkUseAsync(printer.Id, cancel));
         bridge.Handle(BridgeContract.ReadInkOfPrints, (printer, _) => Task.FromResult(printers.ReadInkOfPrints(printer.Id)));
         bridge.Handle(BridgeContract.MarkPauseRead, (printer, _) => Done(() => printers.MarkPauseRead(printer.Id)));

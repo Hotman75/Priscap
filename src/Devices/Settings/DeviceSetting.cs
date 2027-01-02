@@ -20,6 +20,9 @@ public sealed record DeviceSetting(SettingKind Kind, SettingSource Source)
 
     public SoundLevel? Sound { get; init; }
 
+    /// <summary>The levels the app can set; empty when it cannot change them.</summary>
+    public IReadOnlyList<SoundLevel> SoundChoices { get; init; } = [];
+
     /// <summary>A version, the code of a language or the standard name of a paper.</summary>
     public string? Text { get; init; }
 }

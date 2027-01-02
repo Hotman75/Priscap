@@ -12,8 +12,9 @@ import { useSent } from './useSent';
 
 const black = '#000000';
 
-function actionText({ kind, colors, minutes }: SentAction, t: Translate, locale: string): string {
+function actionText({ kind, colors, minutes, sound }: SentAction, t: Translate, locale: string): string {
   if (kind === 'sleep') return t('sent.sleep', { delay: delay(minutes ?? 0, locale) });
+  if (kind === 'keySound') return t('sent.keySound', { level: t(`deviceSettings.sound.${sound ?? 'off'}`) });
   const inks = colors.filter((color) => color !== black);
   if (colors.length === 1 && inks.length === 0) return t('sent.continue.black');
   if (inks.length > 1 && inks.length === colors.length) return t('sent.continue.color');

@@ -23,6 +23,7 @@ public sealed class SimulatedDevice : IDisposable
     private readonly SemaphoreSlim _oneChange = new(1, 1);
     private volatile Scenario _scenario = Scenario.Normal;
     private volatile int _sleep = HpLedmPages.UsualSleep;
+    private volatile string _keySound = HpLedmPages.UsualKeySound;
 
     private SimulatedDevice(string name, int port, IReadOnlyList<Scenario> scenarios, TimeSpan reopeningPatience)
     {
@@ -89,8 +90,8 @@ public sealed class SimulatedDevice : IDisposable
         device.AddScanner(ScannerModel.HpOfficejet5740(), timing,
             () => model.Attributes(Scenario.Normal, device.Port)["printer-dns-sd-name"][0].ToString());
         device._routes.Add((request, _) => Task.FromResult(device.TakeConfirmation(request)));
-        device._routes.Add((request, _) => Task.FromResult(device.TakeSleep(request)));
-        device._routes.Add((request, _) => Task.FromResult(HpLedmPages.Answer(request, device.Scenario, device.Port, device._sleep)));
+        device._routes.Add((request, _) => Task.FromResult(device.TakeSetting(request)));
+        device._routes.Add((request, _) => Task.FromResult(HpLedmPages.Answer(request, device.Scenario, device.Port, device._sleep, device._keySound)));
         device._routes.Add((request, _) => Task.FromResult(HpPictures.Answer(request)));
         return device;
     }
@@ -190,10 +191,11 @@ public sealed class SimulatedDevice : IDisposable
         return new(200);
     }
 
-    private HttpResponse? TakeSleep(HttpRequest request)
+    private HttpResponse? TakeSetting(HttpRequest request)
     {
-        if (HpLedmPages.SleepAsked(request) is not { } minutes) return null;
-        _sleep = minutes;
+        if (HpLedmPages.SleepAsked(request) is { } minutes) _sleep = minutes;
+        else if (HpLedmPages.KeySoundAsked(request) is { } level) _keySound = level;
+        else return null;
         return new(200);
     }
 

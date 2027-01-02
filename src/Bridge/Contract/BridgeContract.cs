@@ -24,6 +24,8 @@ public static class BridgeContract
     public static readonly Command<PrinterReference, PrinterSettingList> ReadPrinterSettings = new("printers.settings");
     /// <summary>Sets after how long the printer goes to sleep, then reads it again.</summary>
     public static readonly Command<SleepChoice, SettingChange> SetPrinterSleep = new("printers.setSleep");
+    /// <summary>Sets how loud the keys of the printer are, then reads it again.</summary>
+    public static readonly Command<KeySoundChoice, KeySoundChange> SetPrinterKeySound = new("printers.setKeySound");
 
     /// <summary>Asks the printer how much of its ink went to cleaning.</summary>
     public static readonly Command<PrinterReference, InkUse> ReadInkUse = new("printers.inkUse");
@@ -192,7 +194,7 @@ public static class BridgeContract
     [
         AppInfo, ReportFailure, ReadSettings, SaveSettings,
         ReadPrinters, SelectPrinter, RefreshPrinter, ExaminePrinter, IdentifyPrinter, ContinuePrinter, RenamePrinter, RemovePrinter, AddFoundPrinter, AddPrinterAt,
-        ReadSent, ReadPrinterSettings, SetPrinterSleep, ReadInkUse, ReadInkOfPrints, MarkPauseRead, RemindOfPauses, ReadSupplyReferences, ReadBuyingGuide, NoteReferences, OpenMakerSite, ReadRefills, ReadEndingRefills, NoteRefill, ReadPageCosts, SetCartridgePrice,
+        ReadSent, ReadPrinterSettings, SetPrinterSleep, SetPrinterKeySound, ReadInkUse, ReadInkOfPrints, MarkPauseRead, RemindOfPauses, ReadSupplyReferences, ReadBuyingGuide, NoteReferences, OpenMakerSite, ReadRefills, ReadEndingRefills, NoteRefill, ReadPageCosts, SetCartridgePrice,
         ReadCartridgeLog, SetStayPrice, ReadCostComparison, SetCostOffers,
         ReadUpkeep, BeginCleaning, EndCleaning, AbandonCleaning, RemindOfUpkeep, PrintTestPage,
         StartSearch, StopSearch, ReadSearch,

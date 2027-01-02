@@ -14,5 +14,11 @@
 		<prdcfgcap:AutoOffTimeSupport access="readOnly">
 			<dd:AutoOffTime>2hours</dd:AutoOffTime>
 		</prdcfgcap:AutoOffTimeSupport>
+		<prdcfgcap:KeyPressVolumeSupport access="readWrite">
+			<dd:KeyPressVolume>off</dd:KeyPressVolume>
+			<dd:KeyPressVolume>soft</dd:KeyPressVolume>
+			<dd:KeyPressVolume>medium</dd:KeyPressVolume>
+			<dd:KeyPressVolume>loud</dd:KeyPressVolume>
+		</prdcfgcap:KeyPressVolumeSupport>
 	</prdcfgcap2:ProductSettingsCap>
 </prdcfgcap2:ProductConfigCap>

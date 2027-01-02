@@ -11,7 +11,7 @@ internal sealed class SentAttempt(SentLog log, Guid printer, TimeProvider clock)
     /// <summary>Written down before the answer is known: the application may be closed meanwhile.</summary>
     public void Note(PrinterWrite write, WriteOutcome outcome)
     {
-        var record = _records.GetValueOrDefault(write) ?? new(Guid.NewGuid(), clock.GetUtcNow(), KindOf(write), write.Colors, SentResult.Unknown) { Minutes = write.Minutes };
+        var record = _records.GetValueOrDefault(write) ?? new(Guid.NewGuid(), clock.GetUtcNow(), KindOf(write), write.Colors, SentResult.Unknown) { Minutes = write.Minutes, Sound = write.Sound?.ToLevel() };
         Put(write, record with { Result = ResultOf(write, outcome) });
     }
 

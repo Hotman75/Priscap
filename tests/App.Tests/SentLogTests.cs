@@ -1,6 +1,7 @@
 using PrinterApp.App.Printers;
 using PrinterApp.App.Tests.Tools;
 using PrinterApp.Bridge.Contract;
+using PrinterApp.Devices.Settings;
 using PrinterApp.Devices.Writing;
 using PrinterApp.Storage.Files;
 using PrinterApp.Tests;
@@ -130,10 +131,27 @@ public sealed class SentLogTests : IDisposable
         Open().Put(Printer, Sent(SentResult.Accepted));
         var file = Path.Combine(_folder.Root, "sent-actions.json");
         var text = File.ReadAllText(file);
-        var earlier = System.Text.RegularExpressions.Regex.Replace(text, ",\\s*\"minutes\":\\s*null", "");
+        var earlier = System.Text.RegularExpressions.Regex.Replace(text, ",\\s*\"(minutes|sound)\":\\s*null", "");
         Assert.NotEqual(text, earlier);
         File.WriteAllText(file, earlier);
-        Assert.Null(Assert.Single(Open().Of(Printer).Actions).Minutes);
+        var sent = Assert.Single(Open().Of(Printer).Actions);
+        Assert.Equal((null, null), (sent.Minutes, sent.Sound));
+    }
+
+    [Theory]
+    [InlineData("null")]
+    [InlineData("99")]
+    public void A_sound_that_a_damaged_file_no_longer_tells_is_not_shown(string damaged)
+    {
+        var log = Open();
+        new SentAttempt(log, Printer, _clock).Note(PrinterWrite.KeySoundAt(SoundLevel.Loud), WriteOutcome.Done);
+        Assert.Equal(KeySoundLevel.Loud, Assert.Single(Open().Of(Printer).Actions).Sound);
+        var file = Path.Combine(_folder.Root, "sent-actions.json");
+        var text = File.ReadAllText(file);
+        var broken = System.Text.RegularExpressions.Regex.Replace(text, "\"sound\":\\s*[^,}\\s]+", $"\"sound\": {damaged}");
+        Assert.NotEqual(text, broken);
+        File.WriteAllText(file, broken);
+        Assert.Empty(Open().Of(Printer).Actions);
     }
 
     private SentLog Open(Action<Exception> report) => new(new DataFolder(_folder.Root), _clock, _kept.Contains, report);

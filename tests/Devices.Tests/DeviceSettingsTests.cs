@@ -32,10 +32,11 @@ public sealed class DeviceSettingsTests : SimulatorTest
                 new(SettingKind.UpdateCheck, SettingSource.Maker) { IsOn = true },
                 new(SettingKind.AutomaticUpdates, SettingSource.Maker) { IsOn = true },
                 new DeviceSetting(SettingKind.OnlineServices, SettingSource.Maker) { IsOn = true },
-            ], settings.Items.Select(s => s with { Choices = [] }));
+            ], settings.Items.Select(s => s with { Choices = [], SoundChoices = [] }));
         // The only one that the app can change, among what this printer allows.
         Assert.Equal([5, 10, 15], settings.Items.Single(s => s.Choices.Count > 0 && s.Kind == SettingKind.Sleep).Choices);
         Assert.Single(settings.Items, s => s.Choices.Count > 0);
+        Assert.Equal([SoundLevel.Off, SoundLevel.Soft, SoundLevel.Medium, SoundLevel.Loud], Assert.Single(settings.Items, s => s.SoundChoices.Count > 0).SoundChoices);
     }
 
     [Fact]
@@ -75,8 +76,8 @@ public sealed class DeviceSettingsTests : SimulatorTest
     {
         using var printer = new WebPagesStub(path => path switch
         {
-            HpSleepPage.Path => (200, "<Page><PowerSaveTimeout>5minutes</PowerSaveTimeout></Page>"),
-            HpSleepPage.CapabilitiesPath => (500, ""),
+            HpConfigPage.Path => (200, "<Page><PowerSaveTimeout>5minutes</PowerSaveTimeout></Page>"),
+            HpConfigPage.CapabilitiesPath => (500, ""),
             _ => (200, "<Page/>"),
         });
         var settings = await new DeviceSettingsReader(printer.Host, Hp, [new(ServiceType.Escl, printer.Port, "eSCL", DiscoveredService.NoText)]).ReadAsync(Cancel);
@@ -89,6 +90,18 @@ public sealed class DeviceSettingsTests : SimulatorTest
     [InlineData("readOnly", new int[0])]
     public void Only_a_delay_that_the_printer_lets_change_is_offered(string access, int[] expected) => Assert.Equal(expected, HpSleepPage.Choices(Encoding.UTF8.GetBytes(
         $"<Cap><PowerSaveTimerSupport access=\"{access}\"><PowerSaveTimeout>10minutes</PowerSaveTimeout><PowerSaveTimeout>5minutes</PowerSaveTimeout><PowerSaveTimeout>1hour</PowerSaveTimeout></PowerSaveTimerSupport></Cap>")));
+
+    [Theory]
+    [InlineData("readWrite", new[] { SoundLevel.Off, SoundLevel.Loud })]
+    [InlineData("readOnly", new SoundLevel[0])]
+    public void Only_a_level_that_the_printer_lets_change_is_offered(string access, SoundLevel[] expected) => Assert.Equal(expected, HpKeySoundPage.Choices(Encoding.UTF8.GetBytes(
+        $"<Cap><KeyPressVolumeSupport access=\"{access}\"><KeyPressVolume>loud</KeyPressVolume><KeyPressVolume>off</KeyPressVolume><KeyPressVolume>deafening</KeyPressVolume></KeyPressVolumeSupport></Cap>")));
+
+    [Theory]
+    [InlineData("<P><TimeStamp>2</TimeStamp><KeyPressVolume>loud</KeyPressVolume><Delay>5</Delay></P>", true)]
+    [InlineData("<P><TimeStamp>2</TimeStamp><KeyPressVolume>loud</KeyPressVolume><Delay>6</Delay></P>", false)]
+    public void Another_value_that_moved_with_the_sound_is_noticed(string after, bool isSame) => Assert.Equal(isSame, HpKeySoundPage.IsSameApartFrom(
+        Encoding.UTF8.GetBytes("<P><TimeStamp>1</TimeStamp><KeyPressVolume>soft</KeyPressVolume><Delay>5</Delay></P>"), Encoding.UTF8.GetBytes(after)));
 
     [Theory]
     [InlineData("<P><TimeStamp>2</TimeStamp><PowerSaveTimeout>10minutes</PowerSaveTimeout><Volume>soft</Volume></P>", true)]

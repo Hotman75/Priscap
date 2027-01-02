@@ -14,6 +14,8 @@ internal static class PrinterSettingLists
     public static PrinterSettingList ToList(this DeviceSettings settings) =>
         new(settings.IsComplete, [.. settings.Items.Select(ToSetting).OfType<PrinterSetting>()]);
 
+    public static KeySoundLevel ToLevel(this SoundLevel level) => Enum.Parse<KeySoundLevel>(level.ToString());
+
     /// <returns>Null for a paper whose size is not known: its name would say nothing.</returns>
     private static PrinterSetting? ToSetting(DeviceSetting setting)
     {
@@ -22,6 +24,6 @@ internal static class PrinterSettingLists
         return isPaper && paper is null ? null : new(
             Enum.Parse<PrinterSettingKind>(setting.Kind.ToString()), Enum.Parse<PrinterSettingClass>(setting.Class.ToString()),
             Enum.Parse<PrinterSettingSource>(setting.Source.ToString()), setting.Minutes, setting.Choices, setting.IsOn,
-            setting.Sound is { } sound ? Enum.Parse<KeySoundLevel>(sound.ToString()) : null, isPaper ? null : setting.Text, paper);
+            setting.Sound?.ToLevel(), [.. setting.SoundChoices.Select(s => s.ToLevel())], isPaper ? null : setting.Text, paper);
     }
 }

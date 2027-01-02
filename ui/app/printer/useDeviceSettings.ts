@@ -20,7 +20,7 @@ export function useDeviceSettings(printerId: string): DeviceSettings {
   const [settings, setSettings] = useState<PrinterSettingList | null>(null);
   const [failure, setFailure] = useState<BridgeError | null>(null);
   const [turn, setTurn] = useState(0);
-  /** What was read before a later change, or a later reading, no longer counts. */
+  /** The reading on its way: what it brings no longer counts after a later change, or a later reading. */
   const refreshing = useRef<AbortController>(undefined);
 
   useEffect(() => {
@@ -41,24 +41,28 @@ export function useDeviceSettings(printerId: string): DeviceSettings {
     setTurn((last) => last + 1);
   }, []);
 
-  const correct = useCallback(
-    (kind: PrinterSetting['kind'], value: Partial<PrinterSetting>) => {
-      refreshing.current?.abort();
-      setSettings((shown) => shown && { ...shown, items: shown.items.map((item) => (item.kind === kind ? { ...item, ...value } : item)) });
-    },
-    [],
-  );
-
   const refresh = useCallback(() => {
     refreshing.current?.abort();
     const asked = new AbortController();
     refreshing.current = asked;
-    bridge.call('printers.settings', { id: printerId }, asked.signal).then(
+    const isOver = () => {
+      if (refreshing.current === asked) refreshing.current = undefined;
+    };
+    bridge.call('printers.settings', { id: printerId }, asked.signal).then((read) => {
       // Cut short, it would take away settings that are on the screen.
-      (read) => !asked.signal.aborted && read.isComplete && setSettings(read),
-      () => undefined,
-    );
+      if (!asked.signal.aborted && read.isComplete) setSettings(read);
+      isOver();
+    }, isOver);
   }, [bridge, printerId]);
+
+  const correct = useCallback(
+    (kind: PrinterSetting['kind'], value: Partial<PrinterSetting>) => {
+      setSettings((shown) => shown && { ...shown, items: shown.items.map((item) => (item.kind === kind ? { ...item, ...value } : item)) });
+      // What is being read may be from before this change, yet still tells of the other settings: asked again.
+      if (refreshing.current) refresh();
+    },
+    [refresh],
+  );
 
   return { settings, failure, readAgain, correct, refresh };
 }

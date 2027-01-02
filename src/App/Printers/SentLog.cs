@@ -38,7 +38,7 @@ internal sealed class SentLog
         lock (_gate)
         {
             RetryReading();
-            return new([.. Recent(_sent.GetValueOrDefault(printer) ?? []).Select(r => new SentAction(r.At.ToUnixTimeMilliseconds(), r.Kind, r.Colors, r.Minutes, r.Result))]);
+            return new([.. Recent(_sent.GetValueOrDefault(printer) ?? []).Select(r => new SentAction(r.At.ToUnixTimeMilliseconds(), r.Kind, r.Colors, r.Minutes, r.Sound, r.Result))]);
         }
     }
 
@@ -104,10 +104,18 @@ internal sealed class SentLog
         return records.Where(r => r.At >= now - Kept && r.At <= now + Ahead).OrderByDescending(r => r.At).Take(Most);
     }
 
+    /// <summary>A setting says what it was set to.</summary>
+    private static bool IsWhole(SentRecord record) => record.Kind switch
+    {
+        SentActionKind.Sleep => record.Minutes is not null,
+        SentActionKind.KeySound => record.Sound is { } sound && Enum.IsDefined(sound),
+        _ => Enum.IsDefined(record.Kind),
+    };
+
     // A damaged file may hold anything.
     private void Load() => _sent = (_file.Read() ?? []).Where(p => p.Value is not null).ToDictionary(
         p => p.Key,
-        p => p.Value.Where(r => r is { Colors: not null } && Enum.IsDefined(r.Kind) && Enum.IsDefined(r.Result)).ToList());
+        p => p.Value.Where(r => r is { Colors: not null } && IsWhole(r) && Enum.IsDefined(r.Result)).ToList());
 
     /// <summary>The file may have been locked at the start: what was written down since then is added to it.</summary>
     private void RetryReading()
@@ -131,4 +139,7 @@ internal sealed record SentRecord(Guid Id, DateTimeOffset At, SentActionKind Kin
 {
     /// <summary>The delay that was asked for.</summary>
     public int? Minutes { get; init; }
+
+    /// <summary>The level that was asked for.</summary>
+    public KeySoundLevel? Sound { get; init; }
 }

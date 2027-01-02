@@ -506,6 +506,16 @@ test.describe('in French, in the dark', () => {
       await capture(page, `sleep-fr-${scenario || 'changed'}`);
     });
   }
+
+  test('the sound of the keys and its message fit', async ({ page }) => {
+    await page.goto('/?printers=soundOthers');
+    await button(page, 'Régler l’imprimante').click();
+    await page.getByRole('button', { name: 'Moyen', exact: true }).click();
+    await expect(page.getByText(/Annuler ne remet que le son des touches/)).toBeVisible();
+    await expectNothingCut(page);
+    await expectAccessible(page);
+    await capture(page, 'sound-fr');
+  });
 });
 
 test('the delay before sleep is changed, checked, and put back', async ({ page }) => {
@@ -551,6 +561,50 @@ for (const [scenario, said, next, now] of [
     await expect(choices.getByRole('button', { pressed: true })).toHaveText(`${now} min`);
     await expectAccessible(page);
     await capture(page, scenario);
+  });
+}
+
+test('the sound of the keys is changed, checked, and put back', async ({ page }) => {
+  await page.goto('/');
+  await button(page, 'Printer settings').click();
+  const choices = page.getByRole('group', { name: 'Sound of the keys' });
+  const choice = (name: string) => choices.getByRole('button', { name, exact: true });
+  await expect(choice('Soft')).toHaveAttribute('aria-pressed', 'true');
+  await choice('Medium').click();
+  await expect(page.getByText('The sound of the keys is now: Medium. Checked on the printer.')).toBeVisible();
+  await expect(choice('Medium')).toHaveAttribute('aria-pressed', 'true');
+  await expectNothingCut(page);
+  await expectAccessible(page);
+  await capture(page, 'sound-changed');
+  await button(page, 'Undo').click();
+  await expect(page.getByText('The sound of the keys is now: Soft. Checked on the printer.')).toBeVisible();
+  await expect(choices.locator(':focus')).toBeVisible();
+  // A change of another setting takes the place of what was said of this one.
+  await page.getByRole('group', { name: 'Goes to sleep' }).getByRole('button', { name: '10 min', exact: true }).click();
+  await expect(page.getByText('It now goes to sleep after 10 minutes: checked on the printer.')).toBeVisible();
+  await expect(page.getByText(/^The sound of the keys is now/)).toHaveCount(0);
+  await expect(choice('Soft')).toHaveAttribute('aria-pressed', 'true');
+  await button(page, 'Back').click();
+  await button(page, 'What the app has sent').click();
+  await expect(page.getByText(/^Sound of the keys:/)).toContainText(['Sound of the keys: Soft', 'Sound of the keys: Medium']);
+});
+
+for (const [scenario, said, next, now] of [
+  ['soundNotTaken', 'The sound of the keys is still: Soft', 'Try again', 'Soft'],
+  ['soundNotOffered', 'The printer does not offer this level', null, 'Soft'],
+  ['soundOthers', 'Undo only puts back the sound of the keys.', 'Undo', 'Loud'],
+  ['soundUnverified', 'The change could not be checked', 'Try again', 'Soft'],
+  ['soundSilent', 'Nothing was changed', 'Try again', 'Soft'],
+] as const) {
+  test(`the sound of the keys, when it does not go as asked: ${scenario}`, async ({ page }) => {
+    await page.goto(`/?printers=${scenario}`);
+    await button(page, 'Printer settings').click();
+    const choices = page.getByRole('group', { name: 'Sound of the keys' });
+    await choices.getByRole('button', { name: 'Loud' }).click();
+    await expect(page.getByText(said)).toBeVisible();
+    if (next) await expect(button(page, next)).toBeVisible();
+    await expect(choices.getByRole('button', { pressed: true })).toHaveText(now);
+    await expectAccessible(page);
   });
 }
 

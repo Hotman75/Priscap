@@ -12,7 +12,7 @@ namespace PrinterApp.Devices.Hp;
 internal static partial class HpSettingsPages
 {
     /// <summary>In the order they are asked for.</summary>
-    public static readonly IReadOnlyList<string> Paths = [HpSleepPage.Path, "/FirmwareUpdate/WebFWUpdate/Config", "/ePrint/ePrintConfigDyn.xml"];
+    public static readonly IReadOnlyList<string> Paths = [HpConfigPage.Path, "/FirmwareUpdate/WebFWUpdate/Config", "/ePrint/ePrintConfigDyn.xml"];
 
     private const int MinutesPerHour = 60;
 
@@ -56,14 +56,8 @@ internal static partial class HpSettingsPages
             : null;
     }
 
-    private static DeviceSetting? Sound(string? value) => value switch
-    {
-        "off" => Of(SettingKind.KeySound) with { Sound = SoundLevel.Off },
-        "soft" => Of(SettingKind.KeySound) with { Sound = SoundLevel.Soft },
-        "medium" => Of(SettingKind.KeySound) with { Sound = SoundLevel.Medium },
-        "loud" => Of(SettingKind.KeySound) with { Sound = SoundLevel.Loud },
-        _ => null,
-    };
+    private static DeviceSetting? Sound(string? value) =>
+        HpKeySoundPage.Read(value) is { } level ? Of(SettingKind.KeySound) with { Sound = level } : null;
 
     private static DeviceSetting? Language(string? value) =>
         value is not null && LanguageCode().IsMatch(value) ? Of(SettingKind.ScreenLanguage) with { Text = value } : null;

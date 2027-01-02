@@ -269,6 +269,17 @@ export interface InterfaceFailure {
 
 export type JobCauseKind = 'other' | 'waitsAtPrinter' | 'held' | 'printerStopped' | 'waitsForTurn' | 'accountRefused' | 'limitReached' | 'documentUnreadable' | 'formatRefused' | 'settingsRefused' | 'canceledAtPrinter' | 'stoppedByPrinter' | 'interrupted' | 'timedOut' | 'hadProblems';
 
+export interface KeySoundChange {
+  readonly result: SettingChangeResult;
+  readonly before: KeySoundLevel | null;
+  readonly now: KeySoundLevel | null;
+}
+
+export interface KeySoundChoice {
+  readonly id: string;
+  readonly level: KeySoundLevel;
+}
+
 export type KeySoundLevel = 'off' | 'soft' | 'medium' | 'loud';
 
 export type LanguageChoice = 'system' | 'english' | 'french';
@@ -550,6 +561,7 @@ export interface PrinterSetting {
   readonly choices: readonly (number)[];
   readonly isOn: boolean | null;
   readonly sound: KeySoundLevel | null;
+  readonly soundChoices: readonly (KeySoundLevel)[];
   readonly text: string | null;
   readonly paper: PaperSize | null;
 }
@@ -734,10 +746,11 @@ export interface SentAction {
   readonly kind: SentActionKind;
   readonly colors: readonly (string)[];
   readonly minutes: number | null;
+  readonly sound: KeySoundLevel | null;
   readonly result: SentResult;
 }
 
-export type SentActionKind = 'continueWithCartridge' | 'sleep';
+export type SentActionKind = 'continueWithCartridge' | 'sleep' | 'keySound';
 
 export interface SentActions {
   readonly actions: readonly (SentAction)[];
@@ -984,6 +997,7 @@ export interface Commands {
   'printers.sent': { request: PrinterReference; response: SentActions };
   'printers.settings': { request: PrinterReference; response: PrinterSettingList };
   'printers.setSleep': { request: SleepChoice; response: SettingChange };
+  'printers.setKeySound': { request: KeySoundChoice; response: KeySoundChange };
   'printers.inkUse': { request: PrinterReference; response: InkUse };
   'printers.inkOfPrints': { request: PrinterReference; response: InkOfPrints };
   'printers.markPauseRead': { request: PrinterReference; response: Record<string, never> };

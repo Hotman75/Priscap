@@ -1,4 +1,5 @@
 using PrinterApp.Devices.Hp;
+using PrinterApp.Devices.Settings;
 using PrinterApp.Devices.Writing;
 using PrinterApp.Tests;
 
@@ -46,6 +47,15 @@ public class PrinterWriteTests
         Assert.Equal((PrinterWriteKind.Sleep, 10), (write.Kind, write.Minutes));
     }
 
+    [Fact]
+    public void The_sound_of_the_keys_is_what_the_real_printer_took_to_the_byte()
+    {
+        var write = PrinterWrite.KeySoundAt(SoundLevel.Medium);
+        Assert.Equal(File.ReadAllBytes(Path.Combine(SourceTree.Root, "tests/Fixtures/hp-officejet-5740/ledm/ProductConfigDyn.key-sound-request.xml")), write.Body.ToArray());
+        Assert.Equal((PrinterWriteKind.KeySound, SoundLevel.Medium, null), (write.Kind, write.Sound, write.Minutes));
+        Assert.Throws<ArgumentOutOfRangeException>(() => PrinterWrite.KeySoundAt((SoundLevel)9));
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(-5)]
@@ -55,7 +65,7 @@ public class PrinterWriteTests
 
     [Fact]
     public void No_form_touches_what_the_app_never_changes() =>
-        Assert.All([PrinterWrite.ContinueWithCartridge("CMY"), PrinterWrite.SleepAfter(5)], w => Assert.False(ForbiddenWrites.Concerns(w.Path, w.Body)));
+        Assert.All([PrinterWrite.ContinueWithCartridge("CMY"), PrinterWrite.SleepAfter(5), PrinterWrite.KeySoundAt(SoundLevel.Off)], w => Assert.False(ForbiddenWrites.Concerns(w.Path, w.Body)));
 
     [Theory]
     [InlineData("/DevMgmt/ProductConfigDyn.xml", "<dd:Password>new</dd:Password>")]

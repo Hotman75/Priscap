@@ -7,4 +7,7 @@ internal enum PrinterWriteKind
 
     /// <summary>The delay before the printer goes to sleep.</summary>
     Sleep,
+
+    /// <summary>How loud the keys of the printer are.</summary>
+    KeySound,
 }
