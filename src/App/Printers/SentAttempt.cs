@@ -11,8 +11,8 @@ internal sealed class SentAttempt(SentLog log, Guid printer, TimeProvider clock)
     /// <summary>Written down before the answer is known: the application may be closed meanwhile.</summary>
     public void Note(PrinterWrite write, WriteOutcome outcome)
     {
-        var record = _records.GetValueOrDefault(write) ?? new(Guid.NewGuid(), clock.GetUtcNow(), SentActionKind.ContinueWithCartridge, write.Colors, SentResult.Unknown);
-        Put(write, record with { Result = ResultOf(outcome) });
+        var record = _records.GetValueOrDefault(write) ?? new(Guid.NewGuid(), clock.GetUtcNow(), KindOf(write), write.Colors, SentResult.Unknown) { Minutes = write.Minutes };
+        Put(write, record with { Result = ResultOf(write, outcome) });
     }
 
     /// <summary>To call when the printer was read again.</summary>
@@ -39,11 +39,13 @@ internal sealed class SentAttempt(SentLog log, Guid printer, TimeProvider clock)
         log.Put(printer, record);
     }
 
-    private static SentResult ResultOf(WriteOutcome outcome) => outcome switch
+    private static SentActionKind KindOf(PrinterWrite write) => Enum.Parse<SentActionKind>(write.Kind.ToString());
+
+    private static SentResult ResultOf(PrinterWrite write, WriteOutcome outcome) => outcome switch
     {
         WriteOutcome.Done => SentResult.Accepted,
         WriteOutcome.DoneWithOtherChanges => SentResult.AcceptedWithOtherChanges,
-        WriteOutcome.NotTaken => SentResult.NotResumed,
+        WriteOutcome.NotTaken => write.Kind == PrinterWriteKind.ContinueWithCartridge ? SentResult.NotResumed : SentResult.NotTaken,
         _ => SentResult.Unknown,
     };
 }

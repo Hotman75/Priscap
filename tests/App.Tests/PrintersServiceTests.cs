@@ -263,6 +263,50 @@ public sealed class PrintersServiceTests : SimulatorTest
     }
 
     [Fact]
+    public async Task The_delay_before_sleep_is_changed_checked_and_put_back()
+    {
+        var notes = new System.Collections.Concurrent.ConcurrentQueue<string>();
+        var service = Open(note: notes.Enqueue);
+        var id = await service.AddAtAsync(AddressOf("hp"), Cancel);
+        Assert.Equal(5, await SleepAsync());
+
+        Assert.Equal(new(SettingChangeResult.Changed, 5, 10), await service.SetSleepAsync(id, 10, Cancel));
+        Assert.Equal(10, await SleepAsync());
+        // Already there: nothing more is sent.
+        Assert.Equal(new(SettingChangeResult.Changed, 10, 10), await service.SetSleepAsync(id, 10, Cancel));
+        // Two at once are sent one after the other.
+        var both = await Task.WhenAll(service.SetSleepAsync(id, 15, Cancel), service.SetSleepAsync(id, 5, Cancel));
+        Assert.All(both, c => Assert.Equal(SettingChangeResult.Changed, c.Result));
+        Assert.Contains((both[0].Before, both[1].Before), new (int?, int?)[] { (10, 15), (5, 10) });
+        // Never one that the printer does not allow.
+        var now = await SleepAsync();
+        Assert.Equal(new(SettingChangeResult.NotOffered, now, now), await service.SetSleepAsync(id, 30, Cancel));
+
+        Assert.Equal(3, notes.Count(n => n.EndsWith(": sending", StringComparison.Ordinal)));
+        var sent = Open().ReadSent(id).Actions;
+        Assert.Equal([5, 10, 15], sent.Select(a => a.Minutes ?? 0).Order());
+        Assert.All(sent, a => Assert.Equal((SentActionKind.Sleep, SentResult.Accepted, 0), (a.Kind, a.Result, a.Colors.Count)));
+
+        async Task<int?> SleepAsync() => (await service.ReadSettingsAsync(id, Cancel)).Items.Single(i => i.Kind == PrinterSettingKind.Sleep).Minutes;
+    }
+
+    [Fact]
+    public async Task The_delay_of_a_printer_where_it_was_never_checked_is_left_alone()
+    {
+        var notes = new System.Collections.Concurrent.ConcurrentQueue<string>();
+        var service = Open(note: notes.Enqueue);
+        var id = await service.AddAtAsync(AddressOf("printer"), Cancel);
+        Assert.Equal(new(SettingChangeResult.NotOffered, null, null), await service.SetSleepAsync(id, 10, Cancel));
+        Assert.Empty(notes);
+        Assert.Empty(service.ReadSent(id).Actions);
+
+        var hp = await service.AddAtAsync(AddressOf("hp"), Cancel);
+        await Simulator.Devices.Single(d => d.Name == "hp").ChangeAsync(Scenario.Offline);
+        Assert.Equal(BridgeErrorCodes.NoAnswer, (await Assert.ThrowsAsync<BridgeException>(() => service.SetSleepAsync(hp, 10, Cancel))).Code);
+        Assert.Empty(notes);
+    }
+
+    [Fact]
     public async Task The_reference_of_a_low_cartridge_is_read_from_the_printer()
     {
         var service = Open();

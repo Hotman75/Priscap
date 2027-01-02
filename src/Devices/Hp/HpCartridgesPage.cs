@@ -1,4 +1,3 @@
-using System.Xml;
 using System.Xml.Linq;
 
 namespace PrinterApp.Devices.Hp;
@@ -21,11 +20,11 @@ internal static class HpCartridgesPage
     public static bool IsLabel(string? label) => label is { Length: >= 1 and <= 4 } && label.All("CMYK".Contains) && label.Distinct().Count() == label.Length;
 
     /// <summary>The cartridges that are almost empty and with which the printer itself offers to go on.</summary>
-    public static IReadOnlyList<string> Waiting(ReadOnlyMemory<byte> page) => Load(page) is not { } root ? [] :
+    public static IReadOnlyList<string> Waiting(ReadOnlyMemory<byte> page) => HpXml.Load(page) is not { } root ? [] :
         [.. Named(root, Cartridge).Where(IsWaiting).Select(LabelOf).OfType<string>().Where(IsLabel).Distinct()];
 
     /// <summary>How each cartridge is sold: its number in shops (62, 305XL...) when it gives one, or by a subscription.</summary>
-    public static IReadOnlyList<(string Label, string? Number, bool IsSubscribed)> Sold(ReadOnlyMemory<byte> page) => Load(page) is not { } root ? [] :
+    public static IReadOnlyList<(string Label, string? Number, bool IsSubscribed)> Sold(ReadOnlyMemory<byte> page) => HpXml.Load(page) is not { } root ? [] :
         [.. from cartridge in Named(root, Cartridge)
             let label = LabelOf(cartridge)
             let number = Named(cartridge, Number).FirstOrDefault()?.Value.Trim()
@@ -33,11 +32,11 @@ internal static class HpCartridgesPage
             select (label, IsNumber(number) ? number : null, cartridge.Descendants().Any(e => e.Name.LocalName == Subscription && e.Value.Trim() == "true"))];
 
     /// <summary>The page can be read, and speaks of this cartridge.</summary>
-    public static bool Has(ReadOnlyMemory<byte> page, string label) => Load(page) is { } root && Named(root, Cartridge).Any(c => LabelOf(c) == label);
+    public static bool Has(ReadOnlyMemory<byte> page, string label) => HpXml.Load(page) is { } root && Named(root, Cartridge).Any(c => LabelOf(c) == label);
 
     /// <summary>The two pages differ at most by the state of this cartridge and by what can be done with it.</summary>
     public static bool IsSameApartFrom(string label, ReadOnlyMemory<byte> before, ReadOnlyMemory<byte> after) =>
-        Load(before) is { } one && Load(after) is { } other && XNode.DeepEquals(Without(one, label), Without(other, label));
+        HpXml.Load(before) is { } one && HpXml.Load(after) is { } other && XNode.DeepEquals(Without(one, label), Without(other, label));
 
     private static bool IsNumber(string? number) =>
         number is { Length: >= 2 and <= 8 } && char.IsAsciiDigit(number[0]) && number.All(c => char.IsAsciiDigit(c) || char.IsAsciiLetterUpper(c)) && number.Any(c => c != '0');
@@ -59,17 +58,4 @@ internal static class HpCartridgesPage
     private static string? LabelOf(XElement cartridge) => Named(cartridge, Label).FirstOrDefault()?.Value.Trim();
 
     private static IEnumerable<XElement> Named(XElement parent, string name) => parent.Elements().Where(e => e.Name.LocalName == name);
-
-    private static XElement? Load(ReadOnlyMemory<byte> page)
-    {
-        try
-        {
-            using var reader = XmlReader.Create(new MemoryStream(page.ToArray()), new() { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null });
-            return XDocument.Load(reader).Root;
-        }
-        catch (XmlException)
-        {
-            return null;
-        }
-    }
 }

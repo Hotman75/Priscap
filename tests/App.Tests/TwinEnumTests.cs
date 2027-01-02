@@ -1,5 +1,6 @@
 using PrinterApp.Bridge.Contract;
 using PrinterApp.Devices.Settings;
+using PrinterApp.Devices.Writing;
 using PrinterApp.Editing;
 using PrinterApp.Export;
 using PrinterApp.Imaging.Ink;
@@ -40,6 +41,7 @@ public sealed class TwinEnumTests
         Same<SettingClass, PrinterSettingClass>();
         Same<SettingSource, PrinterSettingSource>();
         Same<SoundLevel, KeySoundLevel>();
+        Same<PrinterWriteKind, SentActionKind>();
     }
 
     private static void Same<TCore, TContract>() where TCore : struct, Enum where TContract : struct, Enum =>

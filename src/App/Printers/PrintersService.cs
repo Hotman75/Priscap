@@ -49,6 +49,7 @@ public sealed class PrintersService : IDisposable
     private readonly InkObserver _inkObserver;
     private readonly TimeProvider _clock;
     private readonly PrinterResumer _resumer;
+    private readonly SettingChanger _changer;
 
     public PrinterSearch Search { get; }
 
@@ -109,6 +110,7 @@ public sealed class PrintersService : IDisposable
         var finder = network.Finder(report);
         _monitor = new(_registry, finder, report, _lifetime.Token);
         _resumer = new(_monitor, _sent, _clock, note ?? (_ => { }));
+        _changer = new(_monitor, _sent, _clock, note ?? (_ => { }));
         _inkObserver = new(_ink, _clock, _monitor.RecognizeAsync, id => _registry.Find(id) is not null, NotePages, new(_levels, _clock, ReadSuppliesAsync, async (printer, token) => (await UsageOf(printer, token)).Pages));
         _examiner = new(_registry, _pictures);
         _adder = new(_registry, finder, network.Probe);
@@ -172,6 +174,10 @@ public sealed class PrintersService : IDisposable
 
     /// <summary>Tells the printer to go on, when it waits for that; done once it says that it does.</summary>
     public Task ContinueAsync(string id, CancellationToken cancellationToken) => _resumer.RunAsync(Get(id).Id, cancellationToken);
+
+    /// <summary>Sets after how long the printer goes to sleep, among the delays it offers.</summary>
+    public Task<SettingChange> SetSleepAsync(string id, int minutes, CancellationToken cancellationToken) =>
+        _changer.SleepAfterAsync(Get(id).Id, minutes, cancellationToken);
 
     /// <summary>What was sent to the printer to change something in it.</summary>
     public SentActions ReadSent(string id) => _sent.Of(Get(id).Id);

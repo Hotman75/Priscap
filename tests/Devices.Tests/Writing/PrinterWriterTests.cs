@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Sockets;
+using System.Reflection;
 using System.Text;
 using PrinterApp.Devices.Writing;
 using PrinterApp.Discovery;
@@ -58,6 +59,13 @@ public sealed class PrinterWriterTests : IDisposable
     }
 
     [Fact]
+    public async Task What_the_app_never_changes_is_refused_even_if_the_printer_offers_it()
+    {
+        await SendAsync(WriteOutcome.NotOffered, puts: 0, () => { }, write: Forged("<dd:Password>new</dd:Password>"));
+        Assert.Empty(_requests);
+    }
+
+    [Fact]
     public async Task A_page_that_cannot_be_read_proves_nothing() => await SendAsync(WriteOutcome.Unverified, puts: 1, () => _page = "<cut");
 
     [Fact]
@@ -82,11 +90,11 @@ public sealed class PrinterWriterTests : IDisposable
         await SendAsync(WriteOutcome.Done, puts: 1, () => (_page, _) = (Page("ink-acknowledged"), leaving.CancelAsync()), token: leaving.Token);
     }
 
-    private async Task SendAsync(WriteOutcome expected, int puts, Action onPut, bool isAnswerLost = false, CancellationToken? token = null)
+    private async Task SendAsync(WriteOutcome expected, int puts, Action onPut, bool isAnswerLost = false, CancellationToken? token = null, PrinterWrite? write = null)
     {
         var serving = ServeAsync(onPut, isAnswerLost);
         var writer = new PrinterWriter("127.0.0.1", [new(ServiceType.Escl, _port, null, DiscoveredService.NoText)], new ProbeOptions(), _notes.Add, (_, result) => _sent.Add(result));
-        var outcome = await writer.SendAsync(PrinterWrite.ContinueWithCartridge("CMY"), token ?? Cancel);
+        var outcome = await writer.SendAsync(write ?? PrinterWrite.ContinueWithCartridge("CMY"), token ?? Cancel);
         _isOver = true;
         Assert.Equal(puts == 0 ? [] : [WriteOutcome.Unverified, expected], _sent);
         _server.Stop();
@@ -95,6 +103,15 @@ public sealed class PrinterWriterTests : IDisposable
         Assert.Equal(expected, outcome);
         Assert.Equal(puts, _requests.Count(r => r == "PUT"));
         Assert.EndsWith($": {expected}", _notes[^1], StringComparison.Ordinal);
+    }
+
+    /// <summary>The code has no way to make such a form: this goes round it on purpose.</summary>
+    private static PrinterWrite Forged(string body)
+    {
+        Func<ReadOnlyMemory<byte>, bool> always = _ => true;
+        Func<ReadOnlyMemory<byte>, ReadOnlyMemory<byte>, bool> same = (_, _) => true;
+        return (PrinterWrite)Activator.CreateInstance(typeof(PrinterWrite), BindingFlags.Instance | BindingFlags.NonPublic, null,
+            [PrinterWriteKind.Sleep, "forged", "/DevMgmt/ProductConfigDyn.xml", body, always, always, same], null)!;
     }
 
     private async Task ServeAsync(Action onPut, bool isAnswerLost)

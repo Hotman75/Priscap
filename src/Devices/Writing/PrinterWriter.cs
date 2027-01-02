@@ -32,6 +32,7 @@ internal sealed class PrinterWriter(string host, IReadOnlyList<DiscoveredService
 
     private async Task<WriteOutcome> RunAsync(PrinterWrite write, CancellationToken cancellationToken)
     {
+        if (ForbiddenWrites.Concerns(write.Path, write.Body)) return WriteOutcome.NotOffered;
         var answer = await _reader.ReadAsync(write.Path, cancellationToken);
         if (answer.Page is not { } before) return answer.HasAnswered ? WriteOutcome.NotOffered : WriteOutcome.NoAnswer;
         if (!write.IsOffered(before)) return WriteOutcome.NotOffered;

@@ -13,6 +13,9 @@ public sealed record DeviceSetting(SettingKind Kind, SettingSource Source)
     /// <summary>A delay; zero means never.</summary>
     public int? Minutes { get; init; }
 
+    /// <summary>The delays the app can set, in minutes; empty when it cannot change this one.</summary>
+    public IReadOnlyList<int> Choices { get; init; } = [];
+
     public bool? IsOn { get; init; }
 
     public SoundLevel? Sound { get; init; }

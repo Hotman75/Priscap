@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using PrinterApp.Devices.Hp;
 
@@ -9,11 +10,19 @@ namespace PrinterApp.Devices.Writing;
 /// </summary>
 internal sealed class PrinterWrite
 {
+    /// <summary>In minutes: more than any printer offers.</summary>
+    private const int LongestSleep = 999;
+
+    public PrinterWriteKind Kind { get; }
+
     /// <summary>For the journal: nothing in it tells which printer it is.</summary>
     public string Name { get; }
 
-    /// <summary>Of the cartridge it is about, in the form #RRGGBB.</summary>
-    public IReadOnlyList<string> Colors { get; }
+    /// <summary>Of the cartridge it is about, in the form #RRGGBB; empty for anything else.</summary>
+    public IReadOnlyList<string> Colors { get; private init; } = [];
+
+    /// <summary>The delay it sets; null for anything else.</summary>
+    public int? Minutes { get; private init; }
 
     public string Path { get; }
 
@@ -29,9 +38,9 @@ internal sealed class PrinterWrite
     public Func<ReadOnlyMemory<byte>, ReadOnlyMemory<byte>, bool> LeavesTheRest { get; }
 
     private PrinterWrite(
-        string name, IReadOnlyList<string> colors, string path, string body, Func<ReadOnlyMemory<byte>, bool> isOffered,
+        PrinterWriteKind kind, string name, string path, string body, Func<ReadOnlyMemory<byte>, bool> isOffered,
         Func<ReadOnlyMemory<byte>, bool> isAbout, Func<ReadOnlyMemory<byte>, ReadOnlyMemory<byte>, bool> leavesTheRest) =>
-        (Name, Colors, Path, Body, IsOffered, IsAbout, LeavesTheRest) = (name, colors, path, Encoding.UTF8.GetBytes(body), isOffered, isAbout, leavesTheRest);
+        (Kind, Name, Path, Body, IsOffered, IsAbout, LeavesTheRest) = (kind, name, path, Encoding.UTF8.GetBytes(body), isOffered, isAbout, leavesTheRest);
 
     /// <summary>Tells an HP printer to go on with a cartridge that is almost empty, as "Continue" does on its screen.</summary>
     /// <param name="label">The colors of the cartridge, as the printer writes them: "CMY", "K".</param>
@@ -39,7 +48,7 @@ internal sealed class PrinterWrite
     public static PrinterWrite ContinueWithCartridge(string label)
     {
         if (!HpCartridgesPage.IsLabel(label)) throw new ArgumentException("Not the label of a cartridge.", nameof(label));
-        return new($"continue with the cartridge {label}", HpCartridgesPage.ColorsOf(label), HpCartridgesPage.Path, $"""
+        return new(PrinterWriteKind.ContinueWithCartridge, $"continue with the cartridge {label}", HpCartridgesPage.Path, $"""
             <?xml version="1.0" encoding="UTF-8"?>
             <ConsumableConfigDyn xmlns="http://www.hp.com/schemas/imaging/con/ledm/consumableconfigdyn/2007/11/19" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.hp.com/schemas/imaging/con/ledm/consumableconfigdyn/2007/11/19 ConsumableConfigDyn.xsd">
             	<ConsumableInfo>
@@ -54,6 +63,20 @@ internal sealed class PrinterWrite
             """.ReplaceLineEndings("\n"),
             page => HpCartridgesPage.Waiting(page).Contains(label),
             page => HpCartridgesPage.Has(page, label),
-            (before, after) => HpCartridgesPage.IsSameApartFrom(label, before, after));
+            (before, after) => HpCartridgesPage.IsSameApartFrom(label, before, after)) { Colors = HpCartridgesPage.ColorsOf(label) };
+    }
+
+    /// <summary>Sets after how long an HP printer goes to sleep, as its own page does.</summary>
+    /// <exception cref="ArgumentOutOfRangeException">No printer offers such a delay.</exception>
+    public static PrinterWrite SleepAfter(int minutes)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(minutes, 1);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(minutes, LongestSleep);
+        return new(PrinterWriteKind.Sleep, string.Create(CultureInfo.InvariantCulture, $"sleep after {minutes} minutes"), HpSleepPage.Path, string.Create(CultureInfo.InvariantCulture, $"""
+            <prdcfgdyn2:ProductConfigDyn xmlns:dd="http://www.hp.com/schemas/imaging/con/dictionaries/1.0/" xmlns:prdcfgdyn2="http://www.hp.com/schemas/imaging/con/ledm/productconfigdyn/2009/03/16"><prdcfgdyn2:ProductSettings><dd:PowerSaveTimeout>{minutes}minutes</dd:PowerSaveTimeout></prdcfgdyn2:ProductSettings></prdcfgdyn2:ProductConfigDyn>
+            """),
+            page => HpSleepPage.MinutesOf(page) is { } now && now != minutes,
+            page => HpSleepPage.MinutesOf(page) is not null,
+            HpSleepPage.IsSameApartFrom) { Minutes = minutes };
     }
 }

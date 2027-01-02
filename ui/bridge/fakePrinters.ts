@@ -1,5 +1,5 @@
 import { BridgeError } from './client';
-import type { FoundPrinter, InkEstimate, InkWatch, HealthCause, PrinterCard, PrinterHealth } from './contract.generated';
+import type { FoundPrinter, InkEstimate, InkWatch, HealthCause, PrinterCard, PrinterHealth, SentResult, SettingChangeResult } from './contract.generated';
 import { fakeBuyingGuide } from './fakeBuyingGuide';
 import { fakeRefills } from './fakeRefills';
 import { fakeCartridgeLog } from './fakeCartridgeLog';
@@ -146,6 +146,9 @@ const estimates: Readonly<Record<string, InkEstimate>> = {
   levelsCompared: { daysLeft: 0, cartridges: [{ colors: ['#00FFFF', '#FF00FF', '#FFFF00'], upkeepPercent: 38 }, { colors: ['#000000'], upkeepPercent: 0 }] },
 };
 
+/** One that is not offered is never sent. */
+const sentResults: Record<Exclude<SettingChangeResult, 'notOffered'>, SentResult> = { changed: 'accepted', changedWithOthers: 'acceptedWithOtherChanges', notTaken: 'notTaken', unverified: 'unknown' };
+
 /** The printers of the stand-in core. */
 export function fakePrinters(scenario: string | null, send: Send): PrinterHandlers {
   let watch: InkWatch = watches[scenario ?? ''] ?? { days: 9, daysLeft: 21, pages: 4, causes: [], tip: null, reminderDays: null };
@@ -155,6 +158,7 @@ export function fakePrinters(scenario: string | null, send: Send): PrinterHandle
   const log = fakeCartridgeLog(scenario);
   const comparison = fakeCostComparison(scenario);
   const sent = fakeSentActions(scenario);
+  const settings = fakeDeviceSettings(scenario);
   let printers = (scenarios[scenario ?? 'ready'] ?? scenarios.ready!)();
   let selectedId = printers[0]?.id ?? null;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -215,7 +219,12 @@ export function fakePrinters(scenario: string | null, send: Send): PrinterHandle
       return {};
     },
     'printers.sent': ({ id }) => (id === officeJet.id ? sent.read() : { actions: [] }),
-    'printers.settings': ({ id }) => fakeDeviceSettings(scenario, id === officeJet.id),
+    'printers.settings': ({ id }) => settings.read(id === officeJet.id),
+    'printers.setSleep': ({ minutes }) => {
+      const change = settings.setSleep(minutes);
+      if (change.result !== 'notOffered' && change.before !== minutes) sent.addSleep(minutes, sentResults[change.result]);
+      return change;
+    },
     'printers.inkUse': ({ id }) => {
       if (scenario === 'countersSilent') throw new BridgeError('error.noAnswer');
       if (id !== officeJet.id) return { cartridges: [], watch: null, estimate: null };

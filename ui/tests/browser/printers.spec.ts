@@ -481,7 +481,7 @@ test('the printer tells how it is set', async ({ page }) => {
   await button(page, 'Printer settings').click();
   const row = (name: string) => page.getByRole('listitem').filter({ hasText: name });
   await expect(row('Usual paper')).toContainText('A4');
-  await expect(row('Goes to sleep')).toContainText('After 5 minutes');
+  await expect(row('Goes to sleep').getByRole('button', { pressed: true })).toHaveText('5 min');
   await expect(row('Turns itself off')).toContainText('After 2 hours');
   await expect(row('Language of its screen')).toContainText('French');
   await expect(row('Installs its updates by itself')).toContainText('Yes');
@@ -491,6 +491,68 @@ test('the printer tells how it is set', async ({ page }) => {
   await expectAccessible(page);
   await capture(page, 'device-settings');
 });
+
+test.describe('in French, in the dark', () => {
+  test.use({ locale: 'fr-FR', colorScheme: 'dark', viewport: { width: 960, height: 640 } });
+
+  for (const scenario of ['', 'sleepNotTaken', 'sleepOthers']) {
+    test(`the delay before sleep and its message fit: ${scenario || 'changed'}`, async ({ page }) => {
+      await page.goto(scenario ? `/?printers=${scenario}` : '/');
+      await button(page, 'Régler l’imprimante').click();
+      await page.getByRole('button', { name: /^10.min$/ }).click();
+      await expect(page.getByText(/10 minutes|5 minutes/).first()).toBeVisible();
+      await expectNothingCut(page);
+      await expectAccessible(page);
+      await capture(page, `sleep-fr-${scenario || 'changed'}`);
+    });
+  }
+});
+
+test('the delay before sleep is changed, checked, and put back', async ({ page }) => {
+  await page.goto('/');
+  await button(page, 'Printer settings').click();
+  const choices = page.getByRole('group', { name: 'Goes to sleep' });
+  const choice = (minutes: number) => choices.getByRole('button', { name: `${minutes} min`, exact: true });
+  await choice(10).click();
+  await expect(page.getByText('It now goes to sleep after 10 minutes: checked on the printer.')).toBeVisible();
+  await expect(choice(10)).toHaveAttribute('aria-pressed', 'true');
+  await expect(choice(10)).toBeFocused();
+  await expectNothingCut(page);
+  await expectAccessible(page);
+  await capture(page, 'sleep-changed');
+  // The value it already has asks for nothing.
+  await choice(10).click();
+  await expect(choice(10)).toHaveAttribute('aria-pressed', 'true');
+  await button(page, 'Undo').click();
+  await expect(page.getByText('It now goes to sleep after 5 minutes: checked on the printer.')).toBeVisible();
+  await expect(choice(5)).toHaveAttribute('aria-pressed', 'true');
+  // The button went away with its message: the keyboard goes on from the choices.
+  await expect(choices.locator(':focus')).toBeVisible();
+  // The value it already had was not sent again.
+  await button(page, 'Back').click();
+  await button(page, 'What the app has sent').click();
+  await expect(page.getByText(/^Go to sleep after/)).toContainText(['Go to sleep after 5 minutes', 'Go to sleep after 10 minutes']);
+});
+
+for (const [scenario, said, next, now] of [
+  ['sleepNotTaken', 'It still goes to sleep after 5 minutes', 'Try again', 5],
+  ['sleepNotOffered', 'The printer does not offer this delay', null, 5],
+  ['sleepOthers', 'Another of its values changed at the same time.', 'Undo', 15],
+  ['sleepUnverified', 'The change could not be checked', 'Try again', 5],
+  ['sleepSilent', 'Nothing was changed', 'Try again', 5],
+] as const) {
+  test(`the delay before sleep, when it does not go as asked: ${scenario}`, async ({ page }) => {
+    await page.goto(`/?printers=${scenario}`);
+    await button(page, 'Printer settings').click();
+    const choices = page.getByRole('group', { name: 'Goes to sleep' });
+    await choices.getByRole('button', { name: '15 min' }).click();
+    await expect(page.getByText(said)).toBeVisible();
+    if (next) await expect(button(page, next)).toBeVisible();
+    await expect(choices.getByRole('button', { pressed: true })).toHaveText(`${now} min`);
+    await expectAccessible(page);
+    await capture(page, scenario);
+  });
+}
 
 test('automatic updates are explained before they are stopped on the page of the printer', async ({ page }) => {
   await page.goto('/');

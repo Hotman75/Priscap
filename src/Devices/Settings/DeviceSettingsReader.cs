@@ -27,7 +27,7 @@ public sealed class DeviceSettingsReader(string host, string? model, IReadOnlyLi
         // A scanner alone has nothing to be asked: that is not a silence.
         if (!HpPageReader.IsHp(model)) return standard ?? new(true, true, []);
         var items = standard?.Items.ToList() ?? [];
-        bool hasAnswered = standard is { HasAnswered: true }, isComplete = standard is not { IsComplete: false };
+        bool hasAnswered = standard is { HasAnswered: true }, isComplete = standard is not { IsComplete: false }, isSilent = false;
         var reader = new HpPageReader(host, services, _options);
         // One after the other: the small server of a printer does not like to be hurried.
         foreach (var path in HpSettingsPages.Paths)
@@ -35,11 +35,23 @@ public sealed class DeviceSettingsReader(string host, string? model, IReadOnlyLi
             var answer = await reader.ReadAsync(path, cancellationToken);
             isComplete &= answer.HasAnswered;
             // Silent once, it would be waited for again at each page.
-            if (answer.IsSilent) break;
+            if (isSilent = answer.IsSilent) break;
             hasAnswered = true;
             if (answer.Page is { } page) items.AddRange(HpSettingsPages.Read(path, page));
         }
+        if (!isSilent) isComplete &= await AddChoicesAsync(items, cancellationToken);
         return new(hasAnswered, isComplete, items);
+    }
+
+    /// <summary>What can be changed from the app. A printer that does not tell it is only read.</summary>
+    /// <returns>False when the printer did not answer.</returns>
+    private async Task<bool> AddChoicesAsync(List<DeviceSetting> items, CancellationToken cancellationToken)
+    {
+        var sleep = items.FindIndex(s => s is { Kind: SettingKind.Sleep, Source: SettingSource.Maker });
+        if (sleep < 0) return true;
+        if (await new HpSleepChange(host, model, services, _options).ChoicesAsync(cancellationToken) is not { } choices) return false;
+        items[sleep] = items[sleep] with { Choices = choices };
+        return true;
     }
 
     /// <returns>Null when the device does not speak the standard of printers.</returns>

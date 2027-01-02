@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--  THIS DATA SUBJECT TO DISCLAIMER(S)INCLUDED WITH THE PRODUCT OF ORIGIN. -->
+<prdcfgcap2:ProductConfigCap xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:prdcfgcap="http://www.hp.com/schemas/imaging/con/ledm/productconfigcap/2007/11/05" xmlns:prdcfgcap2="http://www.hp.com/schemas/imaging/con/ledm/productconfigcap/2009/03/16" xmlns:prdcfgdyn="http://www.hp.com/schemas/imaging/con/ledm/productconfigdyn/2007/11/05" xmlns:prdcfgdyn2="http://www.hp.com/schemas/imaging/con/ledm/productconfigdyn/2009/03/16" xmlns:dd="http://www.hp.com/schemas/imaging/con/dictionaries/1.0/" xsi:schemaLocation="http://www.hp.com/schemas/imaging/con/ledm/productconfigcap/2007/11/05 ../schemas/ProductConfigCap.xsd                         http://www.hp.com/schemas/imaging/con/ledm/productconfigcap/2009/03/16 ../schemas/ledm2/ProductConfigCap.xsd">
+	<dd:Version>
+		<dd:Revision>SVN-IPG-LEDM.690</dd:Revision>
+		<dd:Date>2011-03-30</dd:Date>
+	</dd:Version>
+	<prdcfgcap2:ProductSettingsCap>
+		<prdcfgcap:PowerSaveTimerSupport access="readWrite">
+			<dd:PowerSaveTimeout>5minutes</dd:PowerSaveTimeout>
+			<dd:PowerSaveTimeout>10minutes</dd:PowerSaveTimeout>
+			<dd:PowerSaveTimeout>15minutes</dd:PowerSaveTimeout>
+		</prdcfgcap:PowerSaveTimerSupport>
+		<prdcfgcap:AutoOffTimeSupport access="readOnly">
+			<dd:AutoOffTime>2hours</dd:AutoOffTime>
+		</prdcfgcap:AutoOffTimeSupport>
+	</prdcfgcap2:ProductSettingsCap>
+</prdcfgcap2:ProductConfigCap>

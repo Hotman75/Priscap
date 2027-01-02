@@ -547,6 +547,7 @@ export interface PrinterSetting {
   readonly class: PrinterSettingClass;
   readonly source: PrinterSettingSource;
   readonly minutes: number | null;
+  readonly choices: readonly (number)[];
   readonly isOn: boolean | null;
   readonly sound: KeySoundLevel | null;
   readonly text: string | null;
@@ -732,18 +733,32 @@ export interface SentAction {
   readonly at: number;
   readonly kind: SentActionKind;
   readonly colors: readonly (string)[];
+  readonly minutes: number | null;
   readonly result: SentResult;
 }
 
-export type SentActionKind = 'continueWithCartridge';
+export type SentActionKind = 'continueWithCartridge' | 'sleep';
 
 export interface SentActions {
   readonly actions: readonly (SentAction)[];
 }
 
-export type SentResult = 'unknown' | 'accepted' | 'acceptedWithOtherChanges' | 'notResumed';
+export type SentResult = 'unknown' | 'accepted' | 'acceptedWithOtherChanges' | 'notResumed' | 'notTaken';
+
+export interface SettingChange {
+  readonly result: SettingChangeResult;
+  readonly before: number | null;
+  readonly now: number | null;
+}
+
+export type SettingChangeResult = 'changed' | 'changedWithOthers' | 'notTaken' | 'notOffered' | 'unverified';
 
 export type SidesChoice = 'oneSided' | 'twoSidedLongEdge' | 'twoSidedShortEdge';
+
+export interface SleepChoice {
+  readonly id: string;
+  readonly minutes: number;
+}
 
 export interface SpendingShare {
   readonly cartridge: string;
@@ -968,6 +983,7 @@ export interface Commands {
   'printers.addAt': { request: TypedAddress; response: PrinterReference };
   'printers.sent': { request: PrinterReference; response: SentActions };
   'printers.settings': { request: PrinterReference; response: PrinterSettingList };
+  'printers.setSleep': { request: SleepChoice; response: SettingChange };
   'printers.inkUse': { request: PrinterReference; response: InkUse };
   'printers.inkOfPrints': { request: PrinterReference; response: InkOfPrints };
   'printers.markPauseRead': { request: PrinterReference; response: Record<string, never> };

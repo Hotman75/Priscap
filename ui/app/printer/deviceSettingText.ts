@@ -5,9 +5,9 @@ import { paperName } from '../print/wording';
 const minutesPerHour = 60;
 
 /** "5 minutes", "2 hours", in the language of the interface. */
-function delay(minutes: number, locale: string): string {
+export function delay(minutes: number, locale: string, unitDisplay: 'long' | 'short' = 'long'): string {
   const isHours = minutes % minutesPerHour === 0;
-  return new Intl.NumberFormat(locale, { style: 'unit', unit: isHours ? 'hour' : 'minute', unitDisplay: 'long' }).format(isHours ? minutes / minutesPerHour : minutes);
+  return new Intl.NumberFormat(locale, { style: 'unit', unit: isHours ? 'hour' : 'minute', unitDisplay }).format(isHours ? minutes / minutesPerHour : minutes);
 }
 
 /** The name of a language, with the capital of a value that stands alone. */

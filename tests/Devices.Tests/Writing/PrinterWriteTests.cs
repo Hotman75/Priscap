@@ -38,6 +38,34 @@ public class PrinterWriteTests
         Assert.False(HpCartridgesPage.IsSameApartFrom("CMY", Page("ink-very-low"), other));
     }
 
+    [Fact]
+    public void The_delay_before_sleep_is_what_the_real_printer_took_to_the_byte()
+    {
+        var write = PrinterWrite.SleepAfter(10);
+        Assert.Equal(File.ReadAllBytes(Path.Combine(SourceTree.Root, "tests/Fixtures/hp-officejet-5740/ledm/ProductConfigDyn.sleep-request.xml")), write.Body.ToArray());
+        Assert.Equal((PrinterWriteKind.Sleep, 10), (write.Kind, write.Minutes));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-5)]
+    [InlineData(1000)]
+    public void A_delay_that_no_printer_offers_has_no_form(int minutes) =>
+        Assert.Throws<ArgumentOutOfRangeException>(() => PrinterWrite.SleepAfter(minutes));
+
+    [Fact]
+    public void No_form_touches_what_the_app_never_changes() =>
+        Assert.All([PrinterWrite.ContinueWithCartridge("CMY"), PrinterWrite.SleepAfter(5)], w => Assert.False(ForbiddenWrites.Concerns(w.Path, w.Body)));
+
+    [Theory]
+    [InlineData("/DevMgmt/ProductConfigDyn.xml", "<dd:Password>new</dd:Password>")]
+    [InlineData("/DevMgmt/ProductConfigDyn.xml", "<dd:CountryAndRegionName>x</dd:CountryAndRegionName>")]
+    [InlineData("/DevMgmt/NetAppsDyn.xml", "<io:SSID>x</io:SSID>")]
+    [InlineData("/FirmwareUpdate/Config.xml", "<a/>")]
+    [InlineData("/DevMgmt/InternalPrintDyn.xml", "<a>factoryReset</a>")]
+    public void What_the_app_never_changes_is_known(string path, string body) =>
+        Assert.True(ForbiddenWrites.Concerns(path, System.Text.Encoding.UTF8.GetBytes(body)));
+
     private static byte[] Changed(string name, string from, string to)
     {
         var page = System.Text.Encoding.UTF8.GetString(Page(name));

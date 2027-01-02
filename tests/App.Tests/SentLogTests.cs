@@ -112,6 +112,30 @@ public sealed class SentLogTests : IDisposable
         Assert.Equal([expected], Results(log));
     }
 
+    [Fact]
+    public void A_setting_that_was_not_taken_kept_its_value()
+    {
+        var log = Open();
+        var attempt = new SentAttempt(log, Printer, _clock);
+        var write = PrinterWrite.SleepAfter(10);
+        attempt.Note(write, WriteOutcome.Unverified);
+        attempt.Note(write, WriteOutcome.NotTaken);
+        var sent = Assert.Single(Open().Of(Printer).Actions);
+        Assert.Equal((SentActionKind.Sleep, 10, SentResult.NotTaken), (sent.Kind, sent.Minutes, sent.Result));
+    }
+
+    [Fact]
+    public void What_an_earlier_version_wrote_is_still_read()
+    {
+        Open().Put(Printer, Sent(SentResult.Accepted));
+        var file = Path.Combine(_folder.Root, "sent-actions.json");
+        var text = File.ReadAllText(file);
+        var earlier = System.Text.RegularExpressions.Regex.Replace(text, ",\\s*\"minutes\":\\s*null", "");
+        Assert.NotEqual(text, earlier);
+        File.WriteAllText(file, earlier);
+        Assert.Null(Assert.Single(Open().Of(Printer).Actions).Minutes);
+    }
+
     private SentLog Open(Action<Exception> report) => new(new DataFolder(_folder.Root), _clock, _kept.Contains, report);
 
     private SentLog Open() => new(new DataFolder(_folder.Root), _clock, _kept.Contains, ex => Assert.Fail(ex.ToString()));

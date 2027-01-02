@@ -1,21 +1,40 @@
+import { useCallback, useRef } from 'react';
 import { useLocale } from 'react-aria-components';
-import type { PrinterSettingClass } from '../../bridge';
+import type { PrinterSettingClass, SettingChange } from '../../bridge';
 import { Button } from '../../design-system/components/Button';
+import { Choices } from '../../design-system/components/Choices';
 import { List, Row } from '../../design-system/components/List';
 import { Message } from '../../design-system/components/Message';
 import { PageGroup } from '../../design-system/components/Page';
 import { usePreferences } from '../preferences/preferences';
-import { settingNote, settingValue } from './deviceSettingText';
+import { delay, settingNote, settingValue } from './deviceSettingText';
+import { SleepChangeMessage } from './SleepChangeMessage';
 import { useDeviceSettings } from './useDeviceSettings';
+import { useSleepChange } from './useSleepChange';
 
 const classes: readonly PrinterSettingClass[] = ['comfort', 'control', 'pageOnly'];
 
-/** How the printer itself is set, as it tells it. Nothing is changed from here. */
+/** How the printer itself is set, as it tells it. Only the delay before sleep can be changed from here, on the printers that offer it. */
 export function DeviceSettings({ printerId, onUpdates }: { printerId: string; onUpdates(): void }) {
   const { t } = usePreferences();
   const { locale } = useLocale();
-  const { settings, failure, readAgain } = useDeviceSettings(printerId);
-  const again = <Button onClick={readAgain}>{t('deviceSettings.again')}</Button>;
+  const { settings, failure, readAgain, correct, refresh } = useDeviceSettings(printerId);
+  const onSlept = useCallback(
+    ({ result, now }: SettingChange) => {
+      if (now !== null) correct('sleep', { minutes: now });
+      // Something else is not what is shown, or may not be.
+      if (result !== 'changed') refresh();
+    },
+    [correct, refresh],
+  );
+  const sleep = useSleepChange(printerId, onSlept);
+  const sleepChoices = useRef<HTMLDivElement>(null);
+  const startAgain = () => {
+    sleep.forget();
+    readAgain();
+  };
+  // Not during a change: what would be read may already be out of date.
+  const again = <Button onClick={startAgain} disabled={sleep.isRunning}>{t('deviceSettings.again')}</Button>;
 
   if (failure || !settings || (settings.items.length === 0 && settings.isComplete)) {
     return (
@@ -40,12 +59,37 @@ export function DeviceSettings({ printerId, onUpdates }: { printerId: string; on
           items.length > 0 && (
             <PageGroup key={wanted} title={title}>
               <List label={title}>
-                {items.map((item) => (
-                  <Row key={item.kind} title={t(`deviceSettings.${item.kind}`)} note={settingNote(item, t)} onPress={item.kind === 'automaticUpdates' ? onUpdates : undefined}>
-                    <span className="row-value">{settingValue(item, t, locale)}</span>
-                  </Row>
-                ))}
+                {items.map((item) => {
+                  const { kind, minutes, choices } = item;
+                  const name = t(`deviceSettings.${kind}`);
+                  if (kind === 'sleep' && minutes !== null && choices.length > 0) {
+                    return (
+                      <Row key={kind} title={name} note={choices.includes(minutes) ? undefined : t('deviceSettings.now', { value: settingValue(item, t, locale) })}>
+                        <Choices
+                          group={sleepChoices}
+                          label={name}
+                          value={minutes}
+                          options={choices.map((choice) => ({ value: choice, text: delay(choice, locale, 'short') }))}
+                          isBusy={sleep.isRunning}
+                          onChoose={sleep.change}
+                        />
+                      </Row>
+                    );
+                  }
+                  return (
+                    <Row key={kind} title={name} note={settingNote(item, t)} onPress={kind === 'automaticUpdates' ? onUpdates : undefined}>
+                      <span className="row-value">{settingValue(item, t, locale)}</span>
+                    </Row>
+                  );
+                })}
               </List>
+              {wanted === 'comfort' && (
+                <SleepChangeMessage
+                  {...sleep}
+                  choices={items.find((item) => item.kind === 'sleep')?.choices ?? []}
+                  onPressed={() => sleepChoices.current?.querySelector<HTMLElement>('[aria-pressed="true"], button')?.focus()}
+                />
+              )}
             </PageGroup>
           )
         );

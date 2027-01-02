@@ -7,10 +7,11 @@ public sealed record PrinterSettingList(bool IsComplete, IReadOnlyList<PrinterSe
 
 /// <summary>A setting and its value, in the one property that suits its kind.</summary>
 /// <param name="Minutes">Zero means never.</param>
+/// <param name="Choices">The delays the app can set, in minutes; empty when it cannot change this one.</param>
 /// <param name="Text">A version, or the code of a language.</param>
 public sealed record PrinterSetting(
     PrinterSettingKind Kind, PrinterSettingClass Class, PrinterSettingSource Source,
-    int? Minutes, bool? IsOn, KeySoundLevel? Sound, string? Text, PaperSize? Paper);
+    int? Minutes, IReadOnlyList<int> Choices, bool? IsOn, KeySoundLevel? Sound, string? Text, PaperSize? Paper);
 
 public enum PrinterSettingKind
 {

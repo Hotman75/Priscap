@@ -1,0 +1,19 @@
+/* The look of a segment, on buttons. */
+.choices > button {
+  border-color: transparent;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+}
+
+.choices > button:not([data-selected], [data-hovered]) {
+  background: none;
+}
+
+.choices > button[data-selected] {
+  font-weight: 600;
+}
+
+.choices[aria-busy='true'] > button {
+  cursor: progress;
+}

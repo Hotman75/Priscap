@@ -38,7 +38,7 @@ internal sealed class SentLog
         lock (_gate)
         {
             RetryReading();
-            return new([.. Recent(_sent.GetValueOrDefault(printer) ?? []).Select(r => new SentAction(r.At.ToUnixTimeMilliseconds(), r.Kind, r.Colors, r.Result))]);
+            return new([.. Recent(_sent.GetValueOrDefault(printer) ?? []).Select(r => new SentAction(r.At.ToUnixTimeMilliseconds(), r.Kind, r.Colors, r.Minutes, r.Result))]);
         }
     }
 
@@ -127,4 +127,8 @@ internal sealed class SentLog
 }
 
 /// <param name="Id">The same as long as it is about the same action.</param>
-internal sealed record SentRecord(Guid Id, DateTimeOffset At, SentActionKind Kind, IReadOnlyList<string> Colors, SentResult Result);
+internal sealed record SentRecord(Guid Id, DateTimeOffset At, SentActionKind Kind, IReadOnlyList<string> Colors, SentResult Result)
+{
+    /// <summary>The delay that was asked for.</summary>
+    public int? Minutes { get; init; }
+}

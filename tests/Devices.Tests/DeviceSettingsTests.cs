@@ -32,7 +32,10 @@ public sealed class DeviceSettingsTests : SimulatorTest
                 new(SettingKind.UpdateCheck, SettingSource.Maker) { IsOn = true },
                 new(SettingKind.AutomaticUpdates, SettingSource.Maker) { IsOn = true },
                 new DeviceSetting(SettingKind.OnlineServices, SettingSource.Maker) { IsOn = true },
-            ], settings.Items);
+            ], settings.Items.Select(s => s with { Choices = [] }));
+        // The only one that the app can change, among what this printer allows.
+        Assert.Equal([5, 10, 15], settings.Items.Single(s => s.Choices.Count > 0 && s.Kind == SettingKind.Sleep).Choices);
+        Assert.Single(settings.Items, s => s.Choices.Count > 0);
     }
 
     [Fact]
@@ -66,6 +69,34 @@ public sealed class DeviceSettingsTests : SimulatorTest
         Assert.Equal((true, false), (settings.HasAnswered, settings.IsComplete));
         Assert.Equal(SettingKind.OnlineServices, Assert.Single(settings.Items).Kind);
     }
+
+    [Fact]
+    public async Task What_can_be_changed_and_was_not_told_makes_the_reading_incomplete()
+    {
+        using var printer = new WebPagesStub(path => path switch
+        {
+            HpSleepPage.Path => (200, "<Page><PowerSaveTimeout>5minutes</PowerSaveTimeout></Page>"),
+            HpSleepPage.CapabilitiesPath => (500, ""),
+            _ => (200, "<Page/>"),
+        });
+        var settings = await new DeviceSettingsReader(printer.Host, Hp, [new(ServiceType.Escl, printer.Port, "eSCL", DiscoveredService.NoText)]).ReadAsync(Cancel);
+        Assert.Equal((true, false), (settings.HasAnswered, settings.IsComplete));
+        Assert.Empty(Assert.Single(settings.Items, s => s.Kind == SettingKind.Sleep).Choices);
+    }
+
+    [Theory]
+    [InlineData("readWrite", new[] { 5, 10 })]
+    [InlineData("readOnly", new int[0])]
+    public void Only_a_delay_that_the_printer_lets_change_is_offered(string access, int[] expected) => Assert.Equal(expected, HpSleepPage.Choices(Encoding.UTF8.GetBytes(
+        $"<Cap><PowerSaveTimerSupport access=\"{access}\"><PowerSaveTimeout>10minutes</PowerSaveTimeout><PowerSaveTimeout>5minutes</PowerSaveTimeout><PowerSaveTimeout>1hour</PowerSaveTimeout></PowerSaveTimerSupport></Cap>")));
+
+    [Theory]
+    [InlineData("<P><TimeStamp>2</TimeStamp><PowerSaveTimeout>10minutes</PowerSaveTimeout><Volume>soft</Volume></P>", true)]
+    [InlineData("<P><TimeStamp>1</TimeStamp><PowerSaveTimeout>10minutes</PowerSaveTimeout><Volume>loud</Volume></P>", false)]
+    [InlineData("<P><TimeStamp>1</TimeStamp><PowerSaveTimeout>10minutes</PowerSaveTimeout></P>", false)]
+    [InlineData("<cut", false)]
+    public void Another_value_that_moved_with_the_delay_is_noticed(string after, bool isSame) => Assert.Equal(isSame, HpSleepPage.IsSameApartFrom(
+        Encoding.UTF8.GetBytes("<P><TimeStamp>1</TimeStamp><PowerSaveTimeout>5minutes</PowerSaveTimeout><Volume>soft</Volume></P>"), Encoding.UTF8.GetBytes(after)));
 
     [Fact]
     public async Task A_busy_printer_is_not_one_that_has_no_setting()

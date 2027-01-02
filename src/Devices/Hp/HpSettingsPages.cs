@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
-using System.Xml;
 using System.Xml.Linq;
 using PrinterApp.Devices.Settings;
 
@@ -13,24 +12,13 @@ namespace PrinterApp.Devices.Hp;
 internal static partial class HpSettingsPages
 {
     /// <summary>In the order they are asked for.</summary>
-    public static readonly IReadOnlyList<string> Paths = ["/DevMgmt/ProductConfigDyn.xml", "/FirmwareUpdate/WebFWUpdate/Config", "/ePrint/ePrintConfigDyn.xml"];
+    public static readonly IReadOnlyList<string> Paths = [HpSleepPage.Path, "/FirmwareUpdate/WebFWUpdate/Config", "/ePrint/ePrintConfigDyn.xml"];
 
     private const int MinutesPerHour = 60;
 
     /// <param name="path">One of <see cref="Paths"/>: a name such as "Status" means something in one page only.</param>
-    public static IReadOnlyList<DeviceSetting> Read(string path, ReadOnlyMemory<byte> page)
-    {
-        try
-        {
-            using var reader = XmlReader.Create(new MemoryStream(page.ToArray()), new() { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null });
-            var root = XDocument.Load(reader).Root!;
-            return [.. Settings(path, name => Value(root, name)).OfType<DeviceSetting>()];
-        }
-        catch (XmlException)
-        {
-            return [];
-        }
-    }
+    public static IReadOnlyList<DeviceSetting> Read(string path, ReadOnlyMemory<byte> page) =>
+        HpXml.Load(page) is { } root ? [.. Settings(path, name => Value(root, name)).OfType<DeviceSetting>()] : [];
 
     private static IEnumerable<DeviceSetting?> Settings(string path, Func<string, string?> value)
     {

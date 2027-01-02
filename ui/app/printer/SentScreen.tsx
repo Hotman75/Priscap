@@ -1,3 +1,4 @@
+import { useLocale } from 'react-aria-components';
 import type { PrinterCard, SentAction } from '../../bridge';
 import { List, Row } from '../../design-system/components/List';
 import { Page } from '../../design-system/components/Page';
@@ -6,11 +7,13 @@ import { CopyButton } from '../clipboard/CopyButton';
 import { usePreferences } from '../preferences/preferences';
 import { useFormats } from '../preferences/useFormats';
 import { supplyName } from '../printers/wording';
+import { delay } from './deviceSettingText';
 import { useSent } from './useSent';
 
 const black = '#000000';
 
-function actionText({ colors }: SentAction, t: Translate): string {
+function actionText({ kind, colors, minutes }: SentAction, t: Translate, locale: string): string {
+  if (kind === 'sleep') return t('sent.sleep', { delay: delay(minutes ?? 0, locale) });
   const inks = colors.filter((color) => color !== black);
   if (colors.length === 1 && inks.length === 0) return t('sent.continue.black');
   if (inks.length > 1 && inks.length === colors.length) return t('sent.continue.color');
@@ -21,8 +24,9 @@ function actionText({ colors }: SentAction, t: Translate): string {
 export function SentScreen({ printer, onBack }: { printer: PrinterCard; onBack(): void }) {
   const { t } = usePreferences();
   const { moment } = useFormats();
+  const { locale } = useLocale();
   const actions = useSent(printer.id, printer.health);
-  const rows = actions.map((action) => ({ at: moment(new Date(action.at)), key: action.at, title: actionText(action, t), note: t(`sent.result.${action.result}`) }));
+  const rows = actions.map((action) => ({ at: moment(new Date(action.at)), key: action.at, title: actionText(action, t, locale), note: t(`sent.result.${action.result}`) }));
 
   return (
     <Page title={t('sent.title')} back={{ text: t('common.back'), onPress: onBack }}>

@@ -5,13 +5,17 @@ namespace PrinterApp.Bridge.Contract;
 public sealed record SentActions(IReadOnlyList<SentAction> Actions);
 
 /// <param name="At">In milliseconds since 1970 (UTC).</param>
-/// <param name="Colors">Of the cartridge it is about, as #RRGGBB.</param>
-public sealed record SentAction(long At, SentActionKind Kind, IReadOnlyList<string> Colors, SentResult Result);
+/// <param name="Colors">Of the cartridge it is about, as #RRGGBB; empty for anything else.</param>
+/// <param name="Minutes">The delay that was asked for; null for anything else.</param>
+public sealed record SentAction(long At, SentActionKind Kind, IReadOnlyList<string> Colors, int? Minutes, SentResult Result);
 
 public enum SentActionKind
 {
     /// <summary>To go on with a cartridge that is almost empty.</summary>
     ContinueWithCartridge,
+
+    /// <summary>To go to sleep after another delay.</summary>
+    Sleep,
 }
 
 public enum SentResult
@@ -27,4 +31,7 @@ public enum SentResult
 
     /// <summary>It was sent, and the printer still waits.</summary>
     NotResumed,
+
+    /// <summary>It was sent, and the printer is still at the value it had.</summary>
+    NotTaken,
 }

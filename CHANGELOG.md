@@ -3,7 +3,8 @@
 ## Unreleased
 - The printer's own page opens inside the app, and can go nowhere else.
 - The settings of the printer are shown: usual paper, sleep, sounds, updates, online services, password.
-- "Keep your choice of cartridges": what automatic updates can change for cartridges of other brands, and where to stop them. The app itself changes nothing in the printer.
+- The delay before the printer goes to sleep can be changed from the app, on the models where this was checked with a real printer. The printer is read again after each change, and "Undo" puts the previous delay back.
+- "Keep your choice of cartridges": what automatic updates can change for cartridges of other brands, and where to stop them. The app does not stop them itself.
 - "Which cartridges to buy": the reference as the printer gives it or as read on the cartridge, never guessed, and the page of the maker when it is not known.
 - Help with cartridges: one that is refused or from another brand, one that was refilled and whose level is no longer known, printing with a single cartridge, toner said to be empty. What the maker blocks is explained, not bypassed.
 - "My pages come out wrong": a test page to compare with three drawings, then what helps. Before a cleaning of the heads, what it uses; after it, the levels before and after; after two, the advice to wait a day. The cleaning itself is started on the printer.
