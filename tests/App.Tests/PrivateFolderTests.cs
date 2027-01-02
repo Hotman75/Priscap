@@ -21,14 +21,13 @@ public sealed class PrivateFolderTests : IDisposable
     }
 
     [Fact]
-    public async Task A_file_let_go_of_a_moment_later_is_erased_all_the_same()
+    public void A_file_let_go_of_a_moment_later_is_erased_all_the_same()
     {
-        var copies = new PrivateFolder(_folder.Root, _reported.Add);
-        var held = File.Create(copies.PathOf("a"));
-        var closing = Task.Run(copies.Dispose, TestContext.Current.CancellationToken);
-        await Task.Delay(300, TestContext.Current.CancellationToken);
-        await held.DisposeAsync();
-        await closing;
+        FileStream? held = null;
+        var copies = new PrivateFolder(_folder.Root, _reported.Add, _ => held?.Dispose());
+        held = File.Create(copies.PathOf("a"));
+        copies.Dispose();
+        Assert.False(held.CanRead);
         Assert.Empty(Directory.GetDirectories(_folder.Root));
         Assert.Empty(_reported);
     }

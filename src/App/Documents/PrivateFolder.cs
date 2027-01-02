@@ -11,12 +11,15 @@ internal sealed class PrivateFolder : IDisposable
     private readonly Lock _gate = new();
     private readonly string _path;
     private readonly Action<Exception> _report;
+    private readonly Action<TimeSpan> _wait;
     private readonly Task _cleaning;
     private bool _isClosed;
 
-    public PrivateFolder(string root, Action<Exception> report)
+    /// <param name="wait">Between two tries. Sleeps when it is not given.</param>
+    public PrivateFolder(string root, Action<Exception> report, Action<TimeSpan>? wait = null)
     {
         _report = report;
+        _wait = wait ?? Thread.Sleep;
         _path = Path.Combine(root, Guid.NewGuid().ToString("N"));
         // Listed before anything of this run is there.
         string[] left = [];
@@ -56,7 +59,7 @@ internal sealed class PrivateFolder : IDisposable
     {
         lock (_gate) _isClosed = true;
         _cleaning.Wait(TimeSpan.FromSeconds(1));
-        for (var tries = 1; tries < LastTries && TryErase(_path) is not null; tries++) Thread.Sleep(BetweenTries);
+        for (var tries = 1; tries < LastTries && TryErase(_path) is not null; tries++) _wait(BetweenTries);
         Erase(_path);
     }
 
