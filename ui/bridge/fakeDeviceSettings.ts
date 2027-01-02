@@ -27,5 +27,8 @@ export function fakeDeviceSettings(scenario: string | null, hasMakerPages: boole
   if (scenario === 'settingsUntold') return { isComplete: true, items: [] };
   if (scenario === 'settingsBusy') return { isComplete: false, items: [] };
   if (scenario === 'settingsCut') return { isComplete: false, items: [...standard] };
+  if (scenario === 'settingsUpdatesOff') {
+    return { isComplete: true, items: [...standard, ...maker.map((item) => (item.kind === 'automaticUpdates' ? { ...item, isOn: false } : item))] };
+  }
   return { isComplete: true, items: hasMakerPages ? [...standard, ...maker] : [...standard] };
 }

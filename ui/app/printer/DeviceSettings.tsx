@@ -11,7 +11,7 @@ import { useDeviceSettings } from './useDeviceSettings';
 const classes: readonly PrinterSettingClass[] = ['comfort', 'control', 'pageOnly'];
 
 /** How the printer itself is set, as it tells it. Nothing is changed from here. */
-export function DeviceSettings({ printerId }: { printerId: string }) {
+export function DeviceSettings({ printerId, onUpdates }: { printerId: string; onUpdates(): void }) {
   const { t } = usePreferences();
   const { locale } = useLocale();
   const { settings, failure, readAgain } = useDeviceSettings(printerId);
@@ -41,7 +41,7 @@ export function DeviceSettings({ printerId }: { printerId: string }) {
             <PageGroup key={wanted} title={title}>
               <List label={title}>
                 {items.map((item) => (
-                  <Row key={item.kind} title={t(`deviceSettings.${item.kind}`)} note={settingNote(item, t)}>
+                  <Row key={item.kind} title={t(`deviceSettings.${item.kind}`)} note={settingNote(item, t)} onPress={item.kind === 'automaticUpdates' ? onUpdates : undefined}>
                     <span className="row-value">{settingValue(item, t, locale)}</span>
                   </Row>
                 ))}

@@ -21,6 +21,8 @@ test('the settings a printer tells are shown', async () => {
     await page.getByRole('button', { name: 'Printer settings' }).click();
     await expect(page.getByRole('heading', { name: 'Security' })).toBeVisible({ timeout: 20_000 });
     await expect(page.getByText('Some settings may be missing')).toHaveCount(0);
+    await page.getByRole('button', { name: /^Installs its updates by itself/ }).click();
+    await expect(page.getByText(/^Your printer (installs its updates|does not update) by itself/)).toBeVisible({ timeout: 20_000 });
     expect(app.problems).toEqual([]);
   } finally {
     await app.stopAndForget();

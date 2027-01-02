@@ -23,6 +23,11 @@
   outline: 0;
 }
 
+.confirm-text {
+  display: grid;
+  gap: var(--space-4);
+}
+
 .confirm-actions {
   display: flex;
   flex-wrap: wrap;

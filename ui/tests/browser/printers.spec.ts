@@ -492,6 +492,48 @@ test('the printer tells how it is set', async ({ page }) => {
   await capture(page, 'device-settings');
 });
 
+test('automatic updates are explained before they are stopped on the page of the printer', async ({ page }) => {
+  await page.goto('/');
+  await button(page, 'Printer settings').click();
+  await page.getByRole('button', { name: /^Installs its updates by itself/ }).click();
+  await expect(title(page)).toHaveText('Keep your choice of cartridges');
+  await expect(page.getByText('Your printer installs its updates by itself.')).toBeVisible();
+  await expectNothingCut(page);
+  await expectAccessible(page);
+  await capture(page, 'cartridge-choice');
+  await page.getByRole('button', { name: /^Stop automatic updates/ }).click();
+  await expect(button(page, 'Keep as is')).toBeFocused();
+  await expect(page.getByRole('alertdialog')).toHaveAccessibleDescription(/stay refused.*security fixes.*printer’s own page/);
+  await expectAccessible(page);
+  await capture(page, 'cartridge-choice-ask');
+  await button(page, 'Keep as is').click();
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  await page.getByRole('button', { name: /^Stop automatic updates/ }).click();
+  await button(page, 'Open the printer’s page').click();
+  await expect(page.locator('.device-page')).toBeVisible();
+  await button(page, 'Back').click();
+  await expect(title(page)).toHaveText('Keep your choice of cartridges');
+  await button(page, 'Settings').click();
+  await expect(title(page)).toHaveText('HP Officejet 5740');
+});
+
+test('the choice of cartridges never claims more than the printer tells', async ({ page }) => {
+  const told = { settingsUpdatesOff: 'does not update by itself', settingsUntold: 'does not say whether', settingsBusy: 'could not tell whether', settingsSilent: 'could not be read' };
+  for (const [scenario, text] of Object.entries(told)) {
+    await page.goto(`/?printers=${scenario}`);
+    await button(page, 'Printer settings').click();
+    await page.getByRole('button', { name: /^Keep your choice of cartridges/ }).click();
+    await expect(page.getByText(text)).toBeVisible();
+    await expect(page.getByText('Keep automatic updates')).toHaveCount(0);
+    await expect(page.getByText('Before you buy another brand')).toBeVisible();
+    await expect(button(page, 'Open the printer’s page')).toBeVisible();
+    await expect(button(page, 'Try again')).toHaveCount(scenario === 'settingsBusy' || scenario === 'settingsSilent' ? 1 : 0);
+    await expectNothingCut(page);
+    await expectAccessible(page);
+    await capture(page, `cartridge-choice-${scenario}`);
+  }
+});
+
 test('settings that cannot be read are asked for again', async ({ page }) => {
   await page.goto('/?printers=settingsSilent');
   await button(page, 'Printer settings').click();
@@ -531,6 +573,8 @@ test('texts 40 % longer still fit on every printer screen', async ({ page }) => 
   await expect(title(page)).toContainText('xx');
   await expectNothingCut(page);
   await page.getByRole('button', { name: /^Printer settingsx/ }).click();
+  await expectNothingCut(page);
+  await page.getByRole('button', { name: /^Keep your choice of cartridgesx/ }).click();
   await expectNothingCut(page);
   await page.goto('/?printers=nothingFound');
   await expect(title(page)).toContainText('We found nothingx');

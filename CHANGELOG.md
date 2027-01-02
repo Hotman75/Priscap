@@ -3,6 +3,7 @@
 ## Unreleased
 - The printer's own page opens inside the app, and can go nowhere else.
 - The settings of the printer are shown: usual paper, sleep, sounds, updates, online services, password.
+- "Keep your choice of cartridges": what automatic updates can change for cartridges of other brands, and where to stop them. The app itself changes nothing in the printer.
 - Installer, for one user and without administrator rights. The archive that runs without installation stays available.
 
 ## 0.1.0 - 2027-01-01

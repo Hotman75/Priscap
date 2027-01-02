@@ -1,4 +1,4 @@
-import { BellRing, Check, Globe, Trash2 } from 'lucide-react';
+import { BellRing, Check, Droplets, Globe, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { PrinterCard } from '../../bridge';
 import { Button } from '../../design-system/components/Button';
@@ -96,8 +96,9 @@ export function SettingsScreen({ printer, onBack, onOpen }: { printer: PrinterCa
           </Button>
         </div>
       </PageGroup>
-      <DeviceSettings key={id} printerId={id} />
+      <DeviceSettings key={id} printerId={id} onUpdates={() => onOpen('cartridge-choice')} />
       <List label={t('settings.other')}>
+        <Row icon={Droplets} title={t('cartridgeChoice.title')} note={t('cartridgeChoice.link.note')} onPress={() => onOpen('cartridge-choice')} />
         <Row icon={Globe} title={t('settings.other')} note={t('settings.other.note')} onPress={() => onOpen('device-page')} />
       </List>
       {isLeaving ? (

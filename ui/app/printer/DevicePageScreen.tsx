@@ -7,8 +7,16 @@ import { usePrinters } from '../printers/printers';
 import './device-page.css';
 import { useDevicePage } from './useDevicePage';
 
+interface Props {
+  app: { name: string };
+  printer: PrinterCard;
+  /** Where it leads back to, when it is not the settings. */
+  backText?: string;
+  onBack(): void;
+}
+
 /** The page the printer itself gives, shown by the app in a place of its own. */
-export function DevicePageScreen({ app, printer, onBack }: { app: { name: string }; printer: PrinterCard; onBack(): void }) {
+export function DevicePageScreen({ app, printer, backText, onBack }: Props) {
   const { t } = usePreferences();
   const { bridge } = usePrinters();
   const { state, action, place, reopen, trust } = useDevicePage(bridge, printer.id);
@@ -20,7 +28,7 @@ export function DevicePageScreen({ app, printer, onBack }: { app: { name: string
       <header className="device-page-head">
         <Button kind="quiet" onClick={onBack}>
           <ChevronLeft size={18} aria-hidden />
-          {t('devicePage.back')}
+          {backText ?? t('devicePage.back')}
         </Button>
         <div>
           <h1 id="device-page-title">{t('devicePage.title', { name: printer.name })}</h1>

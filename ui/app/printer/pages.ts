@@ -1,2 +1,2 @@
 /** The pages of the printer section. */
-export type PrinterPage = 'home' | 'add' | 'settings' | 'device-page' | 'maintenance' | 'ink-prints' | 'cartridge-log' | 'compare-costs' | 'sent' | 'message' | 'troubleshooting';
+export type PrinterPage = 'home' | 'add' | 'settings' | 'device-page' | 'cartridge-choice' | 'updates-page' | 'maintenance' | 'ink-prints' | 'cartridge-log' | 'compare-costs' | 'sent' | 'message' | 'troubleshooting';

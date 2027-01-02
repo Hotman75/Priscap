@@ -1,8 +1,10 @@
 import type { GuideKind } from '../guides/guides';
 import type { Section } from '../navigation/sections';
+import { usePreferences } from '../preferences/preferences';
 import { usePrinters } from '../printers/printers';
 import { TroubleScreen } from '../trouble/TroubleScreen';
 import { AddScreen } from './AddScreen';
+import { CartridgeChoiceScreen } from './CartridgeChoiceScreen';
 import { CartridgeLogScreen } from './CartridgeLogScreen';
 import { CompareCostsScreen } from './CompareCostsScreen';
 import { DevicePageScreen } from './DevicePageScreen';
@@ -26,6 +28,7 @@ interface Props {
 }
 
 export function PrinterSection({ app, page, goingAgain, onOpen, onNavigate, onPhone, onGuide }: Props) {
+  const { t } = usePreferences();
   const { selected } = usePrinters();
   const goHome = () => onOpen('home');
   // The same element in both cases: a search under way goes on.
@@ -37,6 +40,10 @@ export function PrinterSection({ app, page, goingAgain, onOpen, onNavigate, onPh
       return <SettingsScreen key={selected.id} printer={selected} onBack={goHome} onOpen={onOpen} />;
     case 'device-page':
       return <DevicePageScreen key={selected.id} app={app} printer={selected} onBack={() => onOpen('settings')} />;
+    case 'cartridge-choice':
+      return <CartridgeChoiceScreen key={selected.id} app={app} printer={selected} onBack={() => onOpen('settings')} onOpenPage={() => onOpen('updates-page')} />;
+    case 'updates-page':
+      return <DevicePageScreen key={selected.id} app={app} printer={selected} backText={t('common.back')} onBack={() => onOpen('cartridge-choice')} />;
     case 'maintenance':
       return <MaintenanceScreen key={selected.id} printer={selected} onBack={goHome} onOpen={onOpen} />;
     case 'ink-prints':
