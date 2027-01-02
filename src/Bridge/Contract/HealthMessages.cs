@@ -36,6 +36,6 @@ public enum PaperTrayState { Unknown, Available, Empty, Unavailable }
 /// <param name="Percent">Null when the printer does not measure it.</param>
 public sealed record PrinterSupply(string Name, PrinterSupplyKind Kind, IReadOnlyList<string> Colors, int? Percent, PrinterSupplyState State);
 
-public enum PrinterSupplyKind { Other, Ink, Toner, Waste, Part }
+public enum PrinterSupplyKind { Other, Ink, Toner, Waste, Part, Drum }
 
 public enum PrinterSupplyState { Unknown, Good, Low, Empty }

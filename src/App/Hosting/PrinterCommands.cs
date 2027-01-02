@@ -1,3 +1,4 @@
+using PrinterApp.App.Buying;
 using PrinterApp.App.Printers;
 using PrinterApp.Bridge.Contract;
 using PrinterApp.Bridge.Messaging;
@@ -7,7 +8,7 @@ namespace PrinterApp.App.Hosting;
 /// <summary>Links what the interface asks about printers to the service that does it.</summary>
 internal static class PrinterCommands
 {
-    public static void Attach(BridgeDispatcher bridge, PrintersService printers)
+    public static void Attach(BridgeDispatcher bridge, PrintersService printers, MakerSiteOpener sites)
     {
         bridge.Handle(BridgeContract.ReadPrinters, (_, _) => Task.FromResult(printers.Current));
         bridge.Handle(BridgeContract.SelectPrinter, (printer, _) => Done(() => printers.Select(printer.Id)));
@@ -24,6 +25,9 @@ internal static class PrinterCommands
         bridge.Handle(BridgeContract.MarkPauseRead, (printer, _) => Done(() => printers.MarkPauseRead(printer.Id)));
         bridge.Handle(BridgeContract.RemindOfPauses, (reminder, _) => Done(() => printers.RemindOfPauses(reminder.Id, reminder.Days)));
         bridge.Handle(BridgeContract.ReadSupplyReferences, (printer, token) => printers.ReadSupplyReferencesAsync(printer.Id, token));
+        bridge.Handle(BridgeContract.ReadBuyingGuide, (printer, token) => printers.ReadBuyingGuideAsync(printer.Id, token));
+        bridge.Handle(BridgeContract.NoteReferences, (noted, _) => Task.FromResult(printers.NoteReferences(noted.Id, noted.References)));
+        bridge.Handle(BridgeContract.OpenMakerSite, (printer, token) => sites.OpenAsync(printers.ModelOf(printer.Id), token));
         bridge.Handle(BridgeContract.ReadPageCosts, (printer, _) => Task.FromResult(printers.ReadPageCosts(printer.Id)));
         bridge.Handle(BridgeContract.SetCartridgePrice, (pricing, _) => Task.FromResult(printers.SetCartridgePrice(pricing.Id, pricing.Cartridge, pricing.Amount)));
         bridge.Handle(BridgeContract.ReadCartridgeLog, (printer, _) => Task.FromResult(printers.ReadCartridgeLog(printer.Id)));

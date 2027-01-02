@@ -21,11 +21,15 @@ public sealed class SupplyReferenceTests
     [InlineData("TN-247BK", "TN-247BK")]
     [InlineData("W2030A Black", "W2030A")]
     [InlineData("Toner TK-1150", "TK-1150")]
+    [InlineData("Drum Unit DR-243CL", "DR-243CL")]
+    [InlineData("DR-2400", "DR-2400")]
     public void The_reference_is_taken_from_the_name(string name, string expected) => Assert.Equal(expected, SupplyReference.InName(name));
 
     [Theory]
     [InlineData("")]
     [InlineData("Black")]
+    [InlineData("Drum Unit")]
+    [InlineData("DR-12")]
     [InlineData("Cartridge 1")]
     [InlineData("Black ink 100ml")]
     [InlineData("Slot10")]

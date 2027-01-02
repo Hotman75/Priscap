@@ -13,10 +13,16 @@ const inkNames: Readonly<Record<string, TextKey>> = {
   '#FFFF00': 'supply.yellow',
 };
 
-export const inkKey = ({ colors }: Pick<PrinterSupply, 'colors'>): TextKey | undefined =>
+const colorKey = (colors: readonly string[]): TextKey | undefined =>
   colors.length > 1 ? 'supply.color' : inkNames[colors[0]?.toUpperCase() ?? ''];
 
+export const inkKey = ({ kind, colors }: Pick<PrinterSupply, 'kind' | 'colors'>): TextKey | undefined =>
+  kind === 'drum' ? 'supply.drum' : colorKey(colors);
+
 export function supplyName(supply: Pick<PrinterSupply, 'name' | 'kind' | 'colors'>, t: Translate): string {
+  const color = colorKey(supply.colors);
+  // A color laser has one for each toner.
+  if (supply.kind === 'drum' && color) return t('supply.drum.color', { color: t(color).toLowerCase() });
   const key = inkKey(supply);
   if (key) return t(key);
   if (supply.name) return supply.name;

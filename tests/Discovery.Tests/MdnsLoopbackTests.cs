@@ -93,10 +93,15 @@ public class MdnsLoopbackTests
 
     private static async Task<IReadOnlyList<DiscoveredDevice>> FindAsync(IReadOnlyList<MdnsLink> links)
     {
-        var source = new MdnsSource(new() { Links = links, Duration = TimeSpan.FromSeconds(2), Interval = TimeSpan.FromMilliseconds(700) });
+        // Leaves as soon as every service is there: a slow machine gets the time it needs.
+        var source = new MdnsSource(new() { Links = links, Duration = TimeSpan.FromSeconds(30), Interval = TimeSpan.FromMilliseconds(700) });
         IReadOnlyList<DiscoveredDevice> devices = [];
-        await foreach (var list in new DiscoverySession([source]).RunAsync(TestContext.Current.CancellationToken)) devices = list;
-        return [.. devices.Where(d => d.Model == "Simulated model")]; // another simulator may be running
+        await foreach (var list in new DiscoverySession([source]).RunAsync(TestContext.Current.CancellationToken))
+        {
+            devices = [.. list.Where(d => d.Model == "Simulated model")]; // another simulator may be running
+            if (devices.Sum(d => d.Services.Count) >= Services.Length && devices.All(d => d.Addresses.Count > 0)) break;
+        }
+        return devices;
     }
 
     private static AnnouncedService Service(string name, string type, int port, string uuid, string? path)

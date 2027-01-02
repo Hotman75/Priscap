@@ -12,7 +12,7 @@ export function List({ label, children }: { label?: string; children: ReactNode 
 
 interface RowProps {
   icon?: LucideIcon;
-  title: string;
+  title: ReactNode;
   note?: string;
   /** Makes the whole row a button. */
   onPress?(): void;

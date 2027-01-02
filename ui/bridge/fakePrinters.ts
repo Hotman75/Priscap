@@ -1,5 +1,6 @@
 import { BridgeError } from './client';
 import type { FoundPrinter, InkEstimate, InkWatch, HealthCause, PrinterCard, PrinterHealth } from './contract.generated';
+import { fakeBuyingGuide } from './fakeBuyingGuide';
 import { fakeCartridgeLog } from './fakeCartridgeLog';
 import { fakeCostComparison } from './fakeCostComparison';
 import { fakeDeviceSettings } from './fakeDeviceSettings';
@@ -79,6 +80,9 @@ const scenarios: Readonly<Record<string, () => PrinterCard[]>> = {
   longPause: () => [{ ...officeJet, pause: { days: 47, isRead: false } }],
   referenceUnknown: () => one(health('ready', [], ink(10, 90))),
   referenceUnread: () => one(health('ready', [], ink(10, 90))),
+  referencesNoted: () => [{ ...officeJet, name: 'Canon TS3350', model: 'Canon PIXMA TS3350 series', health: health('ready', [], ink(10, 90)) }],
+  siteStuck: () => one(health('ready')),
+  referenceSubscribed: () => one(health('ready')),
   referenceHalfKnown: () => one(health('ready', [], ink(10, 5))),
   referencesKnown: () => one(health('ready', [], ink(10, 5))),
   levelsUnknown: () => [{ ...officeJet, health: health('ready', [], []), hasInk: null }],
@@ -133,6 +137,7 @@ const estimates: Readonly<Record<string, InkEstimate>> = {
 export function fakePrinters(scenario: string | null, send: Send): PrinterHandlers {
   let watch: InkWatch = watches[scenario ?? ''] ?? { days: 9, daysLeft: 21, pages: 4, causes: [], tip: null, reminderDays: null };
   const costs = fakePageCosts(scenario);
+  const buying = fakeBuyingGuide(scenario);
   const log = fakeCartridgeLog(scenario);
   const comparison = fakeCostComparison(scenario);
   const sent = fakeSentActions(scenario);
@@ -210,6 +215,9 @@ export function fakePrinters(scenario: string | null, send: Send): PrinterHandle
       const low = printers.find((printer) => printer.id === id)!.health.supplies.filter(({ state }) => state === 'low');
       return { toBuy: low.map((supply) => ({ supply, reference: referenceOf(supply.name) })), hasAnswered: scenario !== 'referenceUnread' || referenceReads > 2 };
     },
+    'printers.buyingGuide': ({ id }) => buying.read(printers.find((printer) => printer.id === id)!),
+    'printers.noteReferences': ({ references }) => buying.note(references),
+    'printers.openMakerSite': buying.openSite,
     'printers.pageCosts': costs.read,
     'printers.setCartridgePrice': ({ cartridge, amount }) => costs.setPrice(cartridge, amount),
     'printers.cartridgeLog': log.read,

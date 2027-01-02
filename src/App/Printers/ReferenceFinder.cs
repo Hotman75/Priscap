@@ -23,7 +23,7 @@ internal static class ReferenceFinder
     }
 
     /// <summary>Nothing when two cartridges have the same colors, such as black and photo black: one could be taken for the other.</summary>
-    private static CartridgeReference? OwnOf(PrinterSupply supply, IReadOnlyList<PrinterSupply> supplies, IReadOnlyList<CartridgeReference> known)
+    internal static CartridgeReference? OwnOf(PrinterSupply supply, IReadOnlyList<PrinterSupply> supplies, IReadOnlyList<CartridgeReference> known)
     {
         var isAlone = supplies.Count(s => HasCartridge(s) && s.Colors.ToHashSet(StringComparer.OrdinalIgnoreCase).SetEquals(supply.Colors)) == 1;
         return isAlone && known.Where(k => k.IsFor(supply.Colors)).ToList() is [var only] ? only : null;

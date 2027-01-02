@@ -51,7 +51,7 @@ public sealed class SnmpStatusTests
 
         Assert.Equal([(TrayState.Available, 40, false), (TrayState.Empty, 0, true)], status.Trays.Select(t => (t.State, t.Percent!.Value, t.IsForPhotos)));
         Assert.Equal(
-            [("Black Cartridge", SupplyKind.Toner, 5, SupplyState.Low), ("Waste Toner Box", SupplyKind.Waste, 95, SupplyState.Low), ("Drum", SupplyKind.Part, null, SupplyState.Unknown)],
+            [("Black Cartridge", SupplyKind.Toner, 5, SupplyState.Low), ("Waste Toner Box", SupplyKind.Waste, 95, SupplyState.Low), ("Drum", SupplyKind.Drum, null, SupplyState.Unknown)],
             status.Supplies.Select(s => (s.Name, s.Kind, s.Percent, s.State)));
         Assert.Equal(["#000000"], status.Supplies[0].Colors);
     }

@@ -12,13 +12,14 @@ import { useDeviceSettings } from './useDeviceSettings';
 interface Props {
   app: { name: string };
   printer: PrinterCard;
+  backText: string;
   onBack(): void;
   /** The page of the printer: its updates are only changed there. */
   onOpenPage(): void;
 }
 
 /** What the updates of a printer mean for cartridges of other brands. */
-export function CartridgeChoiceScreen({ app, printer, onBack, onOpenPage }: Props) {
+export function CartridgeChoiceScreen({ app, printer, backText, onBack, onOpenPage }: Props) {
   const { t } = usePreferences();
   const { settings, failure, readAgain } = useDeviceSettings(printer.id);
   const [isStopping, setStopping] = useState(false);
@@ -37,7 +38,7 @@ export function CartridgeChoiceScreen({ app, printer, onBack, onOpenPage }: Prop
   );
 
   return (
-    <Page title={t('cartridgeChoice.title')} back={{ text: t('devicePage.back'), onPress: onBack }}>
+    <Page title={t('cartridgeChoice.title')} back={{ text: backText, onPress: onBack }}>
       {!settings && !failure && <p role="status">{t('deviceSettings.reading')}</p>}
       {failure && (
         <Message title={t('deviceSettings.failed')} text={t(failure.code, failure.parameters)}>

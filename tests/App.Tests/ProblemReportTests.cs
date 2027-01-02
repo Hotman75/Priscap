@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using PrinterApp.App.Buying;
 using PrinterApp.App.Troubleshooting;
 using PrinterApp.Bridge.Contract;
 using PrinterApp.Bridge.Messaging;
@@ -40,6 +41,18 @@ public sealed class ProblemReportTests : ISystemBrowser
         var error = await Assert.ThrowsAsync<BridgeException>(() => OpenAsync("App 1.0"));
         Assert.Equal(BridgeErrorCodes.BrowserNotOpened, error.Code);
         Assert.Same(_refusal, Assert.Single(_failures));
+    }
+
+    [Fact]
+    public async Task The_page_of_a_maker_is_opened_without_a_word_on_the_printer()
+    {
+        var sites = new MakerSiteOpener(this, _failures.Add);
+        await sites.OpenAsync("EPSON XP-4200 Series", TestContext.Current.CancellationToken);
+        Assert.DoesNotContain("4200", Assert.Single(_opened).AbsoluteUri, StringComparison.Ordinal);
+
+        Assert.Equal(BridgeErrorCodes.InvalidRequest, (await Assert.ThrowsAsync<BridgeException>(() => sites.OpenAsync("Printer", TestContext.Current.CancellationToken))).Code);
+        _refusal = new Win32Exception(1155);
+        Assert.Equal(BridgeErrorCodes.SiteNotOpened, (await Assert.ThrowsAsync<BridgeException>(() => sites.OpenAsync("Epson", TestContext.Current.CancellationToken))).Code);
     }
 
     void ISystemBrowser.Open(Uri page)

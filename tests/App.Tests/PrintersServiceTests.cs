@@ -277,6 +277,24 @@ public sealed class PrintersServiceTests : SimulatorTest
     }
 
     [Fact]
+    public async Task What_to_buy_is_told_for_every_cartridge_and_a_removed_printer_takes_its_notes_along()
+    {
+        var service = Open();
+        var id = await service.AddAtAsync(AddressOf("hp"), Cancel);
+        await UntilAsync(service, c => c.Health.Supplies.Count > 0);
+        var guide = await service.ReadBuyingGuideAsync(id, Cancel);
+        Assert.True(guide.HasAnswered);
+        Assert.Equal(["HP 62", "HP 62"], guide.Cartridges.Select(c => c.Reference));
+        Assert.All(guide.Cartridges, c => Assert.Null(c.NotedAt));
+
+        service.NoteReferences(id, [new(guide.Cartridges[0].Key, "HP 62XL")]);
+        var file = _folder["cartridge-references.json"];
+        Assert.Contains("HP 62XL", await File.ReadAllTextAsync(file, Cancel), StringComparison.Ordinal);
+        service.Remove(id);
+        Assert.DoesNotContain("HP 62XL", await File.ReadAllTextAsync(file, Cancel), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_price_that_was_given_is_told_to_every_screen()
     {
         var service = Open();

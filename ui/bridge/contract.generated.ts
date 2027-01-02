@@ -20,6 +20,13 @@ export interface BlockedDocument {
   readonly sent: number;
 }
 
+export interface BuyingGuide {
+  readonly cartridges: readonly (SupplyChoice)[];
+  readonly drums: readonly (SupplyChoice)[];
+  readonly hasAnswered: boolean;
+  readonly site: MakerSite | null;
+}
+
 export interface CartridgeCost {
   readonly cartridge: string;
   readonly name: string;
@@ -260,6 +267,11 @@ export interface LoggedCartridge {
   readonly kind: PrinterSupplyKind;
   readonly colors: readonly (string)[];
   readonly stays: readonly (CartridgeStay)[];
+}
+
+export interface MakerSite {
+  readonly maker: string;
+  readonly model: string;
 }
 
 export interface MeasuredPrint {
@@ -548,7 +560,7 @@ export interface PrinterSupply {
   readonly state: PrinterSupplyState;
 }
 
-export type PrinterSupplyKind = 'other' | 'ink' | 'toner' | 'waste' | 'part';
+export type PrinterSupplyKind = 'other' | 'ink' | 'toner' | 'waste' | 'part' | 'drum';
 
 export type PrinterSupplyState = 'unknown' | 'good' | 'low' | 'empty';
 
@@ -566,6 +578,16 @@ export interface ReceivedFile {
 
 export interface ReceivedFileReference {
   readonly id: string;
+}
+
+export interface ReferenceNoted {
+  readonly key: string;
+  readonly reference: string | null;
+}
+
+export interface ReferencesNoted {
+  readonly id: string;
+  readonly references: readonly (ReferenceNoted)[];
 }
 
 export interface SaveFolder {
@@ -699,6 +721,14 @@ export interface StayPricing {
   readonly cartridge: string;
   readonly since: number;
   readonly amount: number | null;
+}
+
+export interface SupplyChoice {
+  readonly supply: PrinterSupply;
+  readonly key: string;
+  readonly reference: string | null;
+  readonly notedAt: number | null;
+  readonly isSubscribed: boolean;
 }
 
 export interface SupplyReferences {
@@ -887,6 +917,9 @@ export interface Commands {
   'printers.markPauseRead': { request: PrinterReference; response: Record<string, never> };
   'printers.remindOfPauses': { request: PauseReminder; response: Record<string, never> };
   'printers.supplyReferences': { request: PrinterReference; response: SupplyReferences };
+  'printers.buyingGuide': { request: PrinterReference; response: BuyingGuide };
+  'printers.noteReferences': { request: ReferencesNoted; response: Record<string, never> };
+  'printers.openMakerSite': { request: PrinterReference; response: Record<string, never> };
   'printers.pageCosts': { request: PrinterReference; response: PageCosts };
   'printers.setCartridgePrice': { request: CartridgePricing; response: PageCosts };
   'printers.cartridgeLog': { request: PrinterReference; response: CartridgeLog };
@@ -970,4 +1003,4 @@ export interface Events {
   'devicePage.changed': DevicePageState;
 }
 
-export type ErrorCode = 'error.unexpected' | 'error.unknownCommand' | 'error.invalidRequest' | 'error.canceled' | 'error.storageFailed' | 'error.addressInvalid' | 'error.noAnswer' | 'error.nameNotFound' | 'error.notAPrinter' | 'error.certificateRefused' | 'error.printerGone' | 'error.cannotIdentify' | 'error.cannotContinue' | 'error.documentGone' | 'error.documentUnsupported' | 'error.documentDamaged' | 'error.documentTooLarge' | 'error.documentEmpty' | 'error.documentUnreadable' | 'error.documentNotOnDisk' | 'error.pictureNotRead' | 'error.wrongPassword' | 'error.pagesNotUnderstood' | 'error.noSuchPage' | 'error.tooManyPages' | 'error.noPrintFormat' | 'error.alreadyPrinting' | 'error.printerBusy' | 'error.printerNotAccepting' | 'error.printNotAllowed' | 'error.printSettingsRefused' | 'error.printRefused' | 'error.alreadyScanning' | 'error.noScanner' | 'error.scanNotPossible' | 'error.pagesGone' | 'error.pageChanged' | 'error.folderUnavailable' | 'error.diskFull' | 'error.textNotRead' | 'error.noTextFound' | 'error.wordNotCorrected' | 'error.tiffTooLarge' | 'error.browserNotOpened' | 'error.settingsNotOpened';
+export type ErrorCode = 'error.unexpected' | 'error.unknownCommand' | 'error.invalidRequest' | 'error.canceled' | 'error.storageFailed' | 'error.addressInvalid' | 'error.noAnswer' | 'error.nameNotFound' | 'error.notAPrinter' | 'error.certificateRefused' | 'error.printerGone' | 'error.cannotIdentify' | 'error.cannotContinue' | 'error.documentGone' | 'error.documentUnsupported' | 'error.documentDamaged' | 'error.documentTooLarge' | 'error.documentEmpty' | 'error.documentUnreadable' | 'error.documentNotOnDisk' | 'error.pictureNotRead' | 'error.wrongPassword' | 'error.pagesNotUnderstood' | 'error.noSuchPage' | 'error.tooManyPages' | 'error.noPrintFormat' | 'error.alreadyPrinting' | 'error.printerBusy' | 'error.printerNotAccepting' | 'error.printNotAllowed' | 'error.printSettingsRefused' | 'error.printRefused' | 'error.alreadyScanning' | 'error.noScanner' | 'error.scanNotPossible' | 'error.pagesGone' | 'error.pageChanged' | 'error.folderUnavailable' | 'error.diskFull' | 'error.textNotRead' | 'error.noTextFound' | 'error.wordNotCorrected' | 'error.tiffTooLarge' | 'error.browserNotOpened' | 'error.siteNotOpened' | 'error.settingsNotOpened';

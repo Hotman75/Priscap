@@ -35,6 +35,12 @@ public static class BridgeContract
     public static readonly Command<PrinterReference, InkOfPrints> ReadInkOfPrints = new("printers.inkOfPrints");
     /// <summary>What to buy for the cartridges that are almost empty. The printer may be asked.</summary>
     public static readonly Command<PrinterReference, SupplyReferences> ReadSupplyReferences = new("printers.supplyReferences");
+    /// <summary>What to ask for in a shop for each cartridge. The printer may be asked.</summary>
+    public static readonly Command<PrinterReference, BuyingGuide> ReadBuyingGuide = new("printers.buyingGuide");
+    /// <summary>The references that the user read on the cartridges.</summary>
+    public static readonly Command<ReferencesNoted, Nothing> NoteReferences = new("printers.noteReferences");
+    /// <summary>Opens the page of the maker in the browser. Nothing of the printer is sent there.</summary>
+    public static readonly Command<PrinterReference, Nothing> OpenMakerSite = new("printers.openMakerSite");
     /// <summary>What a page costs, from the levels seen until now: the printer is not asked.</summary>
     public static readonly Command<PrinterReference, PageCosts> ReadPageCosts = new("printers.pageCosts");
     public static readonly Command<CartridgePricing, PageCosts> SetCartridgePrice = new("printers.setCartridgePrice");
@@ -163,7 +169,7 @@ public static class BridgeContract
     [
         AppInfo, ReportFailure, ReadSettings, SaveSettings,
         ReadPrinters, SelectPrinter, RefreshPrinter, ExaminePrinter, IdentifyPrinter, ContinuePrinter, RenamePrinter, RemovePrinter, AddFoundPrinter, AddPrinterAt,
-        ReadSent, ReadPrinterSettings, ReadInkUse, ReadInkOfPrints, MarkPauseRead, RemindOfPauses, ReadSupplyReferences, ReadPageCosts, SetCartridgePrice,
+        ReadSent, ReadPrinterSettings, ReadInkUse, ReadInkOfPrints, MarkPauseRead, RemindOfPauses, ReadSupplyReferences, ReadBuyingGuide, NoteReferences, OpenMakerSite, ReadPageCosts, SetCartridgePrice,
         ReadCartridgeLog, SetStayPrice, ReadCostComparison, SetCostOffers,
         StartSearch, StopSearch, ReadSearch,
         ChooseDocument, OpenDropped, UnlockDocument, JoinDocuments, CloseDocument,

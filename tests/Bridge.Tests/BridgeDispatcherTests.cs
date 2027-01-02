@@ -34,6 +34,9 @@ public sealed class BridgeDispatcherTests : IDisposable
         Ignore(BridgeContract.MarkPauseRead);
         Ignore(BridgeContract.RemindOfPauses);
         Ignore(BridgeContract.ReadSupplyReferences);
+        Ignore(BridgeContract.ReadBuyingGuide);
+        Ignore(BridgeContract.NoteReferences);
+        Ignore(BridgeContract.OpenMakerSite);
         Ignore(BridgeContract.ReadPageCosts);
         Ignore(BridgeContract.SetCartridgePrice);
         Ignore(BridgeContract.ReadCartridgeLog);

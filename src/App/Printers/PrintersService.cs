@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using PrinterApp.App.Buying;
 using PrinterApp.App.Ink;
 using PrinterApp.Bridge.Content;
 using PrinterApp.Bridge.Contract;
@@ -36,6 +37,8 @@ public sealed class PrintersService : IDisposable
     private readonly LevelLedger _levels;
     private readonly CartridgePrices _prices;
     private readonly OfferStore _offers;
+    private readonly NotedReferences _noted;
+    private readonly BuyingGuides _buying;
     private readonly SentLog _sent;
 
     /// <summary>The printers that were asked for their number of pages, and did not tell it.</summary>
@@ -78,6 +81,8 @@ public sealed class PrintersService : IDisposable
         _levels = new(folder, report);
         _prices = new(folder, report, _clock);
         _offers = new(folder, report);
+        _noted = new(folder, report);
+        _buying = new(_noted, _clock);
         _sent = new(folder, _clock, id => _registry.Find(id) is not null, report);
         Costs = new(_levels, _prices);
         Cartridges = new(_levels, _prices, Costs);
@@ -92,6 +97,7 @@ public sealed class PrintersService : IDisposable
             _levels.KeepOnly(_registry.Printers.Select(p => p.Id));
             _prices.KeepOnly(_registry.Printers.Select(p => p.Id));
             _offers.KeepOnly(_registry.Printers.Select(p => p.Id));
+            _noted.KeepOnly(_registry.Printers.Select(p => p.Id));
             _sent.KeepOnly([.. _registry.Printers.Select(p => p.Id)]);
         }
         var finder = network.Finder(report);
@@ -194,14 +200,40 @@ public sealed class PrintersService : IDisposable
     /// <summary>The ink of the last prints, from what was already read of the printer.</summary>
     public InkOfPrints ReadInkOfPrints(string id) => _ink.ReportOf(Get(id).Id, _clock.GetUtcNow());
 
-    /// <summary>What to buy for the cartridges that are almost empty, as far as the printer tells.</summary>
-    public Task<SupplyReferences> ReadSupplyReferencesAsync(string id, CancellationToken cancellationToken) =>
-        ReferenceFinder.FindAsync(_monitor.HealthOf(Get(id).Id).Supplies, async () =>
-        {
-            // What the names say is still worth telling.
-            if (await _monitor.RecognizeAsync(Get(id).Id, cancellationToken) is not { } printer) return new([], HasAnswered: false);
-            return await new HpCartridgeReferences(printer.Hosts.First(), printer.Identity.Model, printer.Services).ReadAsync(cancellationToken);
-        });
+    /// <summary>What to buy for the cartridges that are almost empty, as far as the printer or the user told.</summary>
+    public async Task<SupplyReferences> ReadSupplyReferencesAsync(string id, CancellationToken cancellationToken)
+    {
+        var printer = Get(id).Id;
+        var supplies = _monitor.HealthOf(printer).Supplies;
+        return _buying.Complete(printer, supplies, await ReferenceFinder.FindAsync(supplies, () => ReadMakerReferencesAsync(id, cancellationToken)));
+    }
+
+    /// <summary>What to ask for in a shop for each cartridge, whatever is left in it.</summary>
+    public async Task<BuyingGuide> ReadBuyingGuideAsync(string id, CancellationToken cancellationToken)
+    {
+        var more = await ReadMakerReferencesAsync(id, cancellationToken);
+        var printer = Get(id);
+        // Not read yet, or off a moment ago.
+        if (_monitor.HealthOf(printer.Id).Supplies.Count == 0) await _monitor.RefreshAsync(printer.Id).WaitAsync(cancellationToken);
+        return _buying.Read(printer.Id, printer.Identity.Model, _monitor.HealthOf(printer.Id).Supplies, more);
+    }
+
+    /// <summary>Keeps the references that the user read on the cartridges.</summary>
+    public Nothing NoteReferences(string id, IReadOnlyList<ReferenceNoted> references)
+    {
+        var printer = Get(id).Id;
+        Saving(() => _buying.Note(printer, _monitor.HealthOf(printer).Supplies, references));
+        return new Nothing();
+    }
+
+    internal string? ModelOf(string id) => Get(id).Identity.Model;
+
+    private async Task<CartridgeReferences> ReadMakerReferencesAsync(string id, CancellationToken cancellationToken)
+    {
+        // What the names say is still worth telling.
+        if (await _monitor.RecognizeAsync(Get(id).Id, cancellationToken) is not { } printer) return new([], HasAnswered: false);
+        return await new HpCartridgeReferences(printer.Hosts.First(), printer.Identity.Model, printer.Services).ReadAsync(cancellationToken);
+    }
 
     /// <summary>What a page costs with each cartridge, from what was already read of the printer.</summary>
     public PageCosts ReadPageCosts(string id)
@@ -318,6 +350,7 @@ public sealed class PrintersService : IDisposable
         _levels.Forget(printer.Id);
         _prices.Forget(printer.Id);
         _offers.Forget(printer.Id);
+        _noted.Forget(printer.Id);
         _sent.Forget(printer.Id);
         _withoutCounter.TryRemove(printer.Id, out _);
         _pictures.Forget(printer.Id);

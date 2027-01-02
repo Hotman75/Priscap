@@ -11,8 +11,11 @@ public enum SupplyKind
     /// <summary>Collects the used ink or toner: it fills up.</summary>
     Waste,
 
-    /// <summary>A part that wears out: drum, fuser, belt, rollers.</summary>
+    /// <summary>A part that wears out: fuser, belt, rollers.</summary>
     Part,
+
+    /// <summary>The drum of a laser printer, when it is sold apart from the toner.</summary>
+    Drum,
 }
 
 public enum SupplyState
@@ -60,7 +63,8 @@ public sealed partial record Supply(string Name, SupplyKind Kind, IReadOnlyList<
         if (word.Contains("waste", StringComparison.Ordinal)) return SupplyKind.Waste;
         if (word.StartsWith("ink", StringComparison.Ordinal)) return SupplyKind.Ink;
         if (word.StartsWith("toner", StringComparison.Ordinal)) return SupplyKind.Toner;
-        string[] parts = ["opc", "developer", "fuser", "corona", "cleaner", "transfer", "belt", "roller"];
+        if (word.StartsWith("opc", StringComparison.Ordinal)) return SupplyKind.Drum;
+        string[] parts = ["developer", "fuser", "corona", "cleaner", "transfer", "belt", "roller"];
         return parts.Any(p => word.Contains(p, StringComparison.Ordinal)) ? SupplyKind.Part : SupplyKind.Other;
     }
 

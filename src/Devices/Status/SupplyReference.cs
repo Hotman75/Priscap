@@ -21,6 +21,7 @@ public static partial class SupplyReference
     /// </summary>
     [GeneratedRegex(@"(?<![\w/-])(?:
         (?:TN|LC)-?[0-9]{2,4}(?:XL|XXL)?(?:BK|C|M|Y)?
+        |DR-?[0-9]{3,4}(?:CL)?
         |C[BCEFN][0-9]{3}[A-Z]{1,2}|W[0-9]{4}[A-Z]{1,2}|Q[0-9]{4}[AX]
         |(?:MLT|CLT)-[A-Z][0-9]{3,4}[A-Z]?
         |TK-?[0-9]{3,4}[A-Z]{0,2}

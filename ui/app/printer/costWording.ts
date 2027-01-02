@@ -11,6 +11,7 @@ type Cartridge = Pick<PrinterSupply, 'name' | 'kind' | 'colors'>;
 const colorOf = (cartridge: Cartridge) => inkKey(cartridge)?.replace('supply.', '') as 'black' | 'color' | 'cyan' | 'magenta' | 'yellow' | undefined;
 
 export function cartridgeTitle(cartridge: Cartridge, t: Translate): string {
+  if (cartridge.kind === 'drum') return supplyName(cartridge, t);
   const color = colorOf(cartridge);
   if (color) return t(`cartridge.${color}`);
   return cartridge.name ? t(cartridge.kind === 'toner' ? 'cartridge.toner' : 'cartridge.named', { name: cartridge.name }) : supplyName(cartridge, t);

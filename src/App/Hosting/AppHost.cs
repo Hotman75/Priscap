@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using PrinterApp.App.Buying;
 using PrinterApp.App.DevicePages;
 using PrinterApp.App.Documents;
 using PrinterApp.App.Phone;
@@ -27,6 +28,7 @@ public sealed class AppHost : IDisposable
     private const int LongestReport = 4000;
 
     private readonly ContentItem _icon;
+    private readonly MakerSiteOpener _sites;
     private readonly IFilePicker _files;
     private readonly ISystemFolders _folders;
     private BridgeDispatcher? _bridge;
@@ -65,6 +67,7 @@ public sealed class AppHost : IDisposable
         Printers = new PrintersService(folder, Content, network, journal.Failure, note: journal.Information);
         Trouble = new TroubleService(Printers, network, queues, journal.Failure);
         Report = new ProblemReport(ProductInfo.Current.RepositoryUrl, browser, journal.Failure);
+        _sites = new MakerSiteOpener(browser, journal.Failure);
         Documents = new DocumentsService(files, phone.Pictures, Path.Combine(WorkRoot(folder), "opened"), journal.Failure);
         Printing = new PrintService(Printers, Documents.Shelf, Content, journal.Failure);
         Work = new WorkService(WorkRoot(folder), folder, Documents.Shelf, Content, folders, recognizer, () => ReadLanguage.Of(Settings.Current.Language), journal.Failure);
@@ -92,7 +95,7 @@ public sealed class AppHost : IDisposable
             return Task.FromResult(new Nothing());
         });
         Settings.Changed += settings => bridge.Publish(BridgeContract.SettingsChanged, settings);
-        PrinterCommands.Attach(bridge, Printers);
+        PrinterCommands.Attach(bridge, Printers, _sites);
         DocumentCommands.Attach(bridge, Documents);
         PrintCommands.Attach(bridge, Printing);
         ScanCommands.Attach(bridge, Scanning);
