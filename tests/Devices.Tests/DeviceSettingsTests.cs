@@ -104,6 +104,16 @@ public sealed class DeviceSettingsTests : SimulatorTest
         $"<Cap><AvailableLanguageSupport access=\"readWrite\"/><DeviceLanguageSupport access=\"{access}\"/><LanguageSupport><Language>fr</Language><Language>zh-TW</Language><Language>fr</Language><Language>no such</Language></LanguageSupport></Cap>"))
         .Select(l => l.ToString()));
 
+    [Fact]
+    public void The_free_memory_of_the_printer_is_not_one_of_its_settings()
+    {
+        Assert.True(HpLanguagePage.IsSameApartFrom(Page("fr", 65969), Page("en", 61204)));
+        Assert.True(HpKeySoundPage.IsSameApartFrom(Page("fr", 65969), Page("fr", 61204)));
+
+        static byte[] Page(string language, int memory) => Encoding.UTF8.GetBytes(
+            $"<P><AvailableMemory>{memory}</AvailableMemory><DeviceLanguage>{language}</DeviceLanguage><PreferredLanguage>{language}</PreferredLanguage></P>");
+    }
+
     [Theory]
     [InlineData("<P><TimeStamp>2</TimeStamp><DeviceLanguage>en</DeviceLanguage><PreferredLanguage>en</PreferredLanguage><CountryAndRegionName>france</CountryAndRegionName></P>", true)]
     [InlineData("<P><TimeStamp>2</TimeStamp><DeviceLanguage>en</DeviceLanguage><PreferredLanguage>en</PreferredLanguage><CountryAndRegionName>canada</CountryAndRegionName></P>", false)]

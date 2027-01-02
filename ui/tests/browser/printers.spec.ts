@@ -480,7 +480,7 @@ test('the printer tells how it is set', async ({ page }) => {
   await page.goto('/');
   await button(page, 'Printer settings').click();
   const row = (name: string) => page.getByRole('listitem').filter({ hasText: name });
-  await expect(row('Usual paper')).toContainText('A4');
+  await expect(row('Default paper of the printer')).toContainText('A4');
   await expect(row('Goes to sleep').getByRole('button', { pressed: true })).toHaveText('5 min');
   await expect(row('Turns itself off')).toContainText('After 2 hours');
   await expect(row('Language of its screen')).toContainText('French');

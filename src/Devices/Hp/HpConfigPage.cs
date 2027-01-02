@@ -7,7 +7,8 @@ internal static class HpConfigPage
 {
     public const string Path = "/DevMgmt/ProductConfigDyn.xml", CapabilitiesPath = "/DevMgmt/ProductConfigCap.xml";
 
-    private const string Written = "TimeStamp";
+    /// <summary>What the printer measures by itself, which moves at any time: when the page was written, and its free memory.</summary>
+    private static readonly string[] Measures = ["TimeStamp", "AvailableMemory"];
 
     /// <summary>The models on which the changes were recorded and checked. Another one may announce them, and take them otherwise.</summary>
     private static readonly string[] Proven = ["Officejet 5740"];
@@ -30,7 +31,7 @@ internal static class HpConfigPage
     public static IEnumerable<string> Listed(ReadOnlyMemory<byte> capabilities, string list, string name) => HpXml.Load(capabilities) is not { } root ? [] :
         Values(root.Descendants().Where(e => e.Name.LocalName == list), name);
 
-    /// <summary>The two pages differ at most by these elements and by when they were written.</summary>
+    /// <summary>The two pages differ at most by these elements and by what the printer measures.</summary>
     public static bool IsSameApartFrom(IReadOnlyList<string> names, ReadOnlyMemory<byte> before, ReadOnlyMemory<byte> after) =>
         HpXml.Load(before) is { } one && HpXml.Load(after) is { } other && XNode.DeepEquals(Without(names, one), Without(names, other));
 
@@ -41,7 +42,7 @@ internal static class HpConfigPage
 
     private static XElement Without(IReadOnlyList<string> names, XElement root)
     {
-        root.Descendants().Where(e => names.Contains(e.Name.LocalName) || e.Name.LocalName == Written).ToList().ForEach(e => e.Remove());
+        root.Descendants().Where(e => names.Contains(e.Name.LocalName) || Measures.Contains(e.Name.LocalName)).ToList().ForEach(e => e.Remove());
         return root;
     }
 }
