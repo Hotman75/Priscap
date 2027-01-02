@@ -13,6 +13,7 @@ import { usePaperBack } from '../printers/usePaperBack';
 import { blockingCause, describePrinter, mainCause, needsHelp, otherNotes, unknownMessage } from '../printers/wording';
 import '../../design-system/components/page.css';
 import './home-screen.css';
+import { TestPageReminder } from '../upkeep/TestPageReminder';
 import { pageFor } from './cartridgeTrouble';
 import { EndingRefills } from './EndingRefills';
 import type { PrinterPage } from './pages';
@@ -90,6 +91,7 @@ export function HomeScreen({ printer, isGoingAgain, onNavigate, onOpen, onPhone,
         </Message>
       ))}
       <EndingRefills key={printer.id} printer={printer} onOpen={() => onOpen('cartridge-refilled')} />
+      <TestPageReminder key={`test page ${printer.id}`} printerId={printer.id} onOpen={() => onOpen('wrong-pages')} />
       {printer.pause && !printer.pause.isRead && (
         <Message isBanner tone="info" title={t('printer.pauseTitle', { days: `${printer.pause.days}` })} text={t('printer.pause.do')}>
           <Button onClick={() => checking.run(() => bridge.call('printers.markPauseRead', { id: printer.id }))}>{t('common.gotIt')}</Button>

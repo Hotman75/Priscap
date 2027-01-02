@@ -1,8 +1,8 @@
 import { BridgeError } from './client';
-import type { DocumentChoice, OpenedDocument, PrintChoices, PrintOffer, PrintRequest, PrintRun } from './contract.generated';
+import type { DocumentChoice, OpenedDocument, PrintAnswer, PrintChoices, PrintOffer, PrintRequest, PrintRun } from './contract.generated';
 import type { Handlers, Send } from './fakeCore';
 
-type PrintingHandlers = Pick<Handlers, Extract<keyof Handlers, `documents.${string}` | `print.${string}`>>;
+type PrintingHandlers = Pick<Handlers, Extract<keyof Handlers, `documents.${string}` | `print.${string}` | 'upkeep.testPage'>>;
 
 /** Four pages, unless the name is one of these. */
 const lengths: Readonly<Record<string, number>> = { 'Ticket.pdf': 1, 'Letter.pdf': 2 };
@@ -114,6 +114,37 @@ export function fakePrinting(scenario: string | null, dropped: ReadonlyMap<strin
     };
   };
 
+  /** What the printer says instead of starting. */
+  const refuse = (ignoresWarnings: boolean): PrintAnswer | null => {
+    if (scenario === 'refused') throw new BridgeError('error.printRefused');
+    if (scenario !== 'noPaper' || ignoresWarnings) return null;
+    return {
+      isStarted: false,
+      obstacles: {
+        state: 'stopped', acceptsJobs: true, supplies: [],
+        causes: [{ kind: 'paperEmpty', severity: 'blocking', isCertain: true, subjects: [0], canContinue: false, message: null }],
+        trays: [{ name: 'Main', state: 'empty', isForPhotos: false }],
+      },
+      ignored: ['quality'],
+    };
+  };
+  const begin = (documentName: string, printerId: string, toPrint: number, pagesToPrint: number): PrintAnswer => {
+    clearTimeout(timer);
+    set({
+      id: `run-${nextId++}`, documentName, printerId, printerName: 'HP Officejet 5740',
+      stage: 'sending', sent: 0, toSend: toPrint, printed: 0, toPrint, pagesToPrint, isHandedOver: false, cause: null, failure: null, ignored: [],
+    });
+    const printing = Array.from({ length: toPrint }, (_, printed): Partial<PrintRun> => ({ stage: 'printing', sent: toPrint, isHandedOver: true, printed }));
+    const ends: Readonly<Record<string, Partial<PrintRun>[]>> = {
+      sending: [],
+      stopped: [printing[0]!, { stage: 'stopped', cause: 'printerStopped' }],
+      lost: [printing[0]!, { stage: 'failed', failure: 'contactLost', printed: 1 }],
+      unknown: [{ stage: 'unknown' }],
+    };
+    follow(ends[scenario ?? ''] ?? [{ stage: 'waiting', sent: toPrint, isHandedOver: true }, ...printing, { stage: 'completed', printed: toPrint }], 300);
+    return { isStarted: true, obstacles: null, ignored: [] };
+  };
+
   return {
     'documents.choose': () => {
       if (scenario === 'canceled') return { status: 'canceled', document: null, lockedId: null, name: '' };
@@ -143,35 +174,13 @@ export function fakePrinting(scenario: string | null, dropped: ReadonlyMap<strin
     // The first sheet has a picture, the second only text.
     'print.inkGain': ({ print: { choices }, sheet }) => ({ percent: choices.inkSaving === 'none' || isPhoto(choices) ? null : sheet === 1 ? 0 : choices.inkSaving === 'balanced' ? 24 : 41 }),
     'print.start': ({ print, ignoresWarnings }) => {
-      if (scenario === 'refused') throw new BridgeError('error.printRefused');
-      if (scenario === 'noPaper' && !ignoresWarnings) {
-        return {
-          isStarted: false,
-          obstacles: {
-            state: 'stopped', acceptsJobs: true, supplies: [],
-            causes: [{ kind: 'paperEmpty', severity: 'blocking', isCertain: true, subjects: [0], canContinue: false, message: null }],
-            trays: [{ name: 'Main', state: 'empty', isForPhotos: false }],
-          },
-          ignored: ['quality'],
-        };
-      }
+      const refusal = refuse(ignoresWarnings);
+      if (refusal) return refusal;
       const planned = preview(print);
       const toPrint = planned.sheets.flatMap(({ front, back }) => (back ? [front, back] : [front])).length * print.choices.copies;
-      clearTimeout(timer);
-      set({
-        id: `run-${nextId++}`, documentName: opened.get(print.documentId)?.name ?? 'Report.pdf', printerId: print.printerId, printerName: 'HP Officejet 5740',
-        stage: 'sending', sent: 0, toSend: toPrint, printed: 0, toPrint, pagesToPrint: planned.pageCount * print.choices.copies, isHandedOver: false, cause: null, failure: null, ignored: [],
-      });
-      const printing = Array.from({ length: toPrint }, (_, printed): Partial<PrintRun> => ({ stage: 'printing', sent: toPrint, isHandedOver: true, printed }));
-      const ends: Readonly<Record<string, Partial<PrintRun>[]>> = {
-        sending: [],
-        stopped: [printing[0]!, { stage: 'stopped', cause: 'printerStopped' }],
-        lost: [printing[0]!, { stage: 'failed', failure: 'contactLost', printed: 1 }],
-        unknown: [{ stage: 'unknown' }],
-      };
-      follow(ends[scenario ?? ''] ?? [{ stage: 'waiting', sent: toPrint, isHandedOver: true }, ...printing, { stage: 'completed', printed: toPrint }], 300);
-      return { isStarted: true, obstacles: null, ignored: [] };
+      return begin(opened.get(print.documentId)?.name ?? 'Report.pdf', print.printerId, toPrint, planned.pageCount * print.choices.copies);
     },
+    'upkeep.testPage': ({ id, name, ignoresWarnings }) => refuse(ignoresWarnings) ?? begin(name, id, 1, 1),
     'print.cancel': () => {
       clearTimeout(timer);
       if (run) set({ ...run, stage: 'canceling' });

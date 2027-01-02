@@ -106,6 +106,7 @@ const scenarios: Readonly<Record<string, () => PrinterCard[]>> = {
   cartridgeRefused: () => one(health('stopped', [{ kind: 'supplyMissing', severity: 'blocking', isCertain: true, subjects: [], canContinue: false, message: null }])),
   colorEmpty: () => one(health('ready', [{ kind: 'supplyEmpty', severity: 'attention', isCertain: true, subjects: [1], canContinue: false, message: null }], [ink(70, 90)[0]!, { ...ink(70, 90)[1]!, percent: 0, state: 'empty' }])),
   tonerEmpty: () => [{ ...laser, health: { ...health('stopped', [{ kind: 'supplyEmpty', severity: 'blocking', isCertain: true, subjects: [0], canContinue: false, message: null }]), supplies: [{ ...laser.health.supplies[0]!, state: 'empty' }] } }],
+  blackInk: () => one(health('ready', [], [ink(70, 90)[0]!])),
   tonerLow: () => [{ ...laser, model: 'Example Laser 200', health: { ...health('ready'), supplies: [{ ...laser.health.supplies[0]!, state: 'low' }] } }],
   fourInks: () => [
     {

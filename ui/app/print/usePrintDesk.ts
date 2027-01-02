@@ -45,7 +45,8 @@ export function usePrintDesk(bridge: Bridge, printerId: string | null, inkSaving
   const run = usePrintRun(bridge);
   const starting = useAction();
   const [warned, setWarned] = useState<{ request: PrintRequest; answer: PrintAnswer } | null>(null);
-  const [printedId, setPrintedId] = useState<string | null>(null);
+  /** @property runId Unknown until the print is told. @property after The print that was there before it. */
+  const [printed, setPrinted] = useState<{ documentId: string; after: string | null; runId: string | null } | null>(null);
   const asking = useRef<AbortController | null>(null);
   const { choices } = settings;
   const { forget } = starting;
@@ -75,18 +76,28 @@ export function usePrintDesk(bridge: Bridge, printerId: string | null, inkSaving
     if ((documentId || lockedId) && latestRun.current && isOver(latestRun.current)) bridge.call('print.dismiss', {}).catch(() => {});
   }, [bridge, documentId, lockedId]);
 
+  // Another screen can print too: that print says nothing of the document that is open here.
+  useEffect(() => {
+    if (run) setPrinted((known) => (known && known.runId === null && run.id !== known.after ? { ...known, runId: run.id } : known));
+  }, [run, printed]);
+
   const start = async (ignoresWarnings: boolean) => {
     if (!request || !preview.isCurrent || starting.isRunning || file.opening.isRunning) return;
     setWarned(null);
-    setPrintedId(request.documentId);
+    setPrinted({ documentId: request.documentId, after: run?.id ?? null, runId: null });
     const abort = new AbortController();
     asking.current = abort;
     await starting.run(async () => {
       try {
         const answer = await bridge.call('print.start', { print: request, ignoresWarnings }, abort.signal);
-        if (answer.isStarted) unprinted.noteSent();
-        else if (!abort.signal.aborted) setWarned({ request, answer });
+        if (answer.isStarted) {
+          unprinted.noteSent();
+          return;
+        }
+        setPrinted(null);
+        if (!abort.signal.aborted) setWarned({ request, answer });
       } catch (error) {
+        setPrinted(null);
         if (!abort.signal.aborted) throw error;
       }
     });
@@ -114,7 +125,7 @@ export function usePrintDesk(bridge: Bridge, printerId: string | null, inkSaving
     correction,
     unprinted,
     run,
-    isPrinted: documentId !== null && documentId === printedId,
+    isPrinted: documentId !== null && documentId === printed?.documentId && (printed.runId === null || printed.runId === run?.id),
     drop: (files) => (isGathering ? file.drop(files, true) : unprinted.before(() => file.drop(files, false))),
     receive: (ask) => {
       const bring = async () => {

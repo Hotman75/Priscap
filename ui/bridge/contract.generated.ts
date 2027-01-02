@@ -71,6 +71,18 @@ export interface CartridgeUse {
   readonly upkeepPercent: number;
 }
 
+export interface CleaningLevel {
+  readonly name: string;
+  readonly colors: readonly (string)[];
+  readonly before: number;
+  readonly after: number;
+}
+
+export interface CleaningResult {
+  readonly levels: readonly (CleaningLevel)[];
+  readonly state: UpkeepState;
+}
+
 export type ColorChoice = 'color' | 'blackAndWhite' | 'blackInkOnly' | 'colorInksOnly';
 
 export interface ColorOffer {
@@ -785,6 +797,13 @@ export interface TankVerdict {
   readonly months: number | null;
 }
 
+export interface TestPageOrder {
+  readonly id: string;
+  readonly name: string;
+  readonly letters: string;
+  readonly ignoresWarnings: boolean;
+}
+
 export interface TextLanguages {
   readonly wanted: string;
   readonly used: string | null;
@@ -880,6 +899,18 @@ export interface UpdateState {
   readonly isJustInstalled: boolean;
 }
 
+export interface UpkeepReminder {
+  readonly id: string;
+  readonly isWanted: boolean;
+}
+
+export interface UpkeepState {
+  readonly isCleaning: boolean;
+  readonly recentCleanings: number;
+  readonly shouldWait: boolean;
+  readonly remindAt: number | null;
+}
+
 export interface WordChange {
   readonly desk: PageDesk;
   readonly page: number;
@@ -954,6 +985,12 @@ export interface Commands {
   'printers.setStayPrice': { request: StayPricing; response: CartridgeLog };
   'printers.costComparison': { request: PrinterReference; response: CostComparison };
   'printers.setCostOffers': { request: OffersToCompare; response: CostComparison };
+  'upkeep.read': { request: PrinterReference; response: UpkeepState };
+  'upkeep.beginCleaning': { request: PrinterReference; response: UpkeepState };
+  'upkeep.endCleaning': { request: PrinterReference; response: CleaningResult };
+  'upkeep.abandonCleaning': { request: PrinterReference; response: UpkeepState };
+  'upkeep.remind': { request: UpkeepReminder; response: UpkeepState };
+  'upkeep.testPage': { request: TestPageOrder; response: PrintAnswer };
   'search.start': { request: SearchRequest; response: Record<string, never> };
   'search.stop': { request: Record<string, never>; response: Record<string, never> };
   'search.read': { request: Record<string, never>; response: SearchProgress };

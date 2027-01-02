@@ -38,6 +38,12 @@ public sealed class BridgeDispatcherTests : IDisposable
         Ignore(BridgeContract.ReadRefills);
         Ignore(BridgeContract.ReadEndingRefills);
         Ignore(BridgeContract.NoteRefill);
+        Ignore(BridgeContract.ReadUpkeep);
+        Ignore(BridgeContract.BeginCleaning);
+        Ignore(BridgeContract.EndCleaning);
+        Ignore(BridgeContract.AbandonCleaning);
+        Ignore(BridgeContract.RemindOfUpkeep);
+        Ignore(BridgeContract.PrintTestPage);
         Ignore(BridgeContract.NoteReferences);
         Ignore(BridgeContract.OpenMakerSite);
         Ignore(BridgeContract.ReadPageCosts);

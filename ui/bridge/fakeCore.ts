@@ -8,6 +8,7 @@ import { type FakeDocuments, fakePrinting } from './fakePrinting';
 import { fakeScanning } from './fakeScanning';
 import { fakeTrouble } from './fakeTrouble';
 import { fakeUpdates } from './fakeUpdates';
+import { fakeUpkeep } from './fakeUpkeep';
 import { Unanswered } from './unanswered';
 import type { Transport } from './transport';
 
@@ -33,6 +34,7 @@ export function fakeCore(initial: AppSettings = { theme: 'system', language: 'sy
   const handlers: Handlers = {
     ...fakePrinters(address.get('printers'), send),
     ...fakePrinting(address.get('print'), dropped, send, documents),
+    ...fakeUpkeep(address.get('printers')),
     ...fakeScanning(address.get('scan'), send, documents),
     ...fakeTrouble(address.get('trouble')),
     ...fakeUpdates(address.get('updates'), send),

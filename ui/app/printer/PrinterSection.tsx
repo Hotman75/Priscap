@@ -4,6 +4,7 @@ import type { Section } from '../navigation/sections';
 import { usePreferences } from '../preferences/preferences';
 import { usePrinters } from '../printers/printers';
 import { TroubleScreen } from '../trouble/TroubleScreen';
+import { WrongPagesScreen } from '../upkeep/WrongPagesScreen';
 import { AddScreen } from './AddScreen';
 import { CartridgeChoiceScreen } from './CartridgeChoiceScreen';
 import { CartridgeFlaggedScreen } from './CartridgeFlaggedScreen';
@@ -82,6 +83,8 @@ export function PrinterSection({ app, page, goingAgain, onOpen, onNavigate, onPh
       return <CartridgeLogScreen key={selected.id} printer={selected} onBack={() => onOpen('maintenance')} />;
     case 'compare-costs':
       return <CompareCostsScreen key={selected.id} printer={selected} onBack={() => onOpen('maintenance')} />;
+    case 'wrong-pages':
+      return <WrongPagesScreen key={selected.id} app={app} printer={selected} onBack={() => onOpen('maintenance')} onHelp={() => onOpen('troubleshooting')} onGuide={onGuide} />;
     case 'sent':
       return <SentScreen key={selected.id} printer={selected} onBack={goHome} />;
     case 'message':

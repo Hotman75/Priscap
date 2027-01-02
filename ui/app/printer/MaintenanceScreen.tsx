@@ -1,4 +1,6 @@
+import { FileWarning } from 'lucide-react';
 import type { PrinterCard } from '../../bridge';
+import { List, Row } from '../../design-system/components/List';
 import { Message } from '../../design-system/components/Message';
 import { Page } from '../../design-system/components/Page';
 import { usePreferences } from '../preferences/preferences';
@@ -42,6 +44,9 @@ export function MaintenanceScreen({ printer, onBack, onOpen }: Props) {
       )}
       {isAnswering && <PlanCartridge printer={printer} />}
       <BuyLink printer={printer} onPress={() => onOpen('supplies-to-buy')} />
+      <List>
+        <Row icon={FileWarning} title={t('wrongPages.title')} note={t(printer.hasInk === false ? 'wrongPages.link.toner' : 'wrongPages.link')} onPress={() => onOpen('wrong-pages')} />
+      </List>
       <CartridgeTroubleLinks printer={printer} onOpen={onOpen} />
       <FollowLinks printer={printer} onOpen={onOpen} />
       <PageCostGroup printer={printer} />

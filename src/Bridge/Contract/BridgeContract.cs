@@ -47,6 +47,19 @@ public static class BridgeContract
     public static readonly Command<PrinterReference, RefillGuide> ReadEndingRefills = new("printers.endingRefills");
 
     public static readonly Command<RefillNoted, Nothing> NoteRefill = new("printers.noteRefill");
+
+    public static readonly Command<PrinterReference, UpkeepState> ReadUpkeep = new("upkeep.read");
+
+    /// <summary>Notes the levels before the user starts a cleaning on the printer. Sends nothing to it.</summary>
+    public static readonly Command<PrinterReference, UpkeepState> BeginCleaning = new("upkeep.beginCleaning");
+
+    /// <summary>The user says that the cleaning is over.</summary>
+    public static readonly Command<PrinterReference, CleaningResult> EndCleaning = new("upkeep.endCleaning");
+    public static readonly Command<PrinterReference, UpkeepState> AbandonCleaning = new("upkeep.abandonCleaning");
+    public static readonly Command<UpkeepReminder, UpkeepState> RemindOfUpkeep = new("upkeep.remind");
+
+    /// <summary>Starts a print, followed like any other.</summary>
+    public static readonly Command<TestPageOrder, PrintAnswer> PrintTestPage = new("upkeep.testPage");
     /// <summary>Opens the page of the maker in the browser. Nothing of the printer is sent there.</summary>
     public static readonly Command<PrinterReference, Nothing> OpenMakerSite = new("printers.openMakerSite");
     /// <summary>What a page costs, from the levels seen until now: the printer is not asked.</summary>
@@ -179,6 +192,7 @@ public static class BridgeContract
         ReadPrinters, SelectPrinter, RefreshPrinter, ExaminePrinter, IdentifyPrinter, ContinuePrinter, RenamePrinter, RemovePrinter, AddFoundPrinter, AddPrinterAt,
         ReadSent, ReadPrinterSettings, ReadInkUse, ReadInkOfPrints, MarkPauseRead, RemindOfPauses, ReadSupplyReferences, ReadBuyingGuide, NoteReferences, OpenMakerSite, ReadRefills, ReadEndingRefills, NoteRefill, ReadPageCosts, SetCartridgePrice,
         ReadCartridgeLog, SetStayPrice, ReadCostComparison, SetCostOffers,
+        ReadUpkeep, BeginCleaning, EndCleaning, AbandonCleaning, RemindOfUpkeep, PrintTestPage,
         StartSearch, StopSearch, ReadSearch,
         ChooseDocument, OpenDropped, UnlockDocument, JoinDocuments, CloseDocument,
         ReadPrintOffer, PreviewPrint, ReadInkGain, StartPrint, CancelPrint, ReadPrint, DismissPrint,

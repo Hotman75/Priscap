@@ -10,6 +10,7 @@ using PrinterApp.App.Scanning;
 using PrinterApp.App.Settings;
 using PrinterApp.App.Troubleshooting;
 using PrinterApp.App.Updates;
+using PrinterApp.App.Upkeep;
 using PrinterApp.App.Work;
 using PrinterApp.Bridge.Content;
 using PrinterApp.Bridge.Contract;
@@ -43,6 +44,8 @@ public sealed class AppHost : IDisposable
 
     public PrintService Printing { get; }
 
+    public UpkeepService Upkeep { get; }
+
     public WorkService Work { get; }
 
     public ScanService Scanning { get; }
@@ -70,6 +73,7 @@ public sealed class AppHost : IDisposable
         _sites = new MakerSiteOpener(browser, journal.Failure);
         Documents = new DocumentsService(files, phone.Pictures, Path.Combine(WorkRoot(folder), "opened"), journal.Failure);
         Printing = new PrintService(Printers, Documents.Shelf, Content, journal.Failure);
+        Upkeep = new UpkeepService(Printers, Printing, Documents.Shelf, folder, journal.Failure);
         Work = new WorkService(WorkRoot(folder), folder, Documents.Shelf, Content, folders, recognizer, () => ReadLanguage.Of(Settings.Current.Language), journal.Failure);
         Printing.Printed += Work.NotePrinted;
         Scanning = new ScanService(Printers, Work, folder, journal.Failure);
@@ -98,6 +102,7 @@ public sealed class AppHost : IDisposable
         PrinterCommands.Attach(bridge, Printers, _sites);
         DocumentCommands.Attach(bridge, Documents);
         PrintCommands.Attach(bridge, Printing);
+        UpkeepCommands.Attach(bridge, Upkeep);
         ScanCommands.Attach(bridge, Scanning);
         PagesCommands.Attach(bridge, Work);
         TroubleCommands.Attach(bridge, Trouble, Report);
