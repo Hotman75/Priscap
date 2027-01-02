@@ -11,7 +11,7 @@ export function delay(minutes: number, locale: string, unitDisplay: 'long' | 'sh
 }
 
 /** The name of a language, with the capital of a value that stands alone. */
-function languageName(code: string, locale: string): string {
+export function languageName(code: string, locale: string): string {
   let name = code;
   try {
     name = new Intl.DisplayNames(locale, { type: 'language' }).of(code) ?? code;

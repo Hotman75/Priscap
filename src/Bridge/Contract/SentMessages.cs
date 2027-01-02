@@ -8,7 +8,8 @@ public sealed record SentActions(IReadOnlyList<SentAction> Actions);
 /// <param name="Colors">Of the cartridge it is about, as #RRGGBB; empty for anything else.</param>
 /// <param name="Minutes">The delay that was asked for; null for anything else.</param>
 /// <param name="Sound">The level that was asked for; null for anything else.</param>
-public sealed record SentAction(long At, SentActionKind Kind, IReadOnlyList<string> Colors, int? Minutes, KeySoundLevel? Sound, SentResult Result);
+/// <param name="Language">The code of the language that was asked for; null for anything else.</param>
+public sealed record SentAction(long At, SentActionKind Kind, IReadOnlyList<string> Colors, int? Minutes, KeySoundLevel? Sound, string? Language, SentResult Result);
 
 public enum SentActionKind
 {
@@ -20,6 +21,9 @@ public enum SentActionKind
 
     /// <summary>To make the sound of the keys louder or quieter.</summary>
     KeySound,
+
+    /// <summary>To put its screen in another language.</summary>
+    ScreenLanguage,
 }
 
 public enum SentResult

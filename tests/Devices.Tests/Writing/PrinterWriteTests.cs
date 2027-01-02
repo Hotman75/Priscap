@@ -47,6 +47,17 @@ public class PrinterWriteTests
         Assert.Equal((PrinterWriteKind.Sleep, 10), (write.Kind, write.Minutes));
     }
 
+    private static LanguageCode English => LanguageCode.Read("en")!.Value;
+
+    [Fact]
+    public void The_language_is_what_the_real_printer_took_to_the_byte()
+    {
+        var write = PrinterWrite.ScreenLanguageTo(English);
+        Assert.Equal(File.ReadAllBytes(Path.Combine(SourceTree.Root, "tests/Fixtures/hp-officejet-5740/ledm/ProductConfigDyn.language-request.xml")), write.Body.ToArray());
+        Assert.Equal((PrinterWriteKind.ScreenLanguage, English, null), (write.Kind, write.Language, write.Sound));
+        Assert.Throws<ArgumentException>(() => PrinterWrite.ScreenLanguageTo(default));
+    }
+
     [Fact]
     public void The_sound_of_the_keys_is_what_the_real_printer_took_to_the_byte()
     {
@@ -65,7 +76,7 @@ public class PrinterWriteTests
 
     [Fact]
     public void No_form_touches_what_the_app_never_changes() =>
-        Assert.All([PrinterWrite.ContinueWithCartridge("CMY"), PrinterWrite.SleepAfter(5), PrinterWrite.KeySoundAt(SoundLevel.Off)], w => Assert.False(ForbiddenWrites.Concerns(w.Path, w.Body)));
+        Assert.All([PrinterWrite.ContinueWithCartridge("CMY"), PrinterWrite.SleepAfter(5), PrinterWrite.KeySoundAt(SoundLevel.Off), PrinterWrite.ScreenLanguageTo(English)], w => Assert.False(ForbiddenWrites.Concerns(w.Path, w.Body)));
 
     [Theory]
     [InlineData("/DevMgmt/ProductConfigDyn.xml", "<dd:Password>new</dd:Password>")]

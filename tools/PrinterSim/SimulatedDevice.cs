@@ -24,6 +24,7 @@ public sealed class SimulatedDevice : IDisposable
     private volatile Scenario _scenario = Scenario.Normal;
     private volatile int _sleep = HpLedmPages.UsualSleep;
     private volatile string _keySound = HpLedmPages.UsualKeySound;
+    private volatile string _language = HpLedmPages.UsualLanguage;
 
     private SimulatedDevice(string name, int port, IReadOnlyList<Scenario> scenarios, TimeSpan reopeningPatience)
     {
@@ -91,7 +92,7 @@ public sealed class SimulatedDevice : IDisposable
             () => model.Attributes(Scenario.Normal, device.Port)["printer-dns-sd-name"][0].ToString());
         device._routes.Add((request, _) => Task.FromResult(device.TakeConfirmation(request)));
         device._routes.Add((request, _) => Task.FromResult(device.TakeSetting(request)));
-        device._routes.Add((request, _) => Task.FromResult(HpLedmPages.Answer(request, device.Scenario, device.Port, device._sleep, device._keySound)));
+        device._routes.Add((request, _) => Task.FromResult(HpLedmPages.Answer(request, device.Scenario, device.Port, device._sleep, device._keySound, device._language)));
         device._routes.Add((request, _) => Task.FromResult(HpPictures.Answer(request)));
         return device;
     }
@@ -195,6 +196,7 @@ public sealed class SimulatedDevice : IDisposable
     {
         if (HpLedmPages.SleepAsked(request) is { } minutes) _sleep = minutes;
         else if (HpLedmPages.KeySoundAsked(request) is { } level) _keySound = level;
+        else if (HpLedmPages.LanguageAsked(request) is { } language) _language = language;
         else return null;
         return new(200);
     }

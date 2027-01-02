@@ -9,10 +9,12 @@ public sealed record PrinterSettingList(bool IsComplete, IReadOnlyList<PrinterSe
 /// <param name="Minutes">Zero means never.</param>
 /// <param name="Choices">The delays the app can set, in minutes; empty when it cannot change this one.</param>
 /// <param name="SoundChoices">The levels the app can set; empty when it cannot change them.</param>
+/// <param name="LanguageChoices">The codes of the languages the app can set; empty when it cannot change it.</param>
 /// <param name="Text">A version, or the code of a language.</param>
 public sealed record PrinterSetting(
     PrinterSettingKind Kind, PrinterSettingClass Class, PrinterSettingSource Source,
-    int? Minutes, IReadOnlyList<int> Choices, bool? IsOn, KeySoundLevel? Sound, IReadOnlyList<KeySoundLevel> SoundChoices, string? Text, PaperSize? Paper);
+    int? Minutes, IReadOnlyList<int> Choices, bool? IsOn, KeySoundLevel? Sound, IReadOnlyList<KeySoundLevel> SoundChoices,
+    IReadOnlyList<string> LanguageChoices, string? Text, PaperSize? Paper);
 
 public enum PrinterSettingKind
 {

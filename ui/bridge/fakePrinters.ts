@@ -230,6 +230,11 @@ export function fakePrinters(scenario: string | null, send: Send): PrinterHandle
       if (change.result !== 'notOffered' && change.before !== level) sent.addKeySound(level, sentResults[change.result]);
       return change;
     },
+    'printers.setScreenLanguage': ({ language }) => {
+      const change = settings.setLanguage(language);
+      if (change.result !== 'notOffered' && change.before !== language) sent.addLanguage(language, sentResults[change.result]);
+      return change;
+    },
     'printers.inkUse': ({ id }) => {
       if (scenario === 'countersSilent') throw new BridgeError('error.noAnswer');
       if (id !== officeJet.id) return { cartridges: [], watch: null, estimate: null };

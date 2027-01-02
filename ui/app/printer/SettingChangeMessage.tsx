@@ -18,7 +18,8 @@ function wayBack(came: Came | null, wanted: Wanted, items: readonly PrinterSetti
   if (!came || came.before === null || came.before === wanted.to) return null;
   const item = items.find(({ kind }) => kind === came.kind);
   if (came.kind === 'sleep') return item?.choices.includes(came.before) ? { kind: 'sleep', to: came.before } : null;
-  return item?.soundChoices.includes(came.before) ? { kind: 'keySound', to: came.before } : null;
+  if (came.kind === 'keySound') return item?.soundChoices.includes(came.before) ? { kind: 'keySound', to: came.before } : null;
+  return item?.languageChoices.includes(came.before) ? { kind: 'screenLanguage', to: came.before } : null;
 }
 
 /** What came of the last change of a setting, and how to come back from it. */

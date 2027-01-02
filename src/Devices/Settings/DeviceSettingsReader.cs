@@ -47,11 +47,12 @@ public sealed class DeviceSettingsReader(string host, string? model, IReadOnlyLi
     /// <returns>False when the printer did not answer.</returns>
     private async Task<bool> AddChoicesAsync(List<DeviceSetting> items, CancellationToken cancellationToken)
     {
-        int sleep = Find(SettingKind.Sleep), sound = Find(SettingKind.KeySound);
-        if (sleep < 0 && sound < 0) return true;
+        int sleep = Find(SettingKind.Sleep), sound = Find(SettingKind.KeySound), language = Find(SettingKind.ScreenLanguage);
+        if (sleep < 0 && sound < 0 && language < 0) return true;
         if (await new HpSettingChange(host, model, services, _options).CapabilitiesAsync(cancellationToken) is not { } capabilities) return false;
         if (sleep >= 0) items[sleep] = items[sleep] with { Choices = HpSleepPage.Choices(capabilities) };
         if (sound >= 0) items[sound] = items[sound] with { SoundChoices = HpKeySoundPage.Choices(capabilities) };
+        if (language >= 0) items[language] = items[language] with { LanguageChoices = HpLanguagePage.Choices(capabilities) };
         return true;
 
         int Find(SettingKind kind) => items.FindIndex(s => s.Kind == kind && s.Source == SettingSource.Maker);

@@ -183,6 +183,10 @@ public sealed class PrintersService : IDisposable
     public Task<KeySoundChange> SetKeySoundAsync(string id, KeySoundLevel level, CancellationToken cancellationToken) =>
         _changer.KeySoundAtAsync(Get(id).Id, level, cancellationToken);
 
+    /// <summary>Sets the language of the screen of the printer, among the ones it has.</summary>
+    public Task<ScreenLanguageChange> SetScreenLanguageAsync(string id, string language, CancellationToken cancellationToken) =>
+        _changer.ScreenLanguageToAsync(Get(id).Id, language, cancellationToken);
+
     /// <summary>What was sent to the printer to change something in it.</summary>
     public SentActions ReadSent(string id) => _sent.Of(Get(id).Id);
 

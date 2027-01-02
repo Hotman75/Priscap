@@ -10,4 +10,7 @@ internal enum PrinterWriteKind
 
     /// <summary>How loud the keys of the printer are.</summary>
     KeySound,
+
+    /// <summary>The language of the screen of the printer.</summary>
+    ScreenLanguage,
 }

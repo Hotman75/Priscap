@@ -32,7 +32,7 @@ public sealed class DeviceSettingsTests : SimulatorTest
                 new(SettingKind.UpdateCheck, SettingSource.Maker) { IsOn = true },
                 new(SettingKind.AutomaticUpdates, SettingSource.Maker) { IsOn = true },
                 new DeviceSetting(SettingKind.OnlineServices, SettingSource.Maker) { IsOn = true },
-            ], settings.Items.Select(s => s with { Choices = [], SoundChoices = [] }));
+            ], settings.Items.Select(s => s with { Choices = [], SoundChoices = [], LanguageChoices = [] }));
         // The only one that the app can change, among what this printer allows.
         Assert.Equal([5, 10, 15], settings.Items.Single(s => s.Choices.Count > 0 && s.Kind == SettingKind.Sleep).Choices);
         Assert.Single(settings.Items, s => s.Choices.Count > 0);
@@ -96,6 +96,35 @@ public sealed class DeviceSettingsTests : SimulatorTest
     [InlineData("readOnly", new SoundLevel[0])]
     public void Only_a_level_that_the_printer_lets_change_is_offered(string access, SoundLevel[] expected) => Assert.Equal(expected, HpKeySoundPage.Choices(Encoding.UTF8.GetBytes(
         $"<Cap><KeyPressVolumeSupport access=\"{access}\"><KeyPressVolume>loud</KeyPressVolume><KeyPressVolume>off</KeyPressVolume><KeyPressVolume>deafening</KeyPressVolume></KeyPressVolumeSupport></Cap>")));
+
+    [Theory]
+    [InlineData("readWrite", new[] { "fr", "zh-TW" })]
+    [InlineData("readOnly", new string[0])]
+    public void Only_the_languages_of_a_printer_that_lets_it_change_are_offered(string access, string[] expected) => Assert.Equal(expected, HpLanguagePage.Choices(Encoding.UTF8.GetBytes(
+        $"<Cap><AvailableLanguageSupport access=\"readWrite\"/><DeviceLanguageSupport access=\"{access}\"/><LanguageSupport><Language>fr</Language><Language>zh-TW</Language><Language>fr</Language><Language>no such</Language></LanguageSupport></Cap>"))
+        .Select(l => l.ToString()));
+
+    [Theory]
+    [InlineData("<P><TimeStamp>2</TimeStamp><DeviceLanguage>en</DeviceLanguage><PreferredLanguage>en</PreferredLanguage><CountryAndRegionName>france</CountryAndRegionName></P>", true)]
+    [InlineData("<P><TimeStamp>2</TimeStamp><DeviceLanguage>en</DeviceLanguage><PreferredLanguage>en</PreferredLanguage><CountryAndRegionName>canada</CountryAndRegionName></P>", false)]
+    [InlineData("<P><TimeStamp>2</TimeStamp><DeviceLanguage>en</DeviceLanguage><PreferredLanguage>fr</PreferredLanguage><CountryAndRegionName>france</CountryAndRegionName></P>", true)]
+    [InlineData("<P><TimeStamp>2</TimeStamp><DeviceLanguage>en</DeviceLanguage><PreferredLanguage>de</PreferredLanguage><CountryAndRegionName>france</CountryAndRegionName></P>", false)]
+    public void Anything_else_that_moved_with_the_language_is_noticed(string after, bool isSame) => Assert.Equal(isSame, HpLanguagePage.IsSameApartFrom(
+        Encoding.UTF8.GetBytes("<P><TimeStamp>1</TimeStamp><DeviceLanguage>fr</DeviceLanguage><PreferredLanguage>fr</PreferredLanguage><CountryAndRegionName>france</CountryAndRegionName></P>"), Encoding.UTF8.GetBytes(after)));
+
+    [Theory]
+    [InlineData("fr")]
+    [InlineData("zh-TW")]
+    [InlineData("zh-Hant-TW")]
+    public void The_code_of_a_language_is_kept_as_written(string text) => Assert.Equal(text, LanguageCode.Read(text)?.ToString());
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("FR")]
+    [InlineData("fr\n")]
+    [InlineData("fr</dd:DeviceLanguage>")]
+    public void Anything_else_is_not_the_code_of_a_language(string? text) => Assert.Null(LanguageCode.Read(text));
 
     [Theory]
     [InlineData("<P><TimeStamp>2</TimeStamp><KeyPressVolume>loud</KeyPressVolume><Delay>5</Delay></P>", true)]

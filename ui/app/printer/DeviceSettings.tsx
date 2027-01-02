@@ -8,20 +8,21 @@ import { Message } from '../../design-system/components/Message';
 import { PageGroup } from '../../design-system/components/Page';
 import { usePreferences } from '../preferences/preferences';
 import { delay, settingNote, settingValue } from './deviceSettingText';
+import { LanguageChoice } from './LanguageChoice';
 import { SettingChangeMessage } from './SettingChangeMessage';
 import { useDeviceSettings } from './useDeviceSettings';
 import { useSettingChange, type Came, type Wanted } from './useSettingChange';
 
 const classes: readonly PrinterSettingClass[] = ['comfort', 'control', 'pageOnly'];
 
-/** How the printer itself is set, as it tells it. Only the delay before sleep and the sound of the keys can be changed from here, on the printers that offer it. */
+/** How the printer itself is set, as it tells it. Only the delay before sleep, the sound of the keys and the language of the screen can be changed from here, on the printers that offer it. */
 export function DeviceSettings({ printerId, onUpdates }: { printerId: string; onUpdates(): void }) {
   const { t } = usePreferences();
   const { locale } = useLocale();
   const { settings, failure, readAgain, correct, refresh } = useDeviceSettings(printerId);
   const onChanged = useCallback(
     ({ kind, result, now }: Came) => {
-      if (now !== null) correct(kind, kind === 'sleep' ? { minutes: now } : { sound: now });
+      if (now !== null) correct(kind, kind === 'sleep' ? { minutes: now } : kind === 'keySound' ? { sound: now } : { text: now });
       // Something else is not what is shown, or may not be.
       if (result !== 'changed') refresh();
     },
@@ -30,8 +31,9 @@ export function DeviceSettings({ printerId, onUpdates }: { printerId: string; on
   const changing = useSettingChange(printerId, onChanged);
   const sleepChoices = useRef<HTMLDivElement>(null);
   const soundChoices = useRef<HTMLDivElement>(null);
+  const languageChoices = useRef<HTMLDivElement>(null);
   const focusChoices = (kind: Wanted['kind']) =>
-    (kind === 'sleep' ? sleepChoices : soundChoices).current?.querySelector<HTMLElement>('[aria-pressed="true"], button')?.focus();
+    ({ sleep: sleepChoices, keySound: soundChoices, screenLanguage: languageChoices })[kind].current?.querySelector<HTMLElement>('[aria-pressed="true"], select, button')?.focus();
   const startAgain = () => {
     changing.forget();
     readAgain();
@@ -88,6 +90,19 @@ export function DeviceSettings({ printerId, onUpdates }: { printerId: string; on
                           value={item.sound}
                           options={item.soundChoices.map((level) => ({ value: level, text: t(`deviceSettings.sound.${level}`) }))}
                           isBusy={changing.isRunning}
+                          onChoose={(to) => changing.change({ kind, to })}
+                        />
+                      </Row>
+                    );
+                  }
+                  if (kind === 'screenLanguage' && item.text && item.languageChoices.length > 0) {
+                    return (
+                      <Row key={kind} title={name}>
+                        <LanguageChoice
+                          current={item.text}
+                          choices={item.languageChoices}
+                          isBusy={changing.isRunning}
+                          group={languageChoices}
                           onChoose={(to) => changing.change({ kind, to })}
                         />
                       </Row>

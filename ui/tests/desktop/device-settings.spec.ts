@@ -26,6 +26,11 @@ test('the settings a printer tells are shown', async () => {
     await expect(page.getByText('The sound of the keys is now: Loud. Checked on the printer.')).toBeVisible({ timeout: 20_000 });
     await page.getByRole('button', { name: 'Undo' }).click();
     await expect(page.getByText('The sound of the keys is now: Soft. Checked on the printer.')).toBeVisible({ timeout: 20_000 });
+    await page.getByRole('combobox', { name: 'Language of its screen' }).selectOption('French');
+    await page.getByRole('button', { name: 'Change the language' }).click();
+    await expect(page.getByText('Its screen is now in this language: French. Checked on the printer.')).toBeVisible({ timeout: 20_000 });
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect(page.getByText('Its screen is now in this language: English. Checked on the printer.')).toBeVisible({ timeout: 20_000 });
     await page.getByRole('button', { name: /^Installs its updates by itself/ }).click();
     await expect(page.getByText(/^Your printer (installs its updates|does not update) by itself/)).toBeVisible({ timeout: 20_000 });
     expect(app.problems).toEqual([]);

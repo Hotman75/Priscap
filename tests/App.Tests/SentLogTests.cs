@@ -131,17 +131,32 @@ public sealed class SentLogTests : IDisposable
         Open().Put(Printer, Sent(SentResult.Accepted));
         var file = Path.Combine(_folder.Root, "sent-actions.json");
         var text = File.ReadAllText(file);
-        var earlier = System.Text.RegularExpressions.Regex.Replace(text, ",\\s*\"(minutes|sound)\":\\s*null", "");
+        var earlier = System.Text.RegularExpressions.Regex.Replace(text, ",\\s*\"(minutes|sound|language)\":\\s*null", "");
         Assert.NotEqual(text, earlier);
         File.WriteAllText(file, earlier);
         var sent = Assert.Single(Open().Of(Printer).Actions);
-        Assert.Equal((null, null), (sent.Minutes, sent.Sound));
+        Assert.Equal((null, null, null), (sent.Minutes, sent.Sound, sent.Language));
     }
 
     [Theory]
     [InlineData("null")]
-    [InlineData("99")]
-    public void A_sound_that_a_damaged_file_no_longer_tells_is_not_shown(string damaged)
+    [InlineData("\"<b>\"")]
+    public void A_language_that_a_damaged_file_no_longer_tells_is_not_shown(string damaged)
+    {
+        new SentAttempt(Open(), Printer, _clock).Note(PrinterWrite.ScreenLanguageTo(LanguageCode.Read("zh-TW")!.Value), WriteOutcome.Done);
+        Assert.Equal("zh-TW", Assert.Single(Open().Of(Printer).Actions).Language);
+        var file = Path.Combine(_folder.Root, "sent-actions.json");
+        var text = File.ReadAllText(file);
+        var broken = text.Replace("\"zh-TW\"", damaged, StringComparison.Ordinal);
+        Assert.NotEqual(text, broken);
+        File.WriteAllText(file, broken);
+        Assert.Empty(Open().Of(Printer).Actions);
+    }
+
+    [Theory]
+    [InlineData("null", false)]
+    [InlineData("99", true)]
+    public void A_sound_that_a_damaged_file_no_longer_tells_is_not_shown(string damaged, bool isReported)
     {
         var log = Open();
         new SentAttempt(log, Printer, _clock).Note(PrinterWrite.KeySoundAt(SoundLevel.Loud), WriteOutcome.Done);
@@ -151,7 +166,10 @@ public sealed class SentLogTests : IDisposable
         var broken = System.Text.RegularExpressions.Regex.Replace(text, "\"sound\":\\s*[^,}\\s]+", $"\"sound\": {damaged}");
         Assert.NotEqual(text, broken);
         File.WriteAllText(file, broken);
-        Assert.Empty(Open().Of(Printer).Actions);
+        // A number is no sound at all: the file is set aside, and that is said.
+        var reported = new List<Exception>();
+        Assert.Empty(Open(reported.Add).Of(Printer).Actions);
+        Assert.Equal(isReported, reported.Count > 0);
     }
 
     private SentLog Open(Action<Exception> report) => new(new DataFolder(_folder.Root), _clock, _kept.Contains, report);

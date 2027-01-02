@@ -1,4 +1,5 @@
 using PrinterApp.Bridge.Contract;
+using PrinterApp.Devices.Settings;
 using PrinterApp.Storage.Files;
 
 namespace PrinterApp.App.Printers;
@@ -38,7 +39,7 @@ internal sealed class SentLog
         lock (_gate)
         {
             RetryReading();
-            return new([.. Recent(_sent.GetValueOrDefault(printer) ?? []).Select(r => new SentAction(r.At.ToUnixTimeMilliseconds(), r.Kind, r.Colors, r.Minutes, r.Sound, r.Result))]);
+            return new([.. Recent(_sent.GetValueOrDefault(printer) ?? []).Select(r => new SentAction(r.At.ToUnixTimeMilliseconds(), r.Kind, r.Colors, r.Minutes, r.Sound, r.Language, r.Result))]);
         }
     }
 
@@ -109,6 +110,7 @@ internal sealed class SentLog
     {
         SentActionKind.Sleep => record.Minutes is not null,
         SentActionKind.KeySound => record.Sound is { } sound && Enum.IsDefined(sound),
+        SentActionKind.ScreenLanguage => LanguageCode.Read(record.Language) is not null,
         _ => Enum.IsDefined(record.Kind),
     };
 
@@ -142,4 +144,7 @@ internal sealed record SentRecord(Guid Id, DateTimeOffset At, SentActionKind Kin
 
     /// <summary>The level that was asked for.</summary>
     public KeySoundLevel? Sound { get; init; }
+
+    /// <summary>The code of the language that was asked for.</summary>
+    public string? Language { get; init; }
 }

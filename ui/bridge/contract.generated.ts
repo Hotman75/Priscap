@@ -562,6 +562,7 @@ export interface PrinterSetting {
   readonly isOn: boolean | null;
   readonly sound: KeySoundLevel | null;
   readonly soundChoices: readonly (KeySoundLevel)[];
+  readonly languageChoices: readonly (string)[];
   readonly text: string | null;
   readonly paper: PaperSize | null;
 }
@@ -731,6 +732,17 @@ export interface ScanSourceOffer {
 
 export type ScanStage = 'scanning' | 'stopping' | 'done' | 'stopped' | 'failed';
 
+export interface ScreenLanguageChange {
+  readonly result: SettingChangeResult;
+  readonly before: string | null;
+  readonly now: string | null;
+}
+
+export interface ScreenLanguageChoice {
+  readonly id: string;
+  readonly language: string;
+}
+
 export interface SearchProgress {
   readonly isRunning: boolean;
   readonly isWide: boolean;
@@ -747,10 +759,11 @@ export interface SentAction {
   readonly colors: readonly (string)[];
   readonly minutes: number | null;
   readonly sound: KeySoundLevel | null;
+  readonly language: string | null;
   readonly result: SentResult;
 }
 
-export type SentActionKind = 'continueWithCartridge' | 'sleep' | 'keySound';
+export type SentActionKind = 'continueWithCartridge' | 'sleep' | 'keySound' | 'screenLanguage';
 
 export interface SentActions {
   readonly actions: readonly (SentAction)[];
@@ -998,6 +1011,7 @@ export interface Commands {
   'printers.settings': { request: PrinterReference; response: PrinterSettingList };
   'printers.setSleep': { request: SleepChoice; response: SettingChange };
   'printers.setKeySound': { request: KeySoundChoice; response: KeySoundChange };
+  'printers.setScreenLanguage': { request: ScreenLanguageChoice; response: ScreenLanguageChange };
   'printers.inkUse': { request: PrinterReference; response: InkUse };
   'printers.inkOfPrints': { request: PrinterReference; response: InkOfPrints };
   'printers.markPauseRead': { request: PrinterReference; response: Record<string, never> };

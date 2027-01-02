@@ -1,8 +1,8 @@
 import { BridgeError } from './client';
-import type { KeySoundChange, KeySoundLevel, PrinterSetting, PrinterSettingClass, PrinterSettingKind, PrinterSettingList, SettingChange, SettingChangeResult } from './contract.generated';
+import type { KeySoundChange, KeySoundLevel, PrinterSetting, PrinterSettingClass, PrinterSettingKind, PrinterSettingList, ScreenLanguageChange, SettingChange, SettingChangeResult } from './contract.generated';
 
 const setting = (kind: PrinterSettingKind, group: PrinterSettingClass, value: Partial<PrinterSetting>): PrinterSetting => ({
-  kind, class: group, source: 'maker', minutes: null, choices: [], isOn: null, sound: null, soundChoices: [], text: null, paper: null, ...value,
+  kind, class: group, source: 'maker', minutes: null, choices: [], isOn: null, sound: null, soundChoices: [], languageChoices: [], text: null, paper: null, ...value,
 });
 
 const standard: readonly PrinterSetting[] = [
@@ -14,7 +14,7 @@ const maker: readonly PrinterSetting[] = [
   setting('sleep', 'comfort', { minutes: 5, choices: [5, 10, 15] }),
   setting('autoOff', 'comfort', { minutes: 120 }),
   setting('keySound', 'comfort', { sound: 'soft', soundChoices: ['off', 'soft', 'medium', 'loud'] }),
-  setting('screenLanguage', 'comfort', { text: 'fr' }),
+  setting('screenLanguage', 'comfort', { text: 'fr', languageChoices: ['en', 'es', 'de', 'fr', 'it', 'pt', 'nl', 'da', 'sv', 'no', 'fi', 'ru', 'ko', 'zh-TW', 'ja'] }),
   setting('adminPassword', 'pageOnly', { isOn: false }),
   setting('updateCheck', 'control', { isOn: true }),
   setting('automaticUpdates', 'control', { isOn: true }),
@@ -41,12 +41,14 @@ function changeable<T>(name: string, scenario: string | null, first: T) {
   };
 }
 
-/** The settings of the stand-in printer, which takes another delay before sleep and another sound of the keys. */
+/** The settings of the stand-in printer, which takes another delay before sleep, another sound of the keys and another language. */
 export function fakeDeviceSettings(scenario: string | null) {
   const sleep = changeable('sleep', scenario, 5);
   const keySound = changeable<KeySoundLevel>('sound', scenario, 'soft');
+  const language = changeable('language', scenario, 'fr');
   const current = (item: PrinterSetting): PrinterSetting => {
     if (item.kind === 'sleep') return { ...item, minutes: sleep.value };
+    if (item.kind === 'screenLanguage') return { ...item, text: language.value };
     return item.kind === 'keySound' ? { ...item, sound: keySound.value } : item;
   };
   return {
@@ -56,6 +58,7 @@ export function fakeDeviceSettings(scenario: string | null) {
     },
     setSleep: (minutes: number): SettingChange => sleep.set(minutes),
     setKeySound: (level: KeySoundLevel): KeySoundChange => keySound.set(level),
+    setLanguage: (code: string): ScreenLanguageChange => language.set(code),
   };
 }
 

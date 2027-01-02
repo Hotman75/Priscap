@@ -14,6 +14,26 @@
 		<prdcfgcap:AutoOffTimeSupport access="readOnly">
 			<dd:AutoOffTime>2hours</dd:AutoOffTime>
 		</prdcfgcap:AutoOffTimeSupport>
+		<prdcfgcap:ProductLanguageSupport>
+			<prdcfgcap:DeviceLanguageSupport access="readWrite"></prdcfgcap:DeviceLanguageSupport>
+		</prdcfgcap:ProductLanguageSupport>
+		<prdcfgcap:LanguageSupport>
+			<dd:Language>en</dd:Language>
+			<dd:Language>es</dd:Language>
+			<dd:Language>de</dd:Language>
+			<dd:Language>fr</dd:Language>
+			<dd:Language>it</dd:Language>
+			<dd:Language>pt</dd:Language>
+			<dd:Language>nl</dd:Language>
+			<dd:Language>da</dd:Language>
+			<dd:Language>sv</dd:Language>
+			<dd:Language>no</dd:Language>
+			<dd:Language>fi</dd:Language>
+			<dd:Language>ru</dd:Language>
+			<dd:Language>ko</dd:Language>
+			<dd:Language>zh-TW</dd:Language>
+			<dd:Language>ja</dd:Language>
+		</prdcfgcap:LanguageSupport>
 		<prdcfgcap:KeyPressVolumeSupport access="readWrite">
 			<dd:KeyPressVolume>off</dd:KeyPressVolume>
 			<dd:KeyPressVolume>soft</dd:KeyPressVolume>

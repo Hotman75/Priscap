@@ -7,14 +7,15 @@ import { CopyButton } from '../clipboard/CopyButton';
 import { usePreferences } from '../preferences/preferences';
 import { useFormats } from '../preferences/useFormats';
 import { supplyName } from '../printers/wording';
-import { delay } from './deviceSettingText';
+import { delay, languageName } from './deviceSettingText';
 import { useSent } from './useSent';
 
 const black = '#000000';
 
-function actionText({ kind, colors, minutes, sound }: SentAction, t: Translate, locale: string): string {
+function actionText({ kind, colors, minutes, sound, language }: SentAction, t: Translate, locale: string): string {
   if (kind === 'sleep') return t('sent.sleep', { delay: delay(minutes ?? 0, locale) });
   if (kind === 'keySound') return t('sent.keySound', { level: t(`deviceSettings.sound.${sound ?? 'off'}`) });
+  if (kind === 'screenLanguage') return t('sent.screenLanguage', { language: languageName(language ?? '', locale) });
   const inks = colors.filter((color) => color !== black);
   if (colors.length === 1 && inks.length === 0) return t('sent.continue.black');
   if (inks.length > 1 && inks.length === colors.length) return t('sent.continue.color');

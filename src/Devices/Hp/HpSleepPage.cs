@@ -21,7 +21,7 @@ internal static partial class HpSleepPage
     public static int? MinutesOf(ReadOnlyMemory<byte> page) =>
         HpSettingsPages.Read(HpConfigPage.Path, page).FirstOrDefault(s => s.Kind == SettingKind.Sleep)?.Minutes;
 
-    public static bool IsSameApartFrom(ReadOnlyMemory<byte> before, ReadOnlyMemory<byte> after) => HpConfigPage.IsSameApartFrom(Delay, before, after);
+    public static bool IsSameApartFrom(ReadOnlyMemory<byte> before, ReadOnlyMemory<byte> after) => HpConfigPage.IsSameApartFrom([Delay], before, after);
 
     /// <summary>The only form that was recorded: a delay written otherwise is not offered.</summary>
     [GeneratedRegex("^(?<count>[0-9]{1,3})minutes$", RegexOptions.CultureInvariant)]

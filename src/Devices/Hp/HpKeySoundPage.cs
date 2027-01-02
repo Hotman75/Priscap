@@ -18,7 +18,7 @@ internal static class HpKeySoundPage
     public static SoundLevel? LevelOf(ReadOnlyMemory<byte> page) =>
         HpSettingsPages.Read(HpConfigPage.Path, page).FirstOrDefault(s => s.Kind == SettingKind.KeySound)?.Sound;
 
-    public static bool IsSameApartFrom(ReadOnlyMemory<byte> before, ReadOnlyMemory<byte> after) => HpConfigPage.IsSameApartFrom(Volume, before, after);
+    public static bool IsSameApartFrom(ReadOnlyMemory<byte> before, ReadOnlyMemory<byte> after) => HpConfigPage.IsSameApartFrom([Volume], before, after);
 
     /// <summary>Null for a word that is not known.</summary>
     public static SoundLevel? Read(string? word) => word switch

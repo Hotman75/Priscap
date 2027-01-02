@@ -60,14 +60,11 @@ internal static partial class HpSettingsPages
         HpKeySoundPage.Read(value) is { } level ? Of(SettingKind.KeySound) with { Sound = level } : null;
 
     private static DeviceSetting? Language(string? value) =>
-        value is not null && LanguageCode().IsMatch(value) ? Of(SettingKind.ScreenLanguage) with { Text = value } : null;
+        LanguageCode.Read(value) is { } code ? Of(SettingKind.ScreenLanguage) with { Text = code.ToString() } : null;
 
     private static DeviceSetting? Switch(SettingKind kind, string? value, string on, string off) =>
         value == on ? Of(kind) with { IsOn = true } : value == off ? Of(kind) with { IsOn = false } : null;
 
     [GeneratedRegex(@"^(?<count>[0-9]{1,4})(?<unit>minute|hour)s?$", RegexOptions.CultureInvariant)]
     private static partial Regex Duration();
-
-    [GeneratedRegex(@"^[a-z]{2,3}(-[A-Za-z]{4})?(-[A-Za-z]{2})?$", RegexOptions.CultureInvariant)]
-    private static partial Regex LanguageCode();
 }

@@ -24,6 +24,7 @@ internal static class PrinterSettingLists
         return isPaper && paper is null ? null : new(
             Enum.Parse<PrinterSettingKind>(setting.Kind.ToString()), Enum.Parse<PrinterSettingClass>(setting.Class.ToString()),
             Enum.Parse<PrinterSettingSource>(setting.Source.ToString()), setting.Minutes, setting.Choices, setting.IsOn,
-            setting.Sound?.ToLevel(), [.. setting.SoundChoices.Select(s => s.ToLevel())], isPaper ? null : setting.Text, paper);
+            setting.Sound?.ToLevel(), [.. setting.SoundChoices.Select(s => s.ToLevel())],
+            [.. setting.LanguageChoices.Select(l => l.ToString())], isPaper ? null : setting.Text, paper);
     }
 }

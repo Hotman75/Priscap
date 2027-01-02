@@ -28,6 +28,9 @@ internal sealed class PrinterWrite
     /// <summary>The level it sets; null for anything else.</summary>
     public SoundLevel? Sound { get; private init; }
 
+    /// <summary>The language it sets; null for anything else.</summary>
+    public LanguageCode? Language { get; private init; }
+
     public string Path { get; }
 
     public ReadOnlyMemory<byte> Body { get; }
@@ -97,5 +100,19 @@ internal sealed class PrinterWrite
             page => HpKeySoundPage.LevelOf(page) is { } now && now != level,
             page => HpKeySoundPage.LevelOf(page) is not null,
             HpKeySoundPage.IsSameApartFrom) { Sound = level };
+    }
+
+    /// <summary>Sets the language of the screen of an HP printer, and not its country.</summary>
+    /// <exception cref="ArgumentException">This is not a language.</exception>
+    public static PrinterWrite ScreenLanguageTo(LanguageCode language)
+    {
+        if (language == default) throw new ArgumentException("Not a language.", nameof(language));
+        return new(PrinterWriteKind.ScreenLanguage, $"screen language {language}", HpConfigPage.Path, $"""
+            <?xml version="1.0" encoding="UTF-8"?>
+            <prdcfgdyn2:ProductConfigDyn xmlns:dd="http://www.hp.com/schemas/imaging/con/dictionaries/1.0/" xmlns:prdcfgdyn="http://www.hp.com/schemas/imaging/con/ledm/productconfigdyn/2007/11/05" xmlns:prdcfgdyn2="http://www.hp.com/schemas/imaging/con/ledm/productconfigdyn/2009/03/16"><prdcfgdyn2:ProductSettings><prdcfgdyn:ProductLanguage><dd:DeviceLanguage>{language}</dd:DeviceLanguage></prdcfgdyn:ProductLanguage></prdcfgdyn2:ProductSettings></prdcfgdyn2:ProductConfigDyn>
+            """.ReplaceLineEndings("\n"),
+            page => HpLanguagePage.LanguageOf(page) is { } now && now != language,
+            page => HpLanguagePage.LanguageOf(page) is not null,
+            HpLanguagePage.IsSameApartFrom) { Language = language };
     }
 }

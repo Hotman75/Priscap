@@ -53,8 +53,11 @@ internal sealed class PrinterWriter(string host, IReadOnlyList<DiscoveredService
         {
             if (i > 0) await Task.Delay(BetweenReadings, CancellationToken.None);
             if ((await _reader.ReadAsync(write.Path, CancellationToken.None)).Page is not { } after || !write.IsAbout(after)) continue;
-            if (!write.IsOffered(after)) return write.LeavesTheRest(before, after) ? WriteOutcome.Done : WriteOutcome.DoneWithOtherChanges;
-            outcome = WriteOutcome.NotTaken;
+            var isTaken = !write.IsOffered(after);
+            if (isTaken && write.LeavesTheRest(before, after)) return WriteOutcome.Done;
+            // Read while the printer still changes, the page may hold a passing value: only the last reading counts.
+            if (isTaken) note($"Printer write: {write.Name}: different now: {string.Join(", ", HpXml.DifferentNames(before, after))}");
+            outcome = isTaken ? WriteOutcome.DoneWithOtherChanges : WriteOutcome.NotTaken;
         }
         return outcome;
     }

@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Reflection;
 using System.Text;
+using PrinterApp.Devices.Settings;
 using PrinterApp.Devices.Writing;
 using PrinterApp.Discovery;
 using PrinterApp.Discovery.Probing;
@@ -19,6 +20,7 @@ public sealed class PrinterWriterTests : IDisposable
     private volatile bool _isOver;
     private string _page = Page("ink-very-low");
     private string? _redirection;
+    private Action? _onceRead;
 
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
@@ -46,6 +48,20 @@ public sealed class PrinterWriterTests : IDisposable
     [Fact]
     public async Task Another_value_that_moved_is_noticed() => await SendAsync(WriteOutcome.DoneWithOtherChanges, puts: 1,
         () => _page = Page("ink-acknowledged").Replace("MeasuredQuantityState>veryLow<", "MeasuredQuantityState>low<", StringComparison.Ordinal));
+
+    [Theory]
+    [InlineData("fr", nameof(WriteOutcome.Done))]
+    [InlineData("de", nameof(WriteOutcome.DoneWithOtherChanges))]
+    public async Task A_page_read_while_the_printer_still_changes_is_read_again(string then, string expected)
+    {
+        _page = Language("en", "en");
+        await SendAsync(Enum.Parse<WriteOutcome>(expected), puts: 1, () =>
+        {
+            _page = Language("fr", "de");
+            _onceRead = () => _page = Language("fr", then);
+        }, write: PrinterWrite.ScreenLanguageTo(LanguageCode.Read("fr")!.Value));
+        Assert.Contains(_notes, n => n.EndsWith("different now: DeviceLanguage, PreferredLanguage", StringComparison.Ordinal));
+    }
 
     [Fact]
     public async Task A_lost_answer_does_not_hide_that_it_was_taken() =>
@@ -142,10 +158,16 @@ public sealed class PrinterWriterTests : IDisposable
             {
                 context.Response.ContentType = "text/xml";
                 await context.Response.OutputStream.WriteAsync(Encoding.UTF8.GetBytes(_page), Cancel);
+                _onceRead?.Invoke();
             }
             context.Response.Close();
         }
     }
+
+    private static string Language(string screen, string preferred) =>
+        File.ReadAllText(Path.Combine(SourceTree.Root, "tests/Fixtures/hp-officejet-5740/ledm/ProductConfigDyn.xml"))
+            .Replace(">en</dd:DeviceLanguage>", $">{screen}</dd:DeviceLanguage>", StringComparison.Ordinal)
+            .Replace(">en</dd:PreferredLanguage>", $">{preferred}</dd:PreferredLanguage>", StringComparison.Ordinal);
 
     private static string Page(string name) =>
         File.ReadAllText(Path.Combine(SourceTree.Root, "tests/Fixtures/hp-officejet-5740/ledm", $"ConsumableConfigDyn.{name}.xml"));

@@ -507,6 +507,21 @@ test.describe('in French, in the dark', () => {
     });
   }
 
+  test('the language and its message fit', async ({ page }) => {
+    await page.goto('/?printers=languageOthers');
+    await button(page, 'Régler l’imprimante').click();
+    await page.getByRole('combobox', { name: 'Langue de son écran' }).selectOption('Anglais');
+    await expectNothingCut(page);
+    await expectAccessible(page);
+    await page.getByRole('button', { name: 'Changer la langue' }).scrollIntoViewIfNeeded();
+    await capture(page, 'language-picked-fr');
+    await button(page, 'Changer la langue').click();
+    await expect(page.getByText(/Annuler ne remet que la langue/)).toBeVisible();
+    await expectNothingCut(page);
+    await expectAccessible(page);
+    await capture(page, 'language-fr');
+  });
+
   test('the sound of the keys and its message fit', async ({ page }) => {
     await page.goto('/?printers=soundOthers');
     await button(page, 'Régler l’imprimante').click();
@@ -561,6 +576,60 @@ for (const [scenario, said, next, now] of [
     await expect(choices.getByRole('button', { pressed: true })).toHaveText(`${now} min`);
     await expectAccessible(page);
     await capture(page, scenario);
+  });
+}
+
+test('the language is changed by its button only, checked, and put back', async ({ page }) => {
+  await page.goto('/');
+  await button(page, 'Printer settings').click();
+  const list = page.getByRole('combobox', { name: 'Language of its screen' });
+  const apply = button(page, 'Change the language');
+  await expect(list).toHaveValue('fr');
+  await expect(apply).toHaveCount(0);
+  await list.selectOption('German');
+  await expect(apply).toBeVisible();
+  await expect(page.getByText(/^Its screen is now/)).toHaveCount(0);
+  // Back to the one it is in: nothing to send.
+  await list.selectOption('French');
+  await expect(apply).toHaveCount(0);
+  await list.selectOption('German');
+  await apply.click();
+  await expect(page.getByText('Its screen is now in this language: German. Checked on the printer.')).toBeVisible();
+  await expect(list).toHaveValue('de');
+  await expect(list).toBeFocused();
+  await expect(apply).toHaveCount(0);
+  await expectNothingCut(page);
+  await expectAccessible(page);
+  await capture(page, 'language-changed');
+  // Picked by hand as well: once Undo has brought it back, nothing is left to send.
+  await list.selectOption('French');
+  await expect(apply).toBeVisible();
+  await button(page, 'Undo').click();
+  await expect(page.getByText('Its screen is now in this language: French. Checked on the printer.')).toBeVisible();
+  await expect(list).toBeFocused();
+  await expect(apply).toHaveCount(0);
+  await button(page, 'Back').click();
+  await button(page, 'What the app has sent').click();
+  await expect(page.getByText(/^Language of its screen:/)).toContainText(['Language of its screen: French', 'Language of its screen: German']);
+});
+
+for (const [scenario, said, next, now] of [
+  ['languageNotTaken', 'Its screen is still in this language: French', 'Try again', 'fr'],
+  ['languageNotOffered', 'The printer does not offer this language', null, 'fr'],
+  ['languageOthers', 'Undo only puts back the language.', 'Undo', 'de'],
+  ['languageUnverified', 'The change could not be checked', 'Try again', 'fr'],
+  ['languageSilent', 'Nothing was changed', 'Try again', 'fr'],
+] as const) {
+  test(`the language, when it does not go as asked: ${scenario}`, async ({ page }) => {
+    await page.goto(`/?printers=${scenario}`);
+    await button(page, 'Printer settings').click();
+    const list = page.getByRole('combobox', { name: 'Language of its screen' });
+    await list.selectOption('German');
+    await button(page, 'Change the language').click();
+    await expect(page.getByText(said)).toBeVisible();
+    if (next) await expect(button(page, next)).toBeVisible();
+    await expect(list).toHaveValue(now);
+    await expectAccessible(page);
   });
 }
 

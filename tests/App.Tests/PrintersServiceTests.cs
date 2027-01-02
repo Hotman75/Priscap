@@ -291,6 +291,30 @@ public sealed class PrintersServiceTests : SimulatorTest
     }
 
     [Fact]
+    public async Task The_language_is_changed_checked_and_put_back()
+    {
+        var service = Open();
+        var id = await service.AddAtAsync(AddressOf("hp"), Cancel);
+        var first = await LanguageAsync();
+        Assert.Equal("en", first.Text);
+        Assert.Equal(15, first.LanguageChoices.Count);
+
+        Assert.Equal(new(SettingChangeResult.Changed, "en", "fr"), await service.SetScreenLanguageAsync(id, "fr", Cancel));
+        Assert.Equal("fr", (await LanguageAsync()).Text);
+        Assert.Equal(new(SettingChangeResult.Changed, "fr", "en"), await service.SetScreenLanguageAsync(id, "en", Cancel));
+        // Neither one that it does not have, nor what is not a language at all.
+        Assert.Equal(SettingChangeResult.NotOffered, (await service.SetScreenLanguageAsync(id, "pl", Cancel)).Result);
+        Assert.Equal(SettingChangeResult.NotOffered, (await service.SetScreenLanguageAsync(id, "<fr>", Cancel)).Result);
+        Assert.Equal("en", (await LanguageAsync()).Text);
+
+        var sent = Open().ReadSent(id).Actions;
+        Assert.Equal(["en", "fr"], sent.Select(a => a.Language ?? "").Order());
+        Assert.All(sent, a => Assert.Equal((SentActionKind.ScreenLanguage, SentResult.Accepted, null), (a.Kind, a.Result, a.Sound)));
+
+        async Task<PrinterSetting> LanguageAsync() => (await service.ReadSettingsAsync(id, Cancel)).Items.Single(i => i.Kind == PrinterSettingKind.ScreenLanguage);
+    }
+
+    [Fact]
     public async Task The_sound_of_the_keys_is_changed_checked_and_put_back()
     {
         var service = Open();
@@ -323,6 +347,7 @@ public sealed class PrintersServiceTests : SimulatorTest
         var id = await service.AddAtAsync(AddressOf("printer"), Cancel);
         Assert.Equal(new(SettingChangeResult.NotOffered, null, null), await service.SetSleepAsync(id, 10, Cancel));
         Assert.Equal(new(SettingChangeResult.NotOffered, null, null), await service.SetKeySoundAsync(id, KeySoundLevel.Off, Cancel));
+        Assert.Equal(new(SettingChangeResult.NotOffered, null, null), await service.SetScreenLanguageAsync(id, "fr", Cancel));
         Assert.Empty(notes);
         Assert.Empty(service.ReadSent(id).Actions);
 
