@@ -22,7 +22,7 @@ public class MdnsAddressSourceTests
         // A group of its own: the usual port is shared with the system, which could take the question.
         var port = FreePort();
         await using var announcer = new MdnsAnnouncer(services, isTerse: true, [new(IPAddress.Parse("239.255.57.41"), port)]);
-        var device = Assert.Single(DeviceMerger.Merge(await FindAsync(port)));
+        var device = Assert.Single(DeviceMerger.Merge(await FindUntilAsync(port, found => found.SelectMany(d => d.Services).Count() == services.Length)));
         Assert.Equal(("Direct", "Test 100"), (device.Name, device.Model));
         Assert.Equal([18631, 18080], device.Services.Select(s => s.Port));
         Assert.Equal([IPAddress.Loopback], device.Addresses);
@@ -81,6 +81,19 @@ public class MdnsAddressSourceTests
     {
         var source = new MdnsAddressSource(new DeviceAddress("127.0.0.1"), new() { DirectPort = port, Duration = Duration, Interval = Duration / 2 });
         return await source.FindAsync(TestContext.Current.CancellationToken).ToListAsync(TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>Stops at the answer: a busy machine may need more time than the silence the other tests wait for.</summary>
+    private static async Task<List<Sighting>> FindUntilAsync(int port, Func<IReadOnlyList<DiscoveredDevice>, bool> isEnough)
+    {
+        var source = new MdnsAddressSource(new DeviceAddress("127.0.0.1"), new() { DirectPort = port, Duration = TimeSpan.FromSeconds(30), Interval = Duration / 2 });
+        List<Sighting> sightings = [];
+        await foreach (var sighting in source.FindAsync(TestContext.Current.CancellationToken))
+        {
+            sightings.Add(sighting);
+            if (isEnough(DeviceMerger.Merge(sightings))) break;
+        }
+        return sightings;
     }
 
     private static int FreePort()
